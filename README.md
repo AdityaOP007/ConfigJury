@@ -6,13 +6,16 @@ ConfigJury will find out by experiment. It will remove one setting from a
 temporary copy of an app, put that copy under load and failures, and compare it
 with a normal copy.
 
-**Current state: Phase 0.** There is a sample app to test on, and scripts to run
-it in Kubernetes on a laptop. The test runner, API and website do not exist yet.
+**Current state: Phase 1.** There is a sample app to test on, scripts to run it in
+Kubernetes on a laptop, and one experiment done by hand:
+[what does `replicas: 3` protect?](experiments/phase-1/REPORT.md) The automatic
+test runner, API and website do not exist yet.
 
 ## What is here
 
 - `sample-app/`: a small shop app and its Helm chart ([details](sample-app/README.md))
 - `scripts/`: setup, deploy, open, check and teardown
+- `experiments/`: experiments done by hand, with their raw results
 - `runner/`, `api/`, `web/`: placeholders for later phases
 
 ## What you need
@@ -88,7 +91,7 @@ stay on your computer.
 
   This lasts until a reboot. To keep it, put both settings in a file in `/etc/sysctl.d/`.
 
-## Rule for Phase 1: prove the data survived
+## Rule for failure tests: prove the data survived
 
 Every failure test must:
 

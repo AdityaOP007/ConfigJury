@@ -2,6 +2,8 @@
 // scripts do not depend on which shell you use.
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -79,6 +81,45 @@ export function installApp({ namespace, tag, extra = [], show = false }) {
       "--set-string", `app.image.tag=${tag}`, ...extra, "--wait", "--timeout", "3m"],
     { show },
   );
+}
+
+const succeeds = (command, args) => run(command, args).then(() => true, () => false);
+
+/** Downloads an image unless Docker already has it. `source` is the file that names it. */
+export async function ensureInDocker(image, label, source) {
+  if (await succeeds("docker", ["image", "inspect", image])) {
+    console.log(`Already in Docker: ${image}`);
+    return;
+  }
+  console.log(`Downloading ${image}`);
+  try {
+    await run("docker", ["pull", image], { show: true });
+  } catch {
+    throw new Error(
+      `Could not download the ${label} image "${image}". Docker's reason is shown above.\n` +
+        `Nothing was deployed. Check your internet connection and the image name in ${source}, then try again.`,
+    );
+  }
+}
+
+/** Copies an image from Docker into the cluster, unless the cluster already has it. */
+export async function loadImage(image) {
+  if (await succeeds("docker", ["exec", `${CLUSTER}-control-plane`, "crictl", "inspecti", "-q", image])) {
+    console.log(`Already in the cluster: ${image}`);
+    return;
+  }
+  // Public images list many CPU types, but Docker keeps only yours, and
+  // "kind load docker-image" fails on the missing ones. So export just yours.
+  const platform = (await run("docker", ["image", "inspect", image, "--format", "{{.Os}}/{{.Architecture}}"])).trim();
+  const folder = await mkdtemp(path.join(tmpdir(), "configjury-"));
+  try {
+    const archive = path.join(folder, "image.tar");
+    await run("docker", ["save", "--platform", platform, "-o", archive, image]);
+    await run("kind", ["load", "image-archive", archive, "--name", CLUSTER], { show: true });
+    console.log(`Loaded: ${image}`);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
 }
 
 /** Opens a port-forward on a free local port. Returns its URL and a stop function. */

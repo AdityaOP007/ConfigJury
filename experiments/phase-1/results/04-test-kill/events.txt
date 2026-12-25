@@ -1,0 +1,29 @@
+LAST SEEN   TYPE      REASON              OBJECT                                      MESSAGE
+99s         Normal    Scheduled           pod/sample-app-6d477d4866-5w2b6             Successfully assigned configjury-p1-test/sample-app-6d477d4866-5w2b6 to configjury-control-plane
+99s         Normal    ScalingReplicaSet   deployment/sample-app                       Scaled up replica set sample-app-6d477d4866 from 0 to 1
+99s         Normal    ScalingReplicaSet   deployment/sample-app-postgres              Scaled up replica set sample-app-postgres-79978c9f6c from 0 to 1
+99s         Normal    SuccessfulCreate    replicaset/sample-app-postgres-79978c9f6c   Created pod: sample-app-postgres-79978c9f6c-bb4k9
+99s         Normal    Scheduled           pod/sample-app-postgres-79978c9f6c-bb4k9    Successfully assigned configjury-p1-test/sample-app-postgres-79978c9f6c-bb4k9 to configjury-control-plane
+99s         Normal    SuccessfulCreate    replicaset/sample-app-6d477d4866            Created pod: sample-app-6d477d4866-5w2b6
+98s         Normal    Pulled              pod/sample-app-postgres-79978c9f6c-bb4k9    Container image "postgres:16.9-alpine3.20" already present on machine and can be accessed by the pod
+98s         Warning   Unhealthy           pod/sample-app-postgres-79978c9f6c-bb4k9    Readiness probe failed: 127.0.0.1:5432 - no response
+98s         Normal    Created             pod/sample-app-6d477d4866-5w2b6             Container created
+98s         Normal    Started             pod/sample-app-6d477d4866-5w2b6             Container started
+98s         Warning   Unhealthy           pod/sample-app-6d477d4866-5w2b6             Readiness probe failed: Get "http://10.244.0.46:8080/readyz": dial tcp 10.244.0.46:8080: connect: connection refused
+98s         Warning   Unhealthy           pod/sample-app-6d477d4866-5w2b6             Readiness probe failed: HTTP probe failed with statuscode: 503
+98s         Normal    Pulled              pod/sample-app-6d477d4866-5w2b6             Container image "configjury/sample-app:a3434f8eaf1f" already present on machine and can be accessed by the pod
+98s         Normal    Created             pod/sample-app-postgres-79978c9f6c-bb4k9    Container created
+98s         Normal    Started             pod/sample-app-postgres-79978c9f6c-bb4k9    Container started
+92s         Normal    Started             pod/k6-cgf5w                                Container started
+92s         Normal    SuccessfulCreate    job/k6                                      Created pod: k6-cgf5w
+92s         Normal    Created             pod/k6-cgf5w                                Container created
+92s         Normal    Pulled              pod/k6-cgf5w                                Container image "grafana/k6:2.4.0" already present on machine and can be accessed by the pod
+92s         Normal    Scheduled           pod/k6-cgf5w                                Successfully assigned configjury-p1-test/k6-cgf5w to configjury-control-plane
+62s         Normal    Killing             pod/sample-app-6d477d4866-5w2b6             Stopping container app
+62s         Normal    SuccessfulCreate    replicaset/sample-app-6d477d4866            Created pod: sample-app-6d477d4866-gk6hj
+62s         Warning   Unhealthy           pod/sample-app-6d477d4866-gk6hj             Readiness probe failed: Get "http://10.244.0.49:8080/readyz": dial tcp 10.244.0.49:8080: connect: connection refused
+62s         Normal    Started             pod/sample-app-6d477d4866-gk6hj             Container started
+62s         Normal    Created             pod/sample-app-6d477d4866-gk6hj             Container created
+62s         Normal    Pulled              pod/sample-app-6d477d4866-gk6hj             Container image "configjury/sample-app:a3434f8eaf1f" already present on machine and can be accessed by the pod
+62s         Normal    Scheduled           pod/sample-app-6d477d4866-gk6hj             Successfully assigned configjury-p1-test/sample-app-6d477d4866-gk6hj to configjury-control-plane
+0s          Normal    Completed           job/k6                                      Job completed

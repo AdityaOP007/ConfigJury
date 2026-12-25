@@ -1,0 +1,79 @@
+[
+  {
+    "t": 1798202064627,
+    "pod": "sample-app-6d477d4866-sls5q",
+    "phase": "Running",
+    "ready": true,
+    "deleting": false,
+    "restarts": 0
+  },
+  {
+    "t": 1798202064627,
+    "pod": "sample-app-postgres-79978c9f6c-6qvnx",
+    "phase": "Running",
+    "ready": true,
+    "deleting": false,
+    "restarts": 0
+  },
+  {
+    "t": 1798202064919,
+    "pod": "k6-dkwxn",
+    "phase": "Pending",
+    "ready": false,
+    "deleting": false,
+    "restarts": 0
+  },
+  {
+    "t": 1798202065417,
+    "pod": "k6-dkwxn",
+    "phase": "Running",
+    "ready": true,
+    "deleting": false,
+    "restarts": 0
+  },
+  {
+    "t": 1798202095446,
+    "pod": "sample-app-6d477d4866-fprgx",
+    "phase": "Pending",
+    "ready": false,
+    "deleting": false,
+    "restarts": 0
+  },
+  {
+    "t": 1798202095446,
+    "pod": "sample-app-6d477d4866-sls5q",
+    "gone": true
+  },
+  {
+    "t": 1798202095695,
+    "pod": "sample-app-6d477d4866-fprgx",
+    "phase": "Running",
+    "ready": false,
+    "deleting": false,
+    "restarts": 0
+  },
+  {
+    "t": 1798202096445,
+    "pod": "sample-app-6d477d4866-fprgx",
+    "phase": "Running",
+    "ready": true,
+    "deleting": false,
+    "restarts": 0
+  },
+  {
+    "t": 1798202155495,
+    "pod": "k6-dkwxn",
+    "phase": "Running",
+    "ready": false,
+    "deleting": false,
+    "restarts": 0
+  },
+  {
+    "t": 1798202156754,
+    "pod": "k6-dkwxn",
+    "phase": "Succeeded",
+    "ready": false,
+    "deleting": false,
+    "restarts": 0
+  }
+]

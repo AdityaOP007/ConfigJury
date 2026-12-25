@@ -1,0 +1,43 @@
+LAST SEEN   TYPE      REASON              OBJECT                                      MESSAGE
+41s         Normal    SuccessfulCreate    replicaset/sample-app-6d477d4866            Created pod: sample-app-6d477d4866-rngcq
+41s         Normal    ScalingReplicaSet   deployment/sample-app                       Scaled up replica set sample-app-6d477d4866 from 0 to 3
+41s         Normal    ScalingReplicaSet   deployment/sample-app-postgres              Scaled up replica set sample-app-postgres-79978c9f6c from 0 to 1
+41s         Normal    SuccessfulCreate    replicaset/sample-app-postgres-79978c9f6c   Created pod: sample-app-postgres-79978c9f6c-vk6gq
+40s         Warning   Unhealthy           pod/sample-app-6d477d4866-7g2gm             Readiness probe failed: Get "http://10.244.0.23:8080/readyz": dial tcp 10.244.0.23:8080: connect: connection refused
+40s         Normal    SuccessfulCreate    replicaset/sample-app-6d477d4866            Created pod: sample-app-6d477d4866-bld9x
+40s         Normal    Scheduled           pod/sample-app-6d477d4866-7g2gm             Successfully assigned configjury-p1-normal/sample-app-6d477d4866-7g2gm to configjury-control-plane
+40s         Normal    Pulled              pod/sample-app-6d477d4866-7g2gm             Container image "configjury/sample-app:a3434f8eaf1f" already present on machine and can be accessed by the pod
+40s         Normal    Created             pod/sample-app-6d477d4866-7g2gm             Container created
+40s         Normal    Started             pod/sample-app-6d477d4866-7g2gm             Container started
+40s         Warning   Unhealthy           pod/sample-app-postgres-79978c9f6c-vk6gq    Readiness probe failed: 127.0.0.1:5432 - no response
+40s         Warning   Unhealthy           pod/sample-app-6d477d4866-7g2gm             Readiness probe failed: HTTP probe failed with statuscode: 503
+40s         Normal    Started             pod/sample-app-postgres-79978c9f6c-vk6gq    Container started
+40s         Normal    Scheduled           pod/sample-app-6d477d4866-rngcq             Successfully assigned configjury-p1-normal/sample-app-6d477d4866-rngcq to configjury-control-plane
+40s         Normal    Pulled              pod/sample-app-6d477d4866-bld9x             Container image "configjury/sample-app:a3434f8eaf1f" already present on machine and can be accessed by the pod
+40s         Normal    Created             pod/sample-app-6d477d4866-bld9x             Container created
+40s         Normal    Started             pod/sample-app-6d477d4866-bld9x             Container started
+40s         Warning   Unhealthy           pod/sample-app-6d477d4866-bld9x             Readiness probe failed: Get "http://10.244.0.24:8080/readyz": dial tcp 10.244.0.24:8080: connect: connection refused
+40s         Warning   Unhealthy           pod/sample-app-6d477d4866-bld9x             Readiness probe failed: HTTP probe failed with statuscode: 503
+40s         Normal    Created             pod/sample-app-postgres-79978c9f6c-vk6gq    Container created
+40s         Normal    Pulled              pod/sample-app-postgres-79978c9f6c-vk6gq    Container image "postgres:16.9-alpine3.20" already present on machine and can be accessed by the pod
+40s         Normal    Scheduled           pod/sample-app-postgres-79978c9f6c-vk6gq    Successfully assigned configjury-p1-normal/sample-app-postgres-79978c9f6c-vk6gq to configjury-control-plane
+40s         Normal    SuccessfulCreate    replicaset/sample-app-6d477d4866            Created pod: sample-app-6d477d4866-7g2gm
+40s         Warning   Unhealthy           pod/sample-app-6d477d4866-rngcq             Readiness probe failed: HTTP probe failed with statuscode: 503
+40s         Normal    Scheduled           pod/sample-app-6d477d4866-bld9x             Successfully assigned configjury-p1-normal/sample-app-6d477d4866-bld9x to configjury-control-plane
+40s         Normal    Pulled              pod/sample-app-6d477d4866-rngcq             Container image "configjury/sample-app:a3434f8eaf1f" already present on machine and can be accessed by the pod
+40s         Normal    Created             pod/sample-app-6d477d4866-rngcq             Container created
+40s         Normal    Started             pod/sample-app-6d477d4866-rngcq             Container started
+40s         Warning   Unhealthy           pod/sample-app-6d477d4866-rngcq             Readiness probe failed: Get "http://10.244.0.22:8080/readyz": dial tcp 10.244.0.22:8080: connect: connection refused
+34s         Normal    Scheduled           pod/k6-zmfnk                                Successfully assigned configjury-p1-normal/k6-zmfnk to configjury-control-plane
+34s         Normal    SuccessfulCreate    job/k6                                      Created pod: k6-zmfnk
+34s         Normal    Created             pod/k6-zmfnk                                Container created
+34s         Normal    Started             pod/k6-zmfnk                                Container started
+34s         Normal    Pulled              pod/k6-zmfnk                                Container image "grafana/k6:2.4.0" already present on machine and can be accessed by the pod
+24s         Normal    Killing             pod/sample-app-6d477d4866-7g2gm             Stopping container app
+23s         Normal    Started             pod/sample-app-6d477d4866-hbcwf             Container started
+23s         Normal    SuccessfulCreate    replicaset/sample-app-6d477d4866            Created pod: sample-app-6d477d4866-hbcwf
+23s         Normal    Scheduled           pod/sample-app-6d477d4866-hbcwf             Successfully assigned configjury-p1-normal/sample-app-6d477d4866-hbcwf to configjury-control-plane
+23s         Warning   Unhealthy           pod/sample-app-6d477d4866-hbcwf             Readiness probe failed: Get "http://10.244.0.27:8080/readyz": dial tcp 10.244.0.27:8080: connect: connection refused
+23s         Normal    Created             pod/sample-app-6d477d4866-hbcwf             Container created
+23s         Normal    Pulled              pod/sample-app-6d477d4866-hbcwf             Container image "configjury/sample-app:a3434f8eaf1f" already present on machine and can be accessed by the pod
+1s          Normal    Completed           job/k6                                      Job completed

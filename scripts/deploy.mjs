@@ -1,46 +1,9 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
-import { CHART, CLUSTER, IMAGE, NAMESPACE, ensurePassword, installApp, kubectl, main, requireCluster, run } from "./lib.mjs";
-
-const succeeds = (command, args) => run(command, args).then(() => true, () => false);
-
-async function ensureInDocker(image) {
-  if (await succeeds("docker", ["image", "inspect", image])) {
-    console.log(`Already in Docker: ${image}`);
-    return;
-  }
-  console.log(`Downloading ${image}`);
-  try {
-    await run("docker", ["pull", image], { show: true });
-  } catch {
-    throw new Error(
-      `Could not download the PostgreSQL image "${image}". Docker's reason is shown above.\n` +
-        "Nothing was deployed. Check your internet connection and the image name in sample-app/chart/values.yaml, then run deploy again.",
-    );
-  }
-}
-
-/** Copies an image from Docker into the cluster, unless the cluster already has it. */
-async function loadImage(image) {
-  if (await succeeds("docker", ["exec", `${CLUSTER}-control-plane`, "crictl", "inspecti", "-q", image])) {
-    console.log(`Already in the cluster: ${image}`);
-    return;
-  }
-  // Public images list many CPU types, but Docker keeps only yours, and
-  // "kind load docker-image" fails on the missing ones. So export just yours.
-  const platform = (await run("docker", ["image", "inspect", image, "--format", "{{.Os}}/{{.Architecture}}"])).trim();
-  const folder = await mkdtemp(path.join(tmpdir(), "configjury-"));
-  try {
-    const archive = path.join(folder, "image.tar");
-    await run("docker", ["save", "--platform", platform, "-o", archive, image]);
-    await run("kind", ["load", "image-archive", archive, "--name", CLUSTER], { show: true });
-    console.log(`Loaded: ${image}`);
-  } finally {
-    await rm(folder, { recursive: true, force: true });
-  }
-}
+import {
+  CHART, IMAGE, NAMESPACE, ensureInDocker, ensurePassword, installApp, kubectl, loadImage, main, requireCluster, run,
+} from "./lib.mjs";
 
 await main(async () => {
   await requireCluster();
@@ -48,7 +11,7 @@ await main(async () => {
   // First, because it is the step most likely to fail. Docker keeps the image,
   // so later deploys and new clusters do not download it again.
   const postgres = parse(await readFile(path.join(CHART, "values.yaml"), "utf8")).database.image;
-  await ensureInDocker(postgres);
+  await ensureInDocker(postgres, "PostgreSQL", "sample-app/chart/values.yaml");
 
   console.log("1/4 Building the image");
   await run("docker", ["build", "--provenance=false", "-f", "sample-app/Dockerfile", "-t", `${IMAGE}:latest`, "."], { show: true });

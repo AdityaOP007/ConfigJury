@@ -1,0 +1,10 @@
+--- normal
++++ test (replicas removed)
+@@ -44,7 +44,6 @@
+     app.kubernetes.io/name: sample-app
+     app.kubernetes.io/instance: sample-app
+ spec:
+-  replicas: 3
+   selector:
+     matchLabels:
+       app.kubernetes.io/name: sample-app

@@ -1,0 +1,33 @@
+LAST SEEN   TYPE      REASON              OBJECT                                      MESSAGE
+99s         Normal    Scheduled           pod/sample-app-6d477d4866-kx8vw             Successfully assigned configjury-p1-normal/sample-app-6d477d4866-kx8vw to configjury-control-plane
+99s         Normal    SuccessfulCreate    replicaset/sample-app-6d477d4866            Created pod: sample-app-6d477d4866-kx8vw
+99s         Normal    ScalingReplicaSet   deployment/sample-app                       Scaled up replica set sample-app-6d477d4866 from 0 to 3
+99s         Normal    ScalingReplicaSet   deployment/sample-app-postgres              Scaled up replica set sample-app-postgres-79978c9f6c from 0 to 1
+99s         Normal    SuccessfulCreate    replicaset/sample-app-postgres-79978c9f6c   Created pod: sample-app-postgres-79978c9f6c-g4xtl
+99s         Normal    Scheduled           pod/sample-app-postgres-79978c9f6c-g4xtl    Successfully assigned configjury-p1-normal/sample-app-postgres-79978c9f6c-g4xtl to configjury-control-plane
+99s         Normal    Scheduled           pod/sample-app-6d477d4866-6z24c             Successfully assigned configjury-p1-normal/sample-app-6d477d4866-6z24c to configjury-control-plane
+99s         Normal    Pulled              pod/sample-app-6d477d4866-6z24c             Container image "configjury/sample-app:a3434f8eaf1f" already present on machine and can be accessed by the pod
+99s         Normal    SuccessfulCreate    replicaset/sample-app-6d477d4866            Created pod: sample-app-6d477d4866-6z24c
+99s         Normal    Started             pod/sample-app-6d477d4866-6z24c             Container started
+99s         Normal    Started             pod/sample-app-6d477d4866-dtvw6             Container started
+99s         Normal    Scheduled           pod/sample-app-6d477d4866-dtvw6             Successfully assigned configjury-p1-normal/sample-app-6d477d4866-dtvw6 to configjury-control-plane
+99s         Normal    Pulled              pod/sample-app-6d477d4866-dtvw6             Container image "configjury/sample-app:a3434f8eaf1f" already present on machine and can be accessed by the pod
+99s         Normal    Created             pod/sample-app-6d477d4866-dtvw6             Container created
+99s         Normal    SuccessfulCreate    replicaset/sample-app-6d477d4866            Created pod: sample-app-6d477d4866-dtvw6
+99s         Normal    Pulled              pod/sample-app-6d477d4866-kx8vw             Container image "configjury/sample-app:a3434f8eaf1f" already present on machine and can be accessed by the pod
+99s         Normal    Created             pod/sample-app-6d477d4866-6z24c             Container created
+99s         Normal    Started             pod/sample-app-6d477d4866-kx8vw             Container started
+99s         Normal    Created             pod/sample-app-6d477d4866-kx8vw             Container created
+98s         Warning   Unhealthy           pod/sample-app-6d477d4866-dtvw6             Readiness probe failed: Get "http://10.244.0.32:8080/readyz": dial tcp 10.244.0.32:8080: connect: connection refused
+98s         Warning   Unhealthy           pod/sample-app-6d477d4866-kx8vw             Readiness probe failed: Get "http://10.244.0.34:8080/readyz": dial tcp 10.244.0.34:8080: connect: connection refused
+98s         Normal    Pulled              pod/sample-app-postgres-79978c9f6c-g4xtl    Container image "postgres:16.9-alpine3.20" already present on machine and can be accessed by the pod
+98s         Warning   Unhealthy           pod/sample-app-6d477d4866-6z24c             Readiness probe failed: Get "http://10.244.0.33:8080/readyz": dial tcp 10.244.0.33:8080: connect: connection refused
+98s         Normal    Started             pod/sample-app-postgres-79978c9f6c-g4xtl    Container started
+98s         Normal    Created             pod/sample-app-postgres-79978c9f6c-g4xtl    Container created
+97s         Warning   Unhealthy           pod/sample-app-postgres-79978c9f6c-g4xtl    Readiness probe failed: 127.0.0.1:5432 - no response
+93s         Normal    Scheduled           pod/k6-vwmlq                                Successfully assigned configjury-p1-normal/k6-vwmlq to configjury-control-plane
+93s         Normal    SuccessfulCreate    job/k6                                      Created pod: k6-vwmlq
+92s         Normal    Started             pod/k6-vwmlq                                Container started
+92s         Normal    Pulled              pod/k6-vwmlq                                Container image "grafana/k6:2.4.0" already present on machine and can be accessed by the pod
+92s         Normal    Created             pod/k6-vwmlq                                Container created
+0s          Normal    Completed           job/k6                                      Job completed

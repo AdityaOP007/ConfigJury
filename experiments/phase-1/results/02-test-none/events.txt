@@ -1,0 +1,22 @@
+LAST SEEN   TYPE      REASON              OBJECT                                      MESSAGE
+99s         Normal    Created             pod/sample-app-postgres-79978c9f6c-xgz6v    Container created
+99s         Normal    Started             pod/sample-app-postgres-79978c9f6c-xgz6v    Container started
+99s         Normal    ScalingReplicaSet   deployment/sample-app                       Scaled up replica set sample-app-6d477d4866 from 0 to 1
+99s         Normal    ScalingReplicaSet   deployment/sample-app-postgres              Scaled up replica set sample-app-postgres-79978c9f6c from 0 to 1
+99s         Normal    SuccessfulCreate    replicaset/sample-app-postgres-79978c9f6c   Created pod: sample-app-postgres-79978c9f6c-xgz6v
+99s         Normal    SuccessfulCreate    replicaset/sample-app-6d477d4866            Created pod: sample-app-6d477d4866-rmtk9
+99s         Normal    Scheduled           pod/sample-app-6d477d4866-rmtk9             Successfully assigned configjury-p1-test/sample-app-6d477d4866-rmtk9 to configjury-control-plane
+99s         Normal    Pulled              pod/sample-app-6d477d4866-rmtk9             Container image "configjury/sample-app:a3434f8eaf1f" already present on machine and can be accessed by the pod
+99s         Normal    Created             pod/sample-app-6d477d4866-rmtk9             Container created
+99s         Normal    Started             pod/sample-app-6d477d4866-rmtk9             Container started
+99s         Normal    Pulled              pod/sample-app-postgres-79978c9f6c-xgz6v    Container image "postgres:16.9-alpine3.20" already present on machine and can be accessed by the pod
+99s         Normal    Scheduled           pod/sample-app-postgres-79978c9f6c-xgz6v    Successfully assigned configjury-p1-test/sample-app-postgres-79978c9f6c-xgz6v to configjury-control-plane
+99s         Warning   Unhealthy           pod/sample-app-6d477d4866-rmtk9             Readiness probe failed: Get "http://10.244.0.37:8080/readyz": dial tcp 10.244.0.37:8080: connect: connection refused
+98s         Warning   Unhealthy           pod/sample-app-6d477d4866-rmtk9             Readiness probe failed: HTTP probe failed with statuscode: 503
+98s         Warning   Unhealthy           pod/sample-app-postgres-79978c9f6c-xgz6v    Readiness probe failed: 127.0.0.1:5432 - no response
+93s         Normal    Scheduled           pod/k6-wzbdp                                Successfully assigned configjury-p1-test/k6-wzbdp to configjury-control-plane
+93s         Normal    SuccessfulCreate    job/k6                                      Created pod: k6-wzbdp
+92s         Normal    Pulled              pod/k6-wzbdp                                Container image "grafana/k6:2.4.0" already present on machine and can be accessed by the pod
+92s         Normal    Started             pod/k6-wzbdp                                Container started
+92s         Normal    Created             pod/k6-wzbdp                                Container created
+0s          Normal    Completed           job/k6                                      Job completed

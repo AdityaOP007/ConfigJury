@@ -1,0 +1,8 @@
+Listening on 8080 (DB_POOL_SIZE=10, REQUEST_TIMEOUT_MS=5000)
+Database not ready yet: connect ECONNREFUSED 10.96.154.105:5432
+Database not ready yet: connect ECONNREFUSED 10.96.154.105:5432
+Database not ready yet: connect ECONNREFUSED 10.96.154.105:5432
+Database tables already exist
+SIGTERM received, shutting down
+Idle database connection lost: terminating connection due to administrator command
+Idle database connection lost: terminating connection due to administrator command

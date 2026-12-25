@@ -1,0 +1,195 @@
+{
+  "options": {
+    "summaryTrendStats": [
+      "avg",
+      "min",
+      "med",
+      "max",
+      "p(90)",
+      "p(95)"
+    ],
+    "summaryTimeUnit": "",
+    "noColor": false
+  },
+  "state": {
+    "isStdOutTTY": false,
+    "isStdErrTTY": false,
+    "testRunDurationMs": 90001.977564
+  },
+  "metrics": {
+    "http_req_blocked": {
+      "contains": "time",
+      "values": {
+        "max": 1058.90889,
+        "p(90)": 0.234551,
+        "p(95)": 0.253785,
+        "avg": 8.190922247084936,
+        "min": 0,
+        "med": 0.183921
+      },
+      "type": "trend"
+    },
+    "vus_max": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "max": 150,
+        "value": 150,
+        "min": 150
+      }
+    },
+    "vus": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "value": 0,
+        "min": 0,
+        "max": 12
+      }
+    },
+    "http_req_receiving": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 0,
+        "med": 0.070899,
+        "max": 0.343525,
+        "p(90)": 0.091013,
+        "p(95)": 0.09853,
+        "avg": 0.07133006607440313
+      }
+    },
+    "data_received": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 609729,
+        "rate": 6774.617808441203
+      }
+    },
+    "http_req_tls_handshaking": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 0,
+        "min": 0,
+        "med": 0,
+        "max": 0,
+        "p(90)": 0,
+        "p(95)": 0
+      }
+    },
+    "data_sent": {
+      "values": {
+        "count": 209656,
+        "rate": 2329.4599260434534
+      },
+      "type": "counter",
+      "contains": "data"
+    },
+    "http_req_failed": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0.003331482509716824,
+        "passes": 6,
+        "fails": 1795
+      }
+    },
+    "http_reqs": {
+      "values": {
+        "rate": 20.01067141796209,
+        "count": 1801
+      },
+      "type": "counter",
+      "contains": "default"
+    },
+    "http_req_connecting": {
+      "values": {
+        "med": 0.133973,
+        "max": 1058.842588,
+        "p(90)": 0.182128,
+        "p(95)": 0.19827,
+        "avg": 8.141810920044424,
+        "min": 0
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "http_req_sending": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(90)": 0.035032,
+        "p(95)": 0.039161,
+        "avg": 0.026918502498611874,
+        "min": 0,
+        "med": 0.025028,
+        "max": 0.493431
+      }
+    },
+    "iteration_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 1.83415,
+        "max": 1061.289306,
+        "p(90)": 3.200614,
+        "p(95)": 3.480805,
+        "avg": 10.067328822876192,
+        "min": 0.352719
+      }
+    },
+    "iterations": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 1801,
+        "rate": 20.01067141796209
+      }
+    },
+    "http_req_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 30.432716,
+        "p(90)": 2.738179,
+        "p(95)": 2.99014,
+        "avg": 1.639552895058299,
+        "min": 0,
+        "med": 1.397602
+      }
+    },
+    "http_req_duration{expected_response:true}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 0.838135,
+        "med": 1.39832,
+        "max": 30.432716,
+        "p(90)": 2.741059000000001,
+        "p(95)": 2.9915298999999997,
+        "avg": 1.645033294707519
+      }
+    },
+    "http_req_waiting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 0,
+        "med": 1.297403,
+        "max": 30.306261,
+        "p(90)": 2.626493,
+        "p(95)": 2.869234,
+        "avg": 1.5413043264852873
+      }
+    }
+  },
+  "root_group": {
+    "name": "",
+    "path": "",
+    "id": "d41d8cd98f00b204e9800998ecf8427e",
+    "groups": [],
+    "checks": []
+  }
+}

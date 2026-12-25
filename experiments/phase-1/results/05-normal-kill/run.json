@@ -1,0 +1,26 @@
+{
+  "copy": "normal",
+  "failure": "kill",
+  "practice": false,
+  "namespace": "configjury-p1-normal",
+  "imageTag": "a3434f8eaf1f",
+  "k6Image": "grafana/k6:2.4.0",
+  "loadSeconds": 90,
+  "expectedCopies": 3,
+  "equipmentProblems": [],
+  "replicasInCluster": 3,
+  "loadStartedAt": 1798201732871,
+  "victim": "sample-app-6d477d4866-9pd2s",
+  "killSentAt": 1798201762871,
+  "killDoneAt": 1798201762913,
+  "readyAgainAt": 1798201764032,
+  "markerSurvived": true,
+  "appPods": [
+    "sample-app-6d477d4866-9pd2s",
+    "sample-app-6d477d4866-qlpsx",
+    "sample-app-6d477d4866-qtv77",
+    "sample-app-6d477d4866-z9gqg"
+  ],
+  "tablesCreated": 1,
+  "dataLossWarnings": 0
+}

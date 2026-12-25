@@ -1,0 +1,43 @@
+LAST SEEN   TYPE      REASON              OBJECT                                      MESSAGE
+98s         Normal    Created             pod/sample-app-6d477d4866-hlg2d             Container created
+98s         Normal    SuccessfulCreate    replicaset/sample-app-6d477d4866            Created pod: sample-app-6d477d4866-hlg2d
+98s         Warning   Unhealthy           pod/sample-app-6d477d4866-hlg2d             Readiness probe failed: Get "http://10.244.0.42:8080/readyz": dial tcp 10.244.0.42:8080: connect: connection refused
+98s         Normal    ScalingReplicaSet   deployment/sample-app                       Scaled up replica set sample-app-6d477d4866 from 0 to 3
+98s         Normal    ScalingReplicaSet   deployment/sample-app-postgres              Scaled up replica set sample-app-postgres-79978c9f6c from 0 to 1
+98s         Normal    SuccessfulCreate    replicaset/sample-app-postgres-79978c9f6c   Created pod: sample-app-postgres-79978c9f6c-znm9b
+98s         Normal    Scheduled           pod/sample-app-6d477d4866-62dqb             Successfully assigned configjury-p1-normal/sample-app-6d477d4866-62dqb to configjury-control-plane
+98s         Normal    Pulled              pod/sample-app-6d477d4866-62dqb             Container image "configjury/sample-app:a3434f8eaf1f" already present on machine and can be accessed by the pod
+98s         Normal    Created             pod/sample-app-6d477d4866-62dqb             Container created
+98s         Normal    Started             pod/sample-app-6d477d4866-62dqb             Container started
+98s         Warning   Unhealthy           pod/sample-app-6d477d4866-62dqb             Readiness probe failed: Get "http://10.244.0.40:8080/readyz": dial tcp 10.244.0.40:8080: connect: connection refused
+98s         Normal    Started             pod/sample-app-postgres-79978c9f6c-znm9b    Container started
+98s         Normal    Created             pod/sample-app-postgres-79978c9f6c-znm9b    Container created
+98s         Normal    Pulled              pod/sample-app-postgres-79978c9f6c-znm9b    Container image "postgres:16.9-alpine3.20" already present on machine and can be accessed by the pod
+98s         Normal    Scheduled           pod/sample-app-postgres-79978c9f6c-znm9b    Successfully assigned configjury-p1-normal/sample-app-postgres-79978c9f6c-znm9b to configjury-control-plane
+98s         Normal    SuccessfulCreate    replicaset/sample-app-6d477d4866            Created pod: sample-app-6d477d4866-tt779
+98s         Normal    SuccessfulCreate    replicaset/sample-app-6d477d4866            Created pod: sample-app-6d477d4866-62dqb
+98s         Warning   Unhealthy           pod/sample-app-6d477d4866-tt779             Readiness probe failed: Get "http://10.244.0.41:8080/readyz": dial tcp 10.244.0.41:8080: connect: connection refused
+98s         Normal    Scheduled           pod/sample-app-6d477d4866-hlg2d             Successfully assigned configjury-p1-normal/sample-app-6d477d4866-hlg2d to configjury-control-plane
+98s         Normal    Pulled              pod/sample-app-6d477d4866-hlg2d             Container image "configjury/sample-app:a3434f8eaf1f" already present on machine and can be accessed by the pod
+98s         Normal    Started             pod/sample-app-6d477d4866-tt779             Container started
+98s         Normal    Started             pod/sample-app-6d477d4866-hlg2d             Container started
+98s         Normal    Created             pod/sample-app-6d477d4866-tt779             Container created
+98s         Normal    Pulled              pod/sample-app-6d477d4866-tt779             Container image "configjury/sample-app:a3434f8eaf1f" already present on machine and can be accessed by the pod
+98s         Normal    Scheduled           pod/sample-app-6d477d4866-tt779             Successfully assigned configjury-p1-normal/sample-app-6d477d4866-tt779 to configjury-control-plane
+97s         Warning   Unhealthy           pod/sample-app-6d477d4866-62dqb             Readiness probe failed: HTTP probe failed with statuscode: 503
+97s         Warning   Unhealthy           pod/sample-app-postgres-79978c9f6c-znm9b    Readiness probe failed: 127.0.0.1:5432 - no response
+97s         Warning   Unhealthy           pod/sample-app-6d477d4866-tt779             Readiness probe failed: HTTP probe failed with statuscode: 503
+97s         Warning   Unhealthy           pod/sample-app-6d477d4866-hlg2d             Readiness probe failed: HTTP probe failed with statuscode: 503
+91s         Normal    Pulled              pod/k6-wwvvj                                Container image "grafana/k6:2.4.0" already present on machine and can be accessed by the pod
+91s         Normal    Started             pod/k6-wwvvj                                Container started
+91s         Normal    SuccessfulCreate    job/k6                                      Created pod: k6-wwvvj
+91s         Normal    Scheduled           pod/k6-wwvvj                                Successfully assigned configjury-p1-normal/k6-wwvvj to configjury-control-plane
+91s         Normal    Created             pod/k6-wwvvj                                Container created
+61s         Normal    Started             pod/sample-app-6d477d4866-cmncc             Container started
+61s         Normal    Pulled              pod/sample-app-6d477d4866-cmncc             Container image "configjury/sample-app:a3434f8eaf1f" already present on machine and can be accessed by the pod
+61s         Normal    Killing             pod/sample-app-6d477d4866-62dqb             Stopping container app
+61s         Normal    Created             pod/sample-app-6d477d4866-cmncc             Container created
+61s         Normal    SuccessfulCreate    replicaset/sample-app-6d477d4866            Created pod: sample-app-6d477d4866-cmncc
+61s         Normal    Scheduled           pod/sample-app-6d477d4866-cmncc             Successfully assigned configjury-p1-normal/sample-app-6d477d4866-cmncc to configjury-control-plane
+61s         Warning   Unhealthy           pod/sample-app-6d477d4866-cmncc             Readiness probe failed: Get "http://10.244.0.45:8080/readyz": dial tcp 10.244.0.45:8080: connect: connection refused
+0s          Normal    Completed           job/k6                                      Job completed

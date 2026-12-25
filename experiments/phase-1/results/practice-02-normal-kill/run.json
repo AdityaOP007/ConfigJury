@@ -1,0 +1,16 @@
+{
+  "copy": "normal",
+  "failure": "kill",
+  "practice": true,
+  "namespace": "configjury-p1-normal",
+  "imageTag": "a3434f8eaf1f",
+  "k6Image": "grafana/k6:2.4.0",
+  "loadSeconds": 30,
+  "expectedCopies": 3,
+  "equipmentProblems": [
+    "stopped by SIGINT"
+  ],
+  "replicasInCluster": 3,
+  "loadStartedAt": 1798201119904,
+  "victim": "sample-app-6d477d4866-4n5db"
+}

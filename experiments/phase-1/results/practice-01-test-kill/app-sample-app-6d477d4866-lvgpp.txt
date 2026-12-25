@@ -1,0 +1,8 @@
+Listening on 8080 (DB_POOL_SIZE=10, REQUEST_TIMEOUT_MS=5000)
+Database not ready yet: connect ECONNREFUSED 10.96.7.162:5432
+Not ready: connect ECONNREFUSED 10.96.7.162:5432
+Database not ready yet: connect ECONNREFUSED 10.96.7.162:5432
+Database not ready yet: connect ECONNREFUSED 10.96.7.162:5432
+Created new, empty database tables
+SIGTERM received, shutting down
+Shutdown complete

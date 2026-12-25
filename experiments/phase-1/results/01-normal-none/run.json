@@ -1,0 +1,21 @@
+{
+  "copy": "normal",
+  "failure": "none",
+  "practice": false,
+  "namespace": "configjury-p1-normal",
+  "imageTag": "a3434f8eaf1f",
+  "k6Image": "grafana/k6:2.4.0",
+  "loadSeconds": 90,
+  "expectedCopies": 3,
+  "equipmentProblems": [],
+  "replicasInCluster": 3,
+  "loadStartedAt": 1798201278154,
+  "markerSurvived": true,
+  "appPods": [
+    "sample-app-6d477d4866-6z24c",
+    "sample-app-6d477d4866-dtvw6",
+    "sample-app-6d477d4866-kx8vw"
+  ],
+  "tablesCreated": 1,
+  "dataLossWarnings": 0
+}

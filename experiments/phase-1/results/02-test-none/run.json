@@ -1,0 +1,19 @@
+{
+  "copy": "test",
+  "failure": "none",
+  "practice": false,
+  "namespace": "configjury-p1-test",
+  "imageTag": "a3434f8eaf1f",
+  "k6Image": "grafana/k6:2.4.0",
+  "loadSeconds": 90,
+  "expectedCopies": 1,
+  "equipmentProblems": [],
+  "replicasInCluster": 1,
+  "loadStartedAt": 1798201391210,
+  "markerSurvived": true,
+  "appPods": [
+    "sample-app-6d477d4866-rmtk9"
+  ],
+  "tablesCreated": 1,
+  "dataLossWarnings": 0
+}
