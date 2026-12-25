@@ -1,0 +1,43 @@
+app:
+  image:
+    repository: configjury/sample-app
+    # Required. The deploy script passes the tag it just built.
+    tag: null
+
+  # ---- Settings ConfigJury can remove ----
+  # Set any of these to null and its field disappears from the final YAML.
+  memoryLimit: 256Mi
+  cpuLimit: 500m
+  livenessProbe:
+    httpGet:
+      path: /healthz
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 3
+  readinessProbe:
+    httpGet:
+      path: /readyz
+      port: http
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 2
+  replicas: 3
+  dbPoolSize: 10
+  requestTimeoutMs: 5000
+
+  # ---- Not test candidates ----
+  # Kept apart from the limits. Otherwise Kubernetes would copy a limit into a
+  # missing request, and removing the limit would change two things.
+  memoryRequest: 64Mi
+  cpuRequest: 50m
+
+database:
+  # An exact version. A tag such as "16-alpine" changes over time, and two test
+  # runs could then use different databases without anyone noticing.
+  image: postgres:16.9-alpine3.20
+  name: shop
+  user: shop
+  # A Secret with the key "password". It must exist before installing.
+  # The deploy script creates it, so the password never enters Helm or Git.
+  passwordSecret: sample-app-db

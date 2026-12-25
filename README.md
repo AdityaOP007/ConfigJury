@@ -1,2 +1,103 @@
-# ConfigJury-Do-We-Still-Need-This-Line-
-# Hii there
+# ConfigJury: Do We Still Need This Line?
+
+Kubernetes apps collect settings over the years: limits, health checks, copy
+counts, environment values. Often nobody knows which ones still matter.
+ConfigJury will find out by experiment. It will remove one setting from a
+temporary copy of an app, put that copy under load and failures, and compare it
+with a normal copy.
+
+**Current state: Phase 0.** There is a sample app to test on, and scripts to run
+it in Kubernetes on a laptop. The test runner, API and website do not exist yet.
+
+## What is here
+
+- `sample-app/`: a small shop app and its Helm chart ([details](sample-app/README.md))
+- `scripts/`: setup, deploy, open, check and teardown
+- `runner/`, `api/`, `web/`: placeholders for later phases
+
+## What you need
+
+Fedora Linux with Bash, and these tools: Docker (running), Node.js 22 or newer,
+pnpm, kubectl, kind and Helm. Later phases also need k6:
+
+```
+sudo dnf install https://dl.k6.io/rpm/repo.rpm
+sudo dnf install k6
+```
+
+**Windows is out of scope for now.** The scripts are plain Node.js, which should
+make a later move easier, but nothing has been tested on Windows, PowerShell or
+Docker Desktop.
+
+## Set up and run
+
+```
+pnpm install
+pnpm run setup      # create the "configjury" cluster
+pnpm run deploy     # build the image, load it, install the chart, wait
+pnpm run open       # keep this running, then open http://localhost:18080
+```
+
+Type `run` each time: plain `pnpm setup` and `pnpm deploy` are different commands
+built into pnpm. Setup and deploy can be run again at any time. Run deploy again
+after changing the app or the chart.
+
+## Check
+
+```
+pnpm run check
+```
+
+It prints PASS or FAIL for each of these:
+
+1. All 3 app copies and the database are ready.
+2. Both pages load.
+3. An order can be placed and read back.
+4. Each setting can be removed on its own: its field disappears, nothing else
+   changes, and Kubernetes still accepts the YAML.
+5. The app works without its optional environment values. This runs in a
+   temporary namespace that is deleted afterwards.
+6. No secrets are in tracked files, or in new files that are not ignored.
+
+Checks 3 and 5 place real test orders in the sample database.
+
+## Remove everything
+
+```
+pnpm run teardown
+```
+
+It asks you to type `configjury`, then deletes only that cluster. Docker images
+stay on your computer.
+
+## Good to know
+
+- **Orders are temporary.** Replacing the database pod erases them. The app then
+  recreates its tables and sample products by itself.
+- **The database password** is random and is created by the first deploy. It is
+  stored only in a Kubernetes Secret inside the cluster.
+- **Your other clusters are safe.** Every kubectl and Helm command that touches a
+  cluster names `kind-configjury`, and setup puts your default kubectl cluster back.
+- **Setup fails with "could not find a log line"?** Several kind clusters
+  together can use up a system limit on file watchers (inotify). Raise it, then
+  run setup again:
+
+  ```
+  sudo sysctl fs.inotify.max_user_instances=512 fs.inotify.max_user_watches=524288
+  ```
+
+  This lasts until a reboot. To keep it, put both settings in a file in `/etc/sysctl.d/`.
+
+## Rule for Phase 1: prove the data survived
+
+Every failure test must:
+
+1. Place an order **before** causing the failure, and save its ID.
+2. Cause the failure and wait for the app to recover.
+3. Read **the same order** back, and check that its contents are unchanged.
+
+"The app is ready again" is not enough. After losing its database, the app
+recreates empty tables and looks healthy although every order is gone. Order IDs
+also start again from 1, so compare the whole order and not only its ID.
+The [sample app README](sample-app/README.md#when-lost-tables-are-recreated)
+lists the log messages that show data loss.

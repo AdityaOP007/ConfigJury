@@ -1,0 +1,5 @@
+apiVersion: v2
+name: sample-app
+description: Small shop app with PostgreSQL, used by ConfigJury as a test subject
+type: application
+version: 0.1.0

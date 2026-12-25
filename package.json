@@ -1,0 +1,20 @@
+{
+  "name": "configjury",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "deploy": "node scripts/deploy.mjs",
+    "open": "node scripts/open.mjs",
+    "check": "node scripts/check.mjs",
+    "teardown": "node scripts/teardown.mjs"
+  },
+  "devDependencies": {
+    "yaml": "2.9.1"
+  }
+}

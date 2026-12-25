@@ -1,0 +1,83 @@
+{{- /* Every removable setting is wrapped in a check, so null leaves the field out. */ -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sample-app
+  labels:
+    app.kubernetes.io/name: sample-app
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  {{- if not (kindIs "invalid" .Values.app.replicas) }}
+  replicas: {{ int .Values.app.replicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sample-app
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sample-app
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: "{{ .Values.app.image.repository }}:{{ required "app.image.tag is required" .Values.app.image.tag }}"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: DB_HOST
+              value: sample-app-postgres
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: {{ .Values.database.name | quote }}
+            - name: DB_USER
+              value: {{ .Values.database.user | quote }}
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.database.passwordSecret }}
+                  key: password
+            {{- if not (kindIs "invalid" .Values.app.dbPoolSize) }}
+            - name: DB_POOL_SIZE
+              value: {{ int .Values.app.dbPoolSize | quote }}
+            {{- end }}
+            {{- if not (kindIs "invalid" .Values.app.requestTimeoutMs) }}
+            - name: REQUEST_TIMEOUT_MS
+              value: {{ int .Values.app.requestTimeoutMs | quote }}
+            {{- end }}
+          resources:
+            requests:
+              memory: {{ .Values.app.memoryRequest }}
+              cpu: {{ .Values.app.cpuRequest }}
+            {{- if or .Values.app.memoryLimit .Values.app.cpuLimit }}
+            limits:
+              {{- with .Values.app.memoryLimit }}
+              memory: {{ . }}
+              {{- end }}
+              {{- with .Values.app.cpuLimit }}
+              cpu: {{ . }}
+              {{- end }}
+            {{- end }}
+          {{- with .Values.app.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.app.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}

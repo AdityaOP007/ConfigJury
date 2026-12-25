@@ -1,0 +1,8 @@
+# Ignore everything, then allow only what the image needs.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!sample-app/package.json
+!sample-app/tsconfig.json
+!sample-app/src
