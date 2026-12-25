@@ -28,6 +28,21 @@ am keeping it, because a prediction changed after seeing data is not a predictio
   Practice showed about 14 such requests, which p50 and p95 do not reveal.
 <!-- expected:end -->
 
+## Correction, 2026-12-25 (added during Phase 2)
+
+**After a gentle removal, 1 copy gave either about 1 second of outage or none,
+depending on timing.** The text below says that 1 copy always had about 1 second of
+outage. That is what these runs showed, but it is not always true.
+
+About 1.1 seconds after the deletion, Kubernetes updates the network rules, and the
+new pod becomes ready at almost the same moment. If the pod is ready just before the
+update, nobody notices anything. If it is ready just after, nobody can be served
+until the next update, 1 second later.
+
+Later runs with this same script sometimes gave no outage. Once, with the deletion moved
+by 0.12 seconds, the outage lasted about 4 seconds. The measurements are in the [Phase 2 report](../../runner/REPORT.md).
+The original results and text below are unchanged.
+
 ## Answer: what does `replicas: 3` protect?
 
 **It protects users from a gap in service when one app copy is removed.** With 3

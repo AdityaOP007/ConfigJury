@@ -6,27 +6,24 @@ ConfigJury will find out by experiment. It will remove one setting from a
 temporary copy of an app, put that copy under load and failures, and compare it
 with a normal copy.
 
-**Current state: Phase 1.** There is a sample app to test on, scripts to run it in
-Kubernetes on a laptop, and one experiment done by hand:
-[what does `replicas: 3` protect?](experiments/phase-1/REPORT.md) The automatic
-test runner, API and website do not exist yet.
+**Current state: Phase 2.** There is a sample app to test on, scripts to run it in
+Kubernetes on a laptop, one [experiment done by hand](experiments/phase-1/REPORT.md),
+and a [runner](runner/README.md) that tests all 7 settings by itself
+([results](runner/REPORT.md)). Verdicts, the API and the website do not exist yet.
 
 ## What is here
 
 - `sample-app/`: a small shop app and its Helm chart ([details](sample-app/README.md))
 - `scripts/`: setup, deploy, open, check and teardown
 - `experiments/`: experiments done by hand, with their raw results
-- `runner/`, `api/`, `web/`: placeholders for later phases
+- `runner/`: the command-line runner
+- `api/`, `web/`: placeholders for later phases
 
 ## What you need
 
-Fedora Linux with Bash, and these tools: Docker (running), Node.js 22 or newer,
-pnpm, kubectl, kind and Helm. Later phases also need k6:
-
-```
-sudo dnf install https://dl.k6.io/rpm/repo.rpm
-sudo dnf install k6
-```
+Fedora Linux with Bash, and these tools: Docker (running), Node.js 22.18 or newer,
+pnpm, kubectl, kind and Helm. The load test tool k6 runs inside the cluster, so you do
+not need to install it.
 
 **Windows is out of scope for now.** The scripts are plain Node.js, which should
 make a later move easier, but nothing has been tested on Windows, PowerShell or
@@ -71,7 +68,10 @@ pnpm run teardown
 ```
 
 It asks you to type `configjury`, then deletes only that cluster. Docker images
-stay on your computer.
+stay on your computer. So does the runner's results database. To delete it too, with
+all stored results: `docker rm -f configjury-results-db`, then
+`docker volume rm configjury-results-data`, and delete `runner/.env`. The raw files
+stay in `runner/results/`.
 
 ## Good to know
 

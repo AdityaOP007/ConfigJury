@@ -1,3 +1,4 @@
-# runner, api and web join this list when they get a package.json.
+# api and web join this list when they get a package.json.
 packages:
   - sample-app
+  - runner

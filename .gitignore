@@ -5,3 +5,5 @@ dist/
 .env.*
 *.pem
 *.key
+# Raw results of the runner, about 6 MB for each full experiment
+runner/results/

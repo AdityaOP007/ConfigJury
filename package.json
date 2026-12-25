@@ -5,14 +5,15 @@
   "type": "module",
   "packageManager": "pnpm@12.21.0",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "scripts": {
     "setup": "node scripts/setup.mjs",
     "deploy": "node scripts/deploy.mjs",
     "open": "node scripts/open.mjs",
     "check": "node scripts/check.mjs",
-    "teardown": "node scripts/teardown.mjs"
+    "teardown": "node scripts/teardown.mjs",
+    "experiment": "node runner/src/cli.ts"
   },
   "devDependencies": {
     "yaml": "2.9.1"

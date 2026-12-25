@@ -1,8 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { isDeepStrictEqual } from "node:util";
-import { parseAllDocuments } from "yaml";
+import { assertOnlyRemoved, flattenYaml } from "./chart.mjs";
 import {
   CHART, NAMESPACE, RELEASE, ROOT, ensurePassword, getJson, helm, installApp, kubectl, main, portForward,
   readPassword, requireCluster, run,
@@ -83,31 +82,10 @@ async function orderWorks(url) {
 }
 
 // ---- 4 ----
-// Turns YAML into a flat map such as "Deployment/sample-app.spec.replicas" -> 3.
-// List items with a name use it as their key, so removing one does not shift the others.
-function flatten(value, prefix, result) {
-  const children = Array.isArray(value)
-    ? value.map((item, i) => [`[${item?.name ?? i}]`, item])
-    : value !== null && typeof value === "object"
-      ? Object.entries(value).map(([key, item]) => [`.${key}`, item])
-      : [];
-  if (children.length === 0) {
-    assert(!result.has(prefix), `duplicate field ${prefix}`);
-    result.set(prefix, value);
-  }
-  for (const [key, item] of children) flatten(item, prefix + key, result);
-  return result;
-}
-
 async function render(tag, removed) {
   const sets = removed.flatMap((name) => ["--set", `app.${name}=null`]);
   const yaml = await helm(["template", RELEASE, CHART, "-n", NAMESPACE, "--set-string", `app.image.tag=${tag}`, ...sets]);
-  const fields = new Map();
-  for (const document of parseAllDocuments(yaml)) {
-    assert(document.errors.length === 0, `invalid YAML: ${document.errors[0]?.message}`);
-    const object = document.toJS();
-    if (object) flatten(object, `${object.kind}/${object.metadata.name}`, fields);
-  }
+  const fields = flattenYaml(yaml);
   // Ask the real cluster to validate it, without changing anything.
   await kubectl(
     ["apply", "-n", NAMESPACE, "--server-side", "--dry-run=server", "--validate=strict", "--force-conflicts",
@@ -117,24 +95,10 @@ async function render(tag, removed) {
   return fields;
 }
 
-function compare(name, before, after) {
-  const target = SETTINGS[name];
-  const belongs = (field) => field === target || field.startsWith(`${target}.`) || field.startsWith(`${target}[`);
-  const expected = [...before.keys()].filter(belongs);
-  assert(expected.length > 0, `${name}: ${target} is not in the normal YAML, so removing it proves nothing`);
-  const left = [...after.keys()].filter(belongs);
-  assert(left.length === 0, `${name}: still present: ${left.join(", ")}`);
-  const missing = [...before.keys()].filter((field) => !after.has(field) && !belongs(field));
-  const added = [...after.keys()].filter((field) => !before.has(field));
-  const changed = [...after.keys()].filter((f) => before.has(f) && !isDeepStrictEqual(before.get(f), after.get(f)));
-  const unrelated = [...missing, ...added, ...changed];
-  assert(unrelated.length === 0, `${name}: unrelated fields changed: ${unrelated.join(", ")}`);
-}
-
 async function settingsRemovable(tag) {
   const names = Object.keys(SETTINGS);
   const [normal, ...variants] = await Promise.all([render(tag, []), ...names.map((name) => render(tag, [name]))]);
-  names.forEach((name, i) => compare(name, normal, variants[i]));
+  names.forEach((name, i) => assertOnlyRemoved(name, SETTINGS[name], normal, variants[i]));
   return `${names.length} settings removed one at a time: ${names.join(", ")}`;
 }
 

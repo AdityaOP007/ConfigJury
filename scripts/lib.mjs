@@ -16,11 +16,17 @@ export const RELEASE = "sample-app";
 export const IMAGE = "configjury/sample-app";
 const PASSWORD_OBJECT = "sample-app-db";
 
-/** Runs a program. With `show`, its output goes to the screen; otherwise it is returned. */
-export function run(command, args, { input, show = false } = {}) {
+/**
+ * Runs a program. With `show`, its output goes to the screen; otherwise it is returned.
+ * With `detached`, Ctrl+C in the terminal does not reach it, so a cleanup can finish.
+ * @returns {Promise<string>}
+ */
+export function run(command, args, { input = undefined, show = false, detached = false } = {}) {
   return new Promise((resolve, reject) => {
     const output = show ? "inherit" : "pipe";
-    const child = spawn(command, args, { cwd: ROOT, stdio: [input === undefined ? "ignore" : "pipe", output, output] });
+    const child = spawn(command, args, {
+      cwd: ROOT, detached, stdio: [input === undefined ? "ignore" : "pipe", output, output],
+    });
     let stdout = "";
     let stderr = "";
     child.stdout?.setEncoding("utf8").on("data", (text) => (stdout += text));
