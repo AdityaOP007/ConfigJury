@@ -1,0 +1,1009 @@
+{
+ "name": "replicas",
+ "key": "replicas",
+ "control": false,
+ "firstLine": 25,
+ "lastLine": 25,
+ "verdict": "NEEDED",
+ "summary": "With one copy instead of three, every crash hurt more users.",
+ "removed": [
+  "  replicas: 3"
+ ],
+ "explanation": "This line runs three copies of the app. Without it there is only one. In every crash more users were affected, because no other copy could take over. When a copy was removed gently, it depended on the exact moment.",
+ "untested": null,
+ "overall": [
+  {
+   "batch": "20261225T155003",
+   "startedAt": "2026-12-25T15:50:03.760Z",
+   "rulesVersion": 1,
+   "verdict": "NEEDED",
+   "phase": "Phase 3A",
+   "report": "runner/REPORT-3A.md",
+   "failures": [
+    {
+     "failure": "gentle",
+     "verdict": "UNPROVEN",
+     "reason": "clearly worse in 4 of 10 rounds; mixed results"
+    },
+    {
+     "failure": "crash",
+     "verdict": "NEEDED",
+     "reason": "clearly worse in 10 of 10 rounds"
+    }
+   ]
+  },
+  {
+   "batch": "20261225T181735",
+   "startedAt": "2026-12-25T18:17:35.332Z",
+   "rulesVersion": 1,
+   "verdict": "NEEDED",
+   "phase": "Phase 3A",
+   "report": "runner/REPORT-3A.md",
+   "failures": [
+    {
+     "failure": "gentle",
+     "verdict": "UNPROVEN",
+     "reason": "clearly worse in 4 of 10 rounds; mixed results"
+    },
+    {
+     "failure": "crash",
+     "verdict": "NEEDED",
+     "reason": "clearly worse in 10 of 10 rounds"
+    }
+   ]
+  }
+ ],
+ "tests": [
+  {
+   "failure": "gentle",
+   "limit": 10,
+   "limitSource": "runner/VERDICT-RULES.md",
+   "verdict": "UNPROVEN",
+   "title": "A copy is removed gently",
+   "whatHappened": "Kubernetes was told to delete one running copy of the app. The app may finish its work first. This happens during every normal update.",
+   "proof": "One copy was really lost while users were being served.",
+   "batches": [
+    {
+     "batch": "20261225T155003",
+     "verdict": "UNPROVEN",
+     "reason": "clearly worse in 4 of 10 rounds; mixed results",
+     "tested": 10,
+     "worse": 4,
+     "lostRecovery": null,
+     "proofExample": "one copy was lost during the load",
+     "rounds": [
+      {
+       "round": 1,
+       "momentMs": 0,
+       "extra": 20,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/64-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.293,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/62-gentle-replicas",
+        "affected": 20,
+        "recovered": null,
+        "readyAgainSeconds": 1.176,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 2,
+       "momentMs": 100,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/22-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.105,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/23-gentle-replicas",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.08,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 3,
+       "momentMs": 200,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/14-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.099,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/15-gentle-replicas",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.956,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 4,
+       "momentMs": 300,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/04-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.379,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/01-gentle-replicas",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.895,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 5,
+       "momentMs": 400,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/68-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.914,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/67-gentle-replicas",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.765,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 6,
+       "momentMs": 500,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/36-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.817,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/35-gentle-replicas",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.681,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 7,
+       "momentMs": 600,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/25-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.723,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/26-gentle-replicas",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.568,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 8,
+       "momentMs": 700,
+       "extra": 87,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/10-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 5.562,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/09-gentle-replicas",
+        "affected": 87,
+        "recovered": null,
+        "readyAgainSeconds": 5.476,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 9,
+       "momentMs": 800,
+       "extra": 85,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/75-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 5.503,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/73-gentle-replicas",
+        "affected": 85,
+        "recovered": null,
+        "readyAgainSeconds": 5.378,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 10,
+       "momentMs": 900,
+       "extra": 21,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/69-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.405,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/71-gentle-replicas",
+        "affected": 21,
+        "recovered": null,
+        "readyAgainSeconds": 1.253,
+        "noisy": null,
+        "slipped": null
+       }
+      }
+     ]
+    },
+    {
+     "batch": "20261225T181735",
+     "verdict": "UNPROVEN",
+     "reason": "clearly worse in 4 of 10 rounds; mixed results",
+     "tested": 10,
+     "worse": 4,
+     "lostRecovery": null,
+     "proofExample": "one copy was lost during the load",
+     "rounds": [
+      {
+       "round": 1,
+       "momentMs": 0,
+       "extra": 21,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/63-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.279,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/62-gentle-replicas",
+        "affected": 21,
+        "recovered": null,
+        "readyAgainSeconds": 1.184,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 2,
+       "momentMs": 100,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/29-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.98,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/31-gentle-replicas",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.061,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 3,
+       "momentMs": 200,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/13-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.12,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/16-gentle-replicas",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.966,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 4,
+       "momentMs": 300,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/18-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.995,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/20-gentle-replicas",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.874,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 5,
+       "momentMs": 400,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/09-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.678,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/10-gentle-replicas",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.761,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 6,
+       "momentMs": 500,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/28-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.812,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/26-gentle-replicas",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.674,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+        "slipped": null
+       }
+      },
+      {
+       "round": 7,
+       "momentMs": 600,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/70-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.713,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/72-gentle-replicas",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.576,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 8,
+       "momentMs": 700,
+       "extra": 87,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/05-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 5.601,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/06-gentle-replicas",
+        "affected": 87,
+        "recovered": null,
+        "readyAgainSeconds": 5.479,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 9,
+       "momentMs": 800,
+       "extra": 85,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/40-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 5.514,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/39-gentle-replicas",
+        "affected": 85,
+        "recovered": null,
+        "readyAgainSeconds": 5.38,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 10,
+       "momentMs": 900,
+       "extra": 21,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/34-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.291,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/35-gentle-replicas",
+        "affected": 21,
+        "recovered": null,
+        "readyAgainSeconds": 1.286,
+        "noisy": null,
+        "slipped": null
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "failure": "crash",
+   "limit": 10,
+   "limitSource": "runner/VERDICT-RULES.md",
+   "verdict": "NEEDED",
+   "title": "A copy crashes",
+   "whatHappened": "One running copy of the app was killed at once, with no chance to finish anything.",
+   "proof": "One copy was really lost while users were being served.",
+   "batches": [
+    {
+     "batch": "20261225T155003",
+     "verdict": "NEEDED",
+     "reason": "clearly worse in 10 of 10 rounds",
+     "tested": 10,
+     "worse": 10,
+     "lostRecovery": null,
+     "proofExample": "one copy was lost during the load",
+     "rounds": [
+      {
+       "round": 1,
+       "momentMs": 0,
+       "extra": 42,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/55-crash-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.301,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/53-crash-replicas",
+        "affected": 42,
+        "recovered": null,
+        "readyAgainSeconds": 2.225,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 2,
+       "momentMs": 100,
+       "extra": 35,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/80-crash-normal",
+        "affected": 5,
+        "recovered": null,
+        "readyAgainSeconds": 2.104,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/79-crash-replicas",
+        "affected": 40,
+        "recovered": null,
+        "readyAgainSeconds": 2.088,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 3,
+       "momentMs": 200,
+       "extra": 33,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/37-crash-normal",
+        "affected": 5,
+        "recovered": null,
+        "readyAgainSeconds": 2.114,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/40-crash-replicas",
+        "affected": 38,
+        "recovered": null,
+        "readyAgainSeconds": 1.984,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 4,
+       "momentMs": 300,
+       "extra": 31,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/07-crash-normal",
+        "affected": 5,
+        "recovered": null,
+        "readyAgainSeconds": 2.01,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/06-crash-replicas",
+        "affected": 36,
+        "recovered": null,
+        "readyAgainSeconds": 1.858,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 5,
+       "momentMs": 400,
+       "extra": 29,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/43-crash-normal",
+        "affected": 5,
+        "recovered": null,
+        "readyAgainSeconds": 1.919,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/42-crash-replicas",
+        "affected": 34,
+        "recovered": null,
+        "readyAgainSeconds": 1.77,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 6,
+       "momentMs": 500,
+       "extra": 29,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/59-crash-normal",
+        "affected": 3,
+        "recovered": null,
+        "readyAgainSeconds": 1.792,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/58-crash-replicas",
+        "affected": 32,
+        "recovered": null,
+        "readyAgainSeconds": 1.658,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 7,
+       "momentMs": 600,
+       "extra": 27,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/31-crash-normal",
+        "affected": 3,
+        "recovered": null,
+        "readyAgainSeconds": 1.497,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/29-crash-replicas",
+        "affected": 30,
+        "recovered": null,
+        "readyAgainSeconds": 1.58,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 8,
+       "momentMs": 700,
+       "extra": 25,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/51-crash-normal",
+        "affected": 3,
+        "recovered": null,
+        "readyAgainSeconds": 1.387,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/50-crash-replicas",
+        "affected": 28,
+        "recovered": null,
+        "readyAgainSeconds": 1.483,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 9,
+       "momentMs": 800,
+       "extra": 24,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/45-crash-normal",
+        "affected": 2,
+        "recovered": null,
+        "readyAgainSeconds": 1.464,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/48-crash-replicas",
+        "affected": 26,
+        "recovered": null,
+        "readyAgainSeconds": 1.391,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 10,
+       "momentMs": 900,
+       "extra": 24,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/19-crash-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.303,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/18-crash-replicas",
+        "affected": 24,
+        "recovered": null,
+        "readyAgainSeconds": 1.3,
+        "noisy": null,
+        "slipped": null
+       }
+      }
+     ]
+    },
+    {
+     "batch": "20261225T181735",
+     "verdict": "NEEDED",
+     "reason": "clearly worse in 10 of 10 rounds",
+     "tested": 10,
+     "worse": 10,
+     "lostRecovery": null,
+     "proofExample": "one copy was lost during the load",
+     "rounds": [
+      {
+       "round": 1,
+       "momentMs": 0,
+       "extra": 20,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/22-crash-normal",
+        "affected": 1,
+        "recovered": null,
+        "readyAgainSeconds": 1.292,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/23-crash-replicas",
+        "affected": 21,
+        "recovered": null,
+        "readyAgainSeconds": 1.198,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 2,
+       "momentMs": 100,
+       "extra": 38,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/44-crash-normal",
+        "affected": 2,
+        "recovered": null,
+        "readyAgainSeconds": 2.2,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/41-crash-replicas",
+        "affected": 40,
+        "recovered": null,
+        "readyAgainSeconds": 2.092,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 3,
+       "momentMs": 200,
+       "extra": 31,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/67-crash-normal",
+        "affected": 7,
+        "recovered": null,
+        "readyAgainSeconds": 2.119,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/68-crash-replicas",
+        "affected": 38,
+        "recovered": null,
+        "readyAgainSeconds": 1.988,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 4,
+       "momentMs": 300,
+       "extra": 29,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/03-crash-normal",
+        "affected": 6,
+        "recovered": null,
+        "readyAgainSeconds": 1.985,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/04-crash-replicas",
+        "affected": 35,
+        "recovered": null,
+        "readyAgainSeconds": 1.87,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 5,
+       "momentMs": 400,
+       "extra": 30,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/77-crash-normal",
+        "affected": 4,
+        "recovered": null,
+        "readyAgainSeconds": 1.9,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/79-crash-replicas",
+        "affected": 34,
+        "recovered": null,
+        "readyAgainSeconds": 1.814,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 6,
+       "momentMs": 500,
+       "extra": 25,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/47-crash-normal",
+        "affected": 7,
+        "recovered": null,
+        "readyAgainSeconds": 1.81,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/45-crash-replicas",
+        "affected": 32,
+        "recovered": null,
+        "readyAgainSeconds": 1.674,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 7,
+       "momentMs": 600,
+       "extra": 26,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/50-crash-normal",
+        "affected": 4,
+        "recovered": null,
+        "readyAgainSeconds": 1.7,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/51-crash-replicas",
+        "affected": 30,
+        "recovered": null,
+        "readyAgainSeconds": 1.566,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 8,
+       "momentMs": 700,
+       "extra": 24,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/58-crash-normal",
+        "affected": 4,
+        "recovered": null,
+        "readyAgainSeconds": 1.613,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/59-crash-replicas",
+        "affected": 28,
+        "recovered": null,
+        "readyAgainSeconds": 1.468,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 9,
+       "momentMs": 800,
+       "extra": 24,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/75-crash-normal",
+        "affected": 2,
+        "recovered": null,
+        "readyAgainSeconds": 1.506,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/76-crash-replicas",
+        "affected": 26,
+        "recovered": null,
+        "readyAgainSeconds": 1.388,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 10,
+       "momentMs": 900,
+       "extra": 24,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/54-crash-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.419,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/55-crash-replicas",
+        "affected": 24,
+        "recovered": null,
+        "readyAgainSeconds": 1.267,
+        "noisy": null,
+        "slipped": null
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "notShown": [
+  "The test compared three copies with one. It shows that one is too few, not that three is right. Two copies were not tested.",
+  "For a gentle removal the same 4 of 10 moments did harm in both batches. More rounds would probably not change Unproven, because the answer is: it depends on the moment.",
+  "The load was light: 20 requests per second on one laptop."
+ ]
+}

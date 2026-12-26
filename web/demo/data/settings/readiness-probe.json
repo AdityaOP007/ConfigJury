@@ -1,0 +1,532 @@
+{
+ "name": "readiness-probe",
+ "key": "readinessProbe",
+ "control": false,
+ "firstLine": 18,
+ "lastLine": 24,
+ "verdict": "NEEDED",
+ "summary": "Without it, users kept being sent to a frozen copy.",
+ "removed": [
+  "  readinessProbe:",
+  "    httpGet:",
+  "      path: /readyz",
+  "      port: http",
+  "    periodSeconds: 5",
+  "    timeoutSeconds: 3",
+  "    failureThreshold: 2"
+ ],
+ "explanation": "The readiness probe asks whether a copy can take work. When a copy froze, the probe took it away from users within seconds. Without this line about a third of the requests went to the frozen copy and failed, until it was restarted.",
+ "untested": null,
+ "overall": [
+  {
+   "batch": "20261226T082015",
+   "startedAt": "2026-12-26T08:20:15.861Z",
+   "rulesVersion": 2,
+   "verdict": "NEEDED",
+   "phase": "Phase 3B",
+   "report": "runner/REPORT-3B.md",
+   "failures": [
+    {
+     "failure": "freeze",
+     "verdict": "NEEDED",
+     "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds"
+    }
+   ]
+  },
+  {
+   "batch": "20261226T105414",
+   "startedAt": "2026-12-26T10:54:14.391Z",
+   "rulesVersion": 2,
+   "verdict": "NEEDED",
+   "phase": "Phase 3B",
+   "report": "runner/REPORT-3B.md",
+   "failures": [
+    {
+     "failure": "freeze",
+     "verdict": "NEEDED",
+     "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds"
+    }
+   ]
+  }
+ ],
+ "tests": [
+  {
+   "failure": "freeze",
+   "limit": 40,
+   "limitSource": "runner/VERDICT-RULES-V2.md",
+   "verdict": "NEEDED",
+   "title": "A copy freezes",
+   "whatHappened": "One running copy of the app was paused. It was still there, but it answered nobody. We never unpaused it.",
+   "proof": "The frozen copy was taken away from users while it was still frozen. This can only be seen in the normal copy, because the other one has no probe.",
+   "batches": [
+    {
+     "batch": "20261226T082015",
+     "verdict": "NEEDED",
+     "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+     "tested": 10,
+     "worse": 10,
+     "lostRecovery": 0,
+     "proofExample": "the frozen copy was taken out of the Service while it was still frozen",
+     "rounds": [
+      {
+       "round": 1,
+       "momentMs": 250,
+       "extra": 266,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/80-freeze-normal",
+        "affected": 92,
+        "recovered": true,
+        "readyAgainSeconds": 57.091,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/78-freeze-readiness-probe",
+        "affected": 358,
+        "recovered": true,
+        "readyAgainSeconds": 56.653,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 2,
+       "momentMs": 1750,
+       "extra": 272,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/62-freeze-normal",
+        "affected": 74,
+        "recovered": true,
+        "readyAgainSeconds": 59.596,
+        "noisy": "programs waited 100 ms or more for the disk in 2 of the seconds",
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/63-freeze-readiness-probe",
+        "affected": 346,
+        "recovered": true,
+        "readyAgainSeconds": 55.218,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+        "slipped": null
+       }
+      },
+      {
+       "round": 3,
+       "momentMs": 3250,
+       "extra": 320,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/17-freeze-normal",
+        "affected": 54,
+        "recovered": true,
+        "readyAgainSeconds": 54.059,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/19-freeze-readiness-probe",
+        "affected": 374,
+        "recovered": true,
+        "readyAgainSeconds": 53.76,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 4,
+       "momentMs": 4750,
+       "extra": 358,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/65-freeze-normal",
+        "affected": 57,
+        "recovered": true,
+        "readyAgainSeconds": 62.594,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/66-freeze-readiness-probe",
+        "affected": 415,
+        "recovered": true,
+        "readyAgainSeconds": 62.176,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 5,
+       "momentMs": 6250,
+       "extra": 341,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/72-freeze-normal",
+        "affected": 76,
+        "recovered": true,
+        "readyAgainSeconds": 60.981,
+        "noisy": "programs waited 100 ms or more for the disk in 2 of the seconds; the CPU was over 80% busy in 2 of the seconds",
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/71-freeze-readiness-probe",
+        "affected": 417,
+        "recovered": true,
+        "readyAgainSeconds": 60.816,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds; the CPU was over 80% busy in 8 of the seconds",
+        "slipped": null
+       }
+      },
+      {
+       "round": 6,
+       "momentMs": 7750,
+       "extra": 297,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/31-freeze-normal",
+        "affected": 69,
+        "recovered": true,
+        "readyAgainSeconds": 59.589,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/32-freeze-readiness-probe",
+        "affected": 366,
+        "recovered": true,
+        "readyAgainSeconds": 59.243,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 7,
+       "momentMs": 9250,
+       "extra": 305,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/45-freeze-normal",
+        "affected": 66,
+        "recovered": true,
+        "readyAgainSeconds": 58.082,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/48-freeze-readiness-probe",
+        "affected": 371,
+        "recovered": true,
+        "readyAgainSeconds": 57.608,
+        "noisy": "programs waited 100 ms or more for the disk in 5 of the seconds",
+        "slipped": null
+       }
+      },
+      {
+       "round": 8,
+       "momentMs": 10750,
+       "extra": 265,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/73-freeze-normal",
+        "affected": 85,
+        "recovered": true,
+        "readyAgainSeconds": 56.585,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/74-freeze-readiness-probe",
+        "affected": 350,
+        "recovered": true,
+        "readyAgainSeconds": 56.211,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 9,
+       "momentMs": 12250,
+       "extra": 276,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/36-freeze-normal",
+        "affected": 79,
+        "recovered": true,
+        "readyAgainSeconds": 55.075,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/34-freeze-readiness-probe",
+        "affected": 355,
+        "recovered": true,
+        "readyAgainSeconds": 54.732,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 10,
+       "momentMs": 13750,
+       "extra": 290,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/53-freeze-normal",
+        "affected": 68,
+        "recovered": true,
+        "readyAgainSeconds": 53.566,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/56-freeze-readiness-probe",
+        "affected": 358,
+        "recovered": true,
+        "readyAgainSeconds": 53.102,
+        "noisy": "programs waited 100 ms or more for the disk in 2 of the seconds; the CPU was over 80% busy in 43 of the seconds",
+        "slipped": null
+       }
+      }
+     ]
+    },
+    {
+     "batch": "20261226T105414",
+     "verdict": "NEEDED",
+     "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+     "tested": 10,
+     "worse": 10,
+     "lostRecovery": 0,
+     "proofExample": "the frozen copy was taken out of the Service while it was still frozen",
+     "rounds": [
+      {
+       "round": 1,
+       "momentMs": 250,
+       "extra": 318,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/39-freeze-normal",
+        "affected": 93,
+        "recovered": true,
+        "readyAgainSeconds": 57.048,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/40-freeze-readiness-probe",
+        "affected": 411,
+        "recovered": true,
+        "readyAgainSeconds": 56.629,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 2,
+       "momentMs": 1750,
+       "extra": 283,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/36-freeze-normal",
+        "affected": 85,
+        "recovered": true,
+        "readyAgainSeconds": 60.591,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/33-freeze-readiness-probe",
+        "affected": 368,
+        "recovered": true,
+        "readyAgainSeconds": 54.999,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 3,
+       "momentMs": 3250,
+       "extra": 267,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/13-freeze-normal",
+        "affected": 67,
+        "recovered": true,
+        "readyAgainSeconds": 54.078,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/14-freeze-readiness-probe",
+        "affected": 334,
+        "recovered": true,
+        "readyAgainSeconds": 53.642,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 4,
+       "momentMs": 4750,
+       "extra": 384,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/51-freeze-normal",
+        "affected": 40,
+        "recovered": true,
+        "readyAgainSeconds": 57.435,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+        "slipped": "The liveness probe gave up after 22 seconds, not 32, because this copy caught an earlier check. It changes no verdict."
+       },
+       "changed": {
+        "run": "20261226T105414/52-freeze-readiness-probe",
+        "affected": 424,
+        "recovered": true,
+        "readyAgainSeconds": 62.121,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 5,
+       "momentMs": 6250,
+       "extra": 327,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/57-freeze-normal",
+        "affected": 81,
+        "recovered": true,
+        "readyAgainSeconds": 61.086,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/59-freeze-readiness-probe",
+        "affected": 408,
+        "recovered": true,
+        "readyAgainSeconds": 60.663,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 6,
+       "momentMs": 7750,
+       "extra": 317,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/11-freeze-normal",
+        "affected": 75,
+        "recovered": true,
+        "readyAgainSeconds": 59.579,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/12-freeze-readiness-probe",
+        "affected": 392,
+        "recovered": true,
+        "readyAgainSeconds": 59.117,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 7,
+       "momentMs": 9250,
+       "extra": 313,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/47-freeze-normal",
+        "affected": 68,
+        "recovered": true,
+        "readyAgainSeconds": 58.097,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/48-freeze-readiness-probe",
+        "affected": 381,
+        "recovered": true,
+        "readyAgainSeconds": 57.702,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 8,
+       "momentMs": 10750,
+       "extra": 292,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/31-freeze-normal",
+        "affected": 89,
+        "recovered": true,
+        "readyAgainSeconds": 60.493,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/32-freeze-readiness-probe",
+        "affected": 381,
+        "recovered": true,
+        "readyAgainSeconds": 55.972,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 9,
+       "momentMs": 12250,
+       "extra": 332,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/63-freeze-normal",
+        "affected": 63,
+        "recovered": true,
+        "readyAgainSeconds": 59.595,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/64-freeze-readiness-probe",
+        "affected": 395,
+        "recovered": true,
+        "readyAgainSeconds": 54.659,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 10,
+       "momentMs": 13750,
+       "extra": 285,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/41-freeze-normal",
+        "affected": 63,
+        "recovered": true,
+        "readyAgainSeconds": 53.54,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/42-freeze-readiness-probe",
+        "affected": 348,
+        "recovered": true,
+        "readyAgainSeconds": 52.97,
+        "noisy": null,
+        "slipped": null
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "notShown": [
+  "We compared having the probe with not having it. We did not test its numbers, such as a check every 5 seconds.",
+  "We did not test a copy that is only slow, or all copies frozen at once.",
+  "One copy of three was frozen, on one laptop, with 20 requests per second."
+ ]
+}

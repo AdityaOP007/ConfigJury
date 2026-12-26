@@ -5,7 +5,8 @@ counts, environment values. Often nobody knows which ones still matter.
 ConfigJury finds out by experiment. It removes one setting from a temporary copy of
 an app, puts that copy under load and failures, and compares it with a normal copy.
 
-**Current state: Phase 3B.** The [runner](runner/README.md) repeats each test in many
+**Current state: Phase 4A.** A read-only [website](web/README.md) shows the results
+(`pnpm run site`). The [runner](runner/README.md) repeats each test in many
 rounds and gives a verdict by [fixed rules](runner/VERDICT-RULES-V2.md). All 9 settings of
 the sample app have one now ([Phase 3A](runner/REPORT-3A.md),
 [Phase 3B](runner/REPORT-3B.md)):
@@ -21,7 +22,6 @@ the sample app have one now ([Phase 3A](runner/REPORT-3A.md),
 | `CONTROL_UNUSED`, known to do nothing | NO EFFECT FOUND |
 | Memory limit, CPU limit | UNPROVEN (not tested yet) |
 
-The API and the website do not exist yet.
 Earlier results: [Phase 1, by hand](experiments/phase-1/REPORT.md) and
 [Phase 2, one run per setting](runner/REPORT.md).
 
@@ -31,7 +31,8 @@ Earlier results: [Phase 1, by hand](experiments/phase-1/REPORT.md) and
 - `scripts/`: setup, deploy, open, check and teardown
 - `experiments/`: experiments done by hand, with their raw results
 - `runner/`: the command-line runner
-- `api/`, `web/`: placeholders for later phases
+- `api/`: reads the saved results, and cannot change them ([details](api/README.md))
+- `web/`: the website ([details](web/README.md))
 
 ## What you need
 
@@ -56,6 +57,13 @@ Type `run` each time: plain `pnpm setup` and `pnpm deploy` are different command
 built into pnpm. Setup and deploy can be run again at any time. Run deploy again
 after changing the app or the chart.
 
+## Look at the results
+
+```
+pnpm run site        # with the results database: http://127.0.0.1:4170
+pnpm run site:demo   # saved results, no database or cluster: http://127.0.0.1:4171
+```
+
 ## Check
 
 ```
@@ -74,6 +82,9 @@ It prints PASS or FAIL for each of these:
 6. No secrets are in tracked files, or in new files that are not ignored.
 
 Checks 3 and 5 place real test orders in the sample database.
+
+`pnpm run site:test` tests the API and the website. It needs the results database and
+Google Chrome.
 
 ## Remove everything
 

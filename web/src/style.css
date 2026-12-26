@@ -1,0 +1,65 @@
+@import "tailwindcss";
+@import "@fontsource-variable/atkinson-hyperlegible-next";
+@import "@fontsource-variable/atkinson-hyperlegible-mono";
+
+/* A settings file on a desk, marked with three highlighter pens. The pens are the only loud colours. */
+:root {
+  --desk: #e9e8f1; --sheet: #ffffff; --ink: #2b2344; --soft: #5d5674; --line: #d3d0e0;
+  --needed: #ffd9e6; --needed-ink: #97104a;
+  --noeffect: #c9eef0; --noeffect-ink: #0a5660;
+  --unproven: #ffeb99; --unproven-ink: #654d00;
+  --batch-1: #1f5fbf; --batch-2: #c2410c;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --desk: #161226; --sheet: #1f1a33; --ink: #ece9f7; --soft: #b0a9c9; --line: #3d365a;
+    --needed: #4c1a36; --needed-ink: #ffb0cf;
+    --noeffect: #10414a; --noeffect-ink: #93e6ee;
+    --unproven: #463a0e; --unproven-ink: #f7dc74;
+    --batch-1: #4a86e8; --batch-2: #d9703a;
+  }
+}
+
+@theme inline {
+  --color-desk: var(--desk); --color-sheet: var(--sheet); --color-ink: var(--ink); --color-soft: var(--soft); --color-line: var(--line);
+  --color-pen: var(--pen); --color-pen-ink: var(--pen-ink);
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
+}
+
+@layer base {
+  html { background: var(--desk); color: var(--ink); font-size: 106.25%; line-height: 1.55; }
+  h1, h2, h3 { line-height: 1.15; text-wrap: balance; font-weight: 700; }
+  p, li { text-wrap: pretty; }
+  a { color: inherit; text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  h1:focus { outline: none; } /* It gets the focus after a page change, for screen readers. */
+  summary { cursor: pointer; }
+}
+
+/* Which pen a verdict uses. */
+.pen-needed { --pen: var(--needed); --pen-ink: var(--needed-ink); }
+.pen-noeffect { --pen: var(--noeffect); --pen-ink: var(--noeffect-ink); }
+.pen-unproven { --pen: var(--unproven); --pen-ink: var(--unproven-ink); }
+.pen-disagree { --pen: var(--line); --pen-ink: var(--ink); }
+
+/* The file. A marked block is one link: the lines on the left, the note on the right. */
+.file-row { display: grid; grid-template-columns: 1fr; }
+.code-line { display: grid; grid-template-columns: 3.25rem 1fr; font-family: var(--font-mono); font-size: 0.9rem; line-height: 1.75rem; }
+.code-line > :first-child { text-align: right; padding-right: 1rem; color: var(--soft); user-select: none; }
+.code-line > :last-child { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: var(--indent, 0); text-indent: calc(-1 * var(--indent, 0px)); }
+.marked { text-decoration: none; margin-block: 2px; background: linear-gradient(var(--pen), var(--pen)) no-repeat 3.25rem 0 / calc(100% - 3.25rem) 100%; }
+.marked:hover .word, .marked:focus-visible .word { text-decoration: underline; text-underline-offset: 0.2em; }
+.note { padding: 0.1rem 0.75rem 0.5rem 4.25rem; }
+@media (min-width: 60rem) {
+  .file-row { grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); }
+  .note { padding: 0.15rem 1rem 0.25rem 1rem; }
+}
+
+.data-table { border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.data-table th, .data-table td { text-align: left; padding: 0.35rem 0.9rem 0.35rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.data-table thead th { color: var(--soft); font-weight: 500; vertical-align: bottom; }
+
+@media print { html { background: #fff; } nav, .demo-banner { display: none; } }

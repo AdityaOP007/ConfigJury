@@ -1,0 +1,532 @@
+{
+ "name": "liveness-probe",
+ "key": "livenessProbe",
+ "control": false,
+ "firstLine": 11,
+ "lastLine": 17,
+ "verdict": "NEEDED",
+ "summary": "Without it, a frozen copy never came back.",
+ "removed": [
+  "  livenessProbe:",
+  "    httpGet:",
+  "      path: /healthz",
+  "      port: http",
+  "    periodSeconds: 10",
+  "    timeoutSeconds: 2",
+  "    failureThreshold: 3"
+ ],
+ "explanation": "The liveness probe asks the app again and again whether it is alive. When a copy froze, the probe noticed and Kubernetes restarted it. Without this line the copy stayed frozen until the test ended. Users hardly noticed, because the readiness probe already kept them away from it. But a copy was lost, and nothing brought it back.",
+ "untested": null,
+ "overall": [
+  {
+   "batch": "20261226T082015",
+   "startedAt": "2026-12-26T08:20:15.861Z",
+   "rulesVersion": 2,
+   "verdict": "NEEDED",
+   "phase": "Phase 3B",
+   "report": "runner/REPORT-3B.md",
+   "failures": [
+    {
+     "failure": "freeze",
+     "verdict": "NEEDED",
+     "reason": "clearly worse in 0 and no recovery in 10 of 10 rounds"
+    }
+   ]
+  },
+  {
+   "batch": "20261226T105414",
+   "startedAt": "2026-12-26T10:54:14.391Z",
+   "rulesVersion": 2,
+   "verdict": "NEEDED",
+   "phase": "Phase 3B",
+   "report": "runner/REPORT-3B.md",
+   "failures": [
+    {
+     "failure": "freeze",
+     "verdict": "NEEDED",
+     "reason": "clearly worse in 0 and no recovery in 10 of 10 rounds"
+    }
+   ]
+  }
+ ],
+ "tests": [
+  {
+   "failure": "freeze",
+   "limit": 40,
+   "limitSource": "runner/VERDICT-RULES-V2.md",
+   "verdict": "NEEDED",
+   "title": "A copy freezes",
+   "whatHappened": "One running copy of the app was paused. It was still there, but it answered nobody. We never unpaused it.",
+   "proof": "Kubernetes restarted the frozen copy after failed liveness checks. This can only be seen in the normal copy, because the other one has no probe.",
+   "batches": [
+    {
+     "batch": "20261226T082015",
+     "verdict": "NEEDED",
+     "reason": "clearly worse in 0 and no recovery in 10 of 10 rounds",
+     "tested": 10,
+     "worse": 0,
+     "lostRecovery": 10,
+     "proofExample": "the frozen copy was restarted; failed liveness checks: 1, restarts ordered because of them: 1",
+     "rounds": [
+      {
+       "round": 1,
+       "momentMs": 250,
+       "extra": 1,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/80-freeze-normal",
+        "affected": 92,
+        "recovered": true,
+        "readyAgainSeconds": 57.091,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/79-freeze-liveness-probe",
+        "affected": 93,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 2,
+       "momentMs": 1750,
+       "extra": 6,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/62-freeze-normal",
+        "affected": 74,
+        "recovered": true,
+        "readyAgainSeconds": 59.596,
+        "noisy": "programs waited 100 ms or more for the disk in 2 of the seconds",
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/61-freeze-liveness-probe",
+        "affected": 80,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": "programs waited 100 ms or more for the disk in 6 of the seconds; the CPU was over 80% busy in 59 of the seconds",
+        "slipped": null
+       }
+      },
+      {
+       "round": 3,
+       "momentMs": 3250,
+       "extra": 6,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/17-freeze-normal",
+        "affected": 54,
+        "recovered": true,
+        "readyAgainSeconds": 54.059,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/18-freeze-liveness-probe",
+        "affected": 60,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 4,
+       "momentMs": 4750,
+       "extra": 6,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/65-freeze-normal",
+        "affected": 57,
+        "recovered": true,
+        "readyAgainSeconds": 62.594,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/68-freeze-liveness-probe",
+        "affected": 63,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": "programs waited 100 ms or more for the disk in 4 of the seconds",
+        "slipped": null
+       }
+      },
+      {
+       "round": 5,
+       "momentMs": 6250,
+       "extra": 10,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/72-freeze-normal",
+        "affected": 76,
+        "recovered": true,
+        "readyAgainSeconds": 60.981,
+        "noisy": "programs waited 100 ms or more for the disk in 2 of the seconds; the CPU was over 80% busy in 2 of the seconds",
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/69-freeze-liveness-probe",
+        "affected": 86,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 6,
+       "momentMs": 7750,
+       "extra": -12,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/31-freeze-normal",
+        "affected": 69,
+        "recovered": true,
+        "readyAgainSeconds": 59.589,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/30-freeze-liveness-probe",
+        "affected": 57,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 7,
+       "momentMs": 9250,
+       "extra": -2,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/45-freeze-normal",
+        "affected": 66,
+        "recovered": true,
+        "readyAgainSeconds": 58.082,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/46-freeze-liveness-probe",
+        "affected": 64,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 8,
+       "momentMs": 10750,
+       "extra": -2,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/73-freeze-normal",
+        "affected": 85,
+        "recovered": true,
+        "readyAgainSeconds": 56.585,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/76-freeze-liveness-probe",
+        "affected": 83,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 9,
+       "momentMs": 12250,
+       "extra": -2,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/36-freeze-normal",
+        "affected": 79,
+        "recovered": true,
+        "readyAgainSeconds": 55.075,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/33-freeze-liveness-probe",
+        "affected": 77,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 10,
+       "momentMs": 13750,
+       "extra": -11,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/53-freeze-normal",
+        "affected": 68,
+        "recovered": true,
+        "readyAgainSeconds": 53.566,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/55-freeze-liveness-probe",
+        "affected": 57,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+        "slipped": null
+       }
+      }
+     ]
+    },
+    {
+     "batch": "20261226T105414",
+     "verdict": "NEEDED",
+     "reason": "clearly worse in 0 and no recovery in 10 of 10 rounds",
+     "tested": 10,
+     "worse": 0,
+     "lostRecovery": 10,
+     "proofExample": "the frozen copy was restarted; failed liveness checks: 1, restarts ordered because of them: 1",
+     "rounds": [
+      {
+       "round": 1,
+       "momentMs": 250,
+       "extra": -12,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/39-freeze-normal",
+        "affected": 93,
+        "recovered": true,
+        "readyAgainSeconds": 57.048,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/37-freeze-liveness-probe",
+        "affected": 81,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 2,
+       "momentMs": 1750,
+       "extra": -1,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/36-freeze-normal",
+        "affected": 85,
+        "recovered": true,
+        "readyAgainSeconds": 60.591,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/35-freeze-liveness-probe",
+        "affected": 84,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 3,
+       "momentMs": 3250,
+       "extra": 6,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/13-freeze-normal",
+        "affected": 67,
+        "recovered": true,
+        "readyAgainSeconds": 54.078,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/16-freeze-liveness-probe",
+        "affected": 73,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 4,
+       "momentMs": 4750,
+       "extra": 9,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/51-freeze-normal",
+        "affected": 40,
+        "recovered": true,
+        "readyAgainSeconds": 57.435,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+        "slipped": "The liveness probe gave up after 22 seconds, not 32, because this copy caught an earlier check. It changes no verdict."
+       },
+       "changed": {
+        "run": "20261226T105414/50-freeze-liveness-probe",
+        "affected": 49,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 5,
+       "momentMs": 6250,
+       "extra": -2,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/57-freeze-normal",
+        "affected": 81,
+        "recovered": true,
+        "readyAgainSeconds": 61.086,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/60-freeze-liveness-probe",
+        "affected": 79,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 6,
+       "momentMs": 7750,
+       "extra": -20,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/11-freeze-normal",
+        "affected": 75,
+        "recovered": true,
+        "readyAgainSeconds": 59.579,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/09-freeze-liveness-probe",
+        "affected": 55,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 7,
+       "momentMs": 9250,
+       "extra": -9,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/47-freeze-normal",
+        "affected": 68,
+        "recovered": true,
+        "readyAgainSeconds": 58.097,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/45-freeze-liveness-probe",
+        "affected": 59,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 8,
+       "momentMs": 10750,
+       "extra": -17,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/31-freeze-normal",
+        "affected": 89,
+        "recovered": true,
+        "readyAgainSeconds": 60.493,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/29-freeze-liveness-probe",
+        "affected": 72,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 9,
+       "momentMs": 12250,
+       "extra": 12,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/63-freeze-normal",
+        "affected": 63,
+        "recovered": true,
+        "readyAgainSeconds": 59.595,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/61-freeze-liveness-probe",
+        "affected": 75,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 10,
+       "momentMs": 13750,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/41-freeze-normal",
+        "affected": 63,
+        "recovered": true,
+        "readyAgainSeconds": 53.54,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/44-freeze-liveness-probe",
+        "affected": 63,
+        "recovered": false,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "notShown": [
+  "We compared having the probe with not having it. We did not test its numbers, such as a check every 10 seconds.",
+  "A probe can also do harm, for example by restarting a copy that is only busy. We did not test that.",
+  "One copy of three was frozen, on one laptop, with 20 requests per second."
+ ]
+}

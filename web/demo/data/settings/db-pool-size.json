@@ -1,0 +1,526 @@
+{
+ "name": "db-pool-size",
+ "key": "dbPoolSize",
+ "control": false,
+ "firstLine": 26,
+ "lastLine": 26,
+ "verdict": "NO EFFECT FOUND",
+ "summary": "The line repeats what the app does anyway.",
+ "removed": [
+  "  dbPoolSize: 10"
+ ],
+ "explanation": "This line lets each copy open 10 database connections. The app already uses 10 when the line is missing, so removing it made no difference we could measure. The feature itself was used in every round.",
+ "untested": null,
+ "overall": [
+  {
+   "batch": "20261226T082015",
+   "startedAt": "2026-12-26T08:20:15.861Z",
+   "rulesVersion": 2,
+   "verdict": "NO EFFECT FOUND",
+   "phase": "Phase 3B",
+   "report": "runner/REPORT-3B.md",
+   "failures": [
+    {
+     "failure": "stall",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds"
+    }
+   ]
+  },
+  {
+   "batch": "20261226T105414",
+   "startedAt": "2026-12-26T10:54:14.391Z",
+   "rulesVersion": 2,
+   "verdict": "NO EFFECT FOUND",
+   "phase": "Phase 3B",
+   "report": "runner/REPORT-3B.md",
+   "failures": [
+    {
+     "failure": "stall",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds"
+    }
+   ]
+  }
+ ],
+ "tests": [
+  {
+   "failure": "stall",
+   "limit": 40,
+   "limitSource": "runner/VERDICT-RULES-V2.md",
+   "verdict": "NO EFFECT FOUND",
+   "title": "The database stalls",
+   "whatHappened": "The table with the orders was locked for 15 seconds, so every request that needed it had to wait.",
+   "proof": "One copy used all 10 connections, and requests that did not need the locked table still had to wait.",
+   "batches": [
+    {
+     "batch": "20261226T082015",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds",
+     "tested": 10,
+     "worse": 0,
+     "lostRecovery": 0,
+     "proofExample": "most connections used by one copy: 10 of 10; requests that do not need the orders table but had to wait: 116. The app's own default is the same value, so removing the setting changes nothing",
+     "rounds": [
+      {
+       "round": 1,
+       "momentMs": 0,
+       "extra": 1,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/38-stall-normal",
+        "affected": 261,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/39-stall-db-pool-size",
+        "affected": 262,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 2,
+       "momentMs": 100,
+       "extra": 5,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/52-stall-normal",
+        "affected": 247,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/50-stall-db-pool-size",
+        "affected": 252,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 3,
+       "momentMs": 200,
+       "extra": -10,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/60-stall-normal",
+        "affected": 260,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds; the CPU was over 80% busy in 13 of the seconds",
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/59-stall-db-pool-size",
+        "affected": 250,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": "programs waited 100 ms or more for the disk in 6 of the seconds; the CPU was over 80% busy in 29 of the seconds",
+        "slipped": null
+       }
+      },
+      {
+       "round": 4,
+       "momentMs": 300,
+       "extra": -7,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/13-stall-normal",
+        "affected": 254,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/15-stall-db-pool-size",
+        "affected": 247,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 5,
+       "momentMs": 400,
+       "extra": -14,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/03-stall-normal",
+        "affected": 259,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/04-stall-db-pool-size",
+        "affected": 245,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 6,
+       "momentMs": 500,
+       "extra": -4,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/27-stall-normal",
+        "affected": 264,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/25-stall-db-pool-size",
+        "affected": 260,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 7,
+       "momentMs": 600,
+       "extra": -10,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/42-stall-normal",
+        "affected": 262,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/41-stall-db-pool-size",
+        "affected": 252,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 8,
+       "momentMs": 700,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/10-stall-normal",
+        "affected": 263,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/11-stall-db-pool-size",
+        "affected": 263,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 9,
+       "momentMs": 800,
+       "extra": 4,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/07-stall-normal",
+        "affected": 255,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/08-stall-db-pool-size",
+        "affected": 259,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 10,
+       "momentMs": 900,
+       "extra": -1,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/23-stall-normal",
+        "affected": 260,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/22-stall-db-pool-size",
+        "affected": 259,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      }
+     ]
+    },
+    {
+     "batch": "20261226T105414",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds",
+     "tested": 10,
+     "worse": 0,
+     "lostRecovery": 0,
+     "proofExample": "most connections used by one copy: 10 of 10; requests that do not need the orders table but had to wait: 109. The app's own default is the same value, so removing the setting changes nothing",
+     "rounds": [
+      {
+       "round": 1,
+       "momentMs": 0,
+       "extra": 4,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/18-stall-normal",
+        "affected": 254,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/19-stall-db-pool-size",
+        "affected": 258,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 2,
+       "momentMs": 100,
+       "extra": 3,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/67-stall-normal",
+        "affected": 258,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/65-stall-db-pool-size",
+        "affected": 261,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 3,
+       "momentMs": 200,
+       "extra": 2,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/08-stall-normal",
+        "affected": 257,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/06-stall-db-pool-size",
+        "affected": 259,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 4,
+       "momentMs": 300,
+       "extra": 9,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/79-stall-normal",
+        "affected": 253,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/80-stall-db-pool-size",
+        "affected": 262,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 5,
+       "momentMs": 400,
+       "extra": 5,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/56-stall-normal",
+        "affected": 258,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/55-stall-db-pool-size",
+        "affected": 263,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 6,
+       "momentMs": 500,
+       "extra": 1,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/02-stall-normal",
+        "affected": 260,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/04-stall-db-pool-size",
+        "affected": 261,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 7,
+       "momentMs": 600,
+       "extra": 22,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/69-stall-normal",
+        "affected": 239,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/72-stall-db-pool-size",
+        "affected": 261,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 8,
+       "momentMs": 700,
+       "extra": -9,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/74-stall-normal",
+        "affected": 265,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/75-stall-db-pool-size",
+        "affected": 256,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 9,
+       "momentMs": 800,
+       "extra": -9,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/21-stall-normal",
+        "affected": 263,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/23-stall-db-pool-size",
+        "affected": 254,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 10,
+       "momentMs": 900,
+       "extra": -21,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/28-stall-normal",
+        "affected": 260,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/26-stall-db-pool-size",
+        "affected": 239,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+        "slipped": null
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "notShown": [
+  "This is about the line, not the feature. The limit on connections was used in every round.",
+  "We did not test whether 10 is a good number.",
+  "The line would matter if the app's own default changed, or if you wanted another number."
+ ]
+}

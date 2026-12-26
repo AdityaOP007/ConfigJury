@@ -1,0 +1,1994 @@
+{
+ "name": "control-unused",
+ "key": "controlUnused",
+ "control": true,
+ "firstLine": 32,
+ "lastLine": 32,
+ "verdict": "NO EFFECT FOUND",
+ "summary": "We built it to do nothing, and nothing is what we found.",
+ "removed": [
+  "  controlUnused: true"
+ ],
+ "explanation": "The app never reads this line. If ConfigJury had called it Needed, none of its other verdicts could be trusted.",
+ "untested": null,
+ "overall": [
+  {
+   "batch": "20261225T155003",
+   "startedAt": "2026-12-25T15:50:03.760Z",
+   "rulesVersion": 1,
+   "verdict": "NO EFFECT FOUND",
+   "phase": "Phase 3A",
+   "report": "runner/REPORT-3A.md",
+   "failures": [
+    {
+     "failure": "gentle",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 of 10 rounds"
+    },
+    {
+     "failure": "crash",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 of 10 rounds"
+    }
+   ]
+  },
+  {
+   "batch": "20261225T181735",
+   "startedAt": "2026-12-25T18:17:35.332Z",
+   "rulesVersion": 1,
+   "verdict": "NO EFFECT FOUND",
+   "phase": "Phase 3A",
+   "report": "runner/REPORT-3A.md",
+   "failures": [
+    {
+     "failure": "gentle",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 of 10 rounds"
+    },
+    {
+     "failure": "crash",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 of 10 rounds"
+    }
+   ]
+  },
+  {
+   "batch": "20261226T082015",
+   "startedAt": "2026-12-26T08:20:15.861Z",
+   "rulesVersion": 2,
+   "verdict": "NO EFFECT FOUND",
+   "phase": "Phase 3B",
+   "report": "runner/REPORT-3B.md",
+   "failures": [
+    {
+     "failure": "freeze",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds"
+    },
+    {
+     "failure": "stall",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds"
+    }
+   ]
+  },
+  {
+   "batch": "20261226T105414",
+   "startedAt": "2026-12-26T10:54:14.391Z",
+   "rulesVersion": 2,
+   "verdict": "NO EFFECT FOUND",
+   "phase": "Phase 3B",
+   "report": "runner/REPORT-3B.md",
+   "failures": [
+    {
+     "failure": "freeze",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds"
+    },
+    {
+     "failure": "stall",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds"
+    }
+   ]
+  }
+ ],
+ "tests": [
+  {
+   "failure": "gentle",
+   "limit": 10,
+   "limitSource": "runner/VERDICT-RULES.md",
+   "verdict": "NO EFFECT FOUND",
+   "title": "A copy is removed gently",
+   "whatHappened": "Kubernetes was told to delete one running copy of the app. The app may finish its work first. This happens during every normal update.",
+   "proof": "Every page and every part of the app that users can reach gave correct answers.",
+   "batches": [
+    {
+     "batch": "20261225T155003",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 of 10 rounds",
+     "tested": 10,
+     "worse": 0,
+     "lostRecovery": null,
+     "proofExample": "correct answers: products 541, newOrder 360, readOrder 360, home 180, orderPage 180, formOrder 180",
+     "rounds": [
+      {
+       "round": 1,
+       "momentMs": 0,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/64-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.293,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/61-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.3,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 2,
+       "momentMs": 100,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/22-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.105,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/24-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.223,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 3,
+       "momentMs": 200,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/14-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.099,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/16-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.087,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 4,
+       "momentMs": 300,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/04-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.379,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/03-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.005,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 5,
+       "momentMs": 400,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/68-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.914,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/65-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 5.403,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 6,
+       "momentMs": 500,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/36-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.817,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/33-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.814,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 7,
+       "momentMs": 600,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/25-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.723,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/28-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.695,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 8,
+       "momentMs": 700,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/10-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 5.562,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/11-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.611,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 9,
+       "momentMs": 800,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/75-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 5.503,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/74-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 5.497,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 10,
+       "momentMs": 900,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/69-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.405,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/72-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.409,
+        "noisy": null,
+        "slipped": null
+       }
+      }
+     ]
+    },
+    {
+     "batch": "20261225T181735",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 of 10 rounds",
+     "tested": 10,
+     "worse": 0,
+     "lostRecovery": null,
+     "proofExample": "correct answers: products 541, newOrder 360, readOrder 360, home 180, orderPage 180, formOrder 180",
+     "rounds": [
+      {
+       "round": 1,
+       "momentMs": 0,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/63-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.279,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/64-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.287,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 2,
+       "momentMs": 100,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/29-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.98,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/32-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 5.21,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 3,
+       "momentMs": 200,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/13-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.12,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/14-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.083,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 4,
+       "momentMs": 300,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/18-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.995,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/19-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.984,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 5,
+       "momentMs": 400,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/09-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.678,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/11-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.892,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 6,
+       "momentMs": 500,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/28-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.812,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/25-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.82,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 7,
+       "momentMs": 600,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/70-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.713,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/69-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 0.699,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 8,
+       "momentMs": 700,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/05-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 5.601,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/08-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 5.61,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 9,
+       "momentMs": 800,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/40-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 5.514,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/38-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 5.496,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 10,
+       "momentMs": 900,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/34-gentle-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.291,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/33-gentle-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.398,
+        "noisy": null,
+        "slipped": null
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "failure": "crash",
+   "limit": 10,
+   "limitSource": "runner/VERDICT-RULES.md",
+   "verdict": "NO EFFECT FOUND",
+   "title": "A copy crashes",
+   "whatHappened": "One running copy of the app was killed at once, with no chance to finish anything.",
+   "proof": "Every page and every part of the app that users can reach gave correct answers.",
+   "batches": [
+    {
+     "batch": "20261225T155003",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 of 10 rounds",
+     "tested": 10,
+     "worse": 0,
+     "lostRecovery": null,
+     "proofExample": "correct answers: products 541, newOrder 360, readOrder 360, home 180, orderPage 180, formOrder 180",
+     "rounds": [
+      {
+       "round": 1,
+       "momentMs": 0,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/55-crash-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.301,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/56-crash-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.294,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 2,
+       "momentMs": 100,
+       "extra": 2,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/80-crash-normal",
+        "affected": 5,
+        "recovered": null,
+        "readyAgainSeconds": 2.104,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/77-crash-control-unused",
+        "affected": 7,
+        "recovered": null,
+        "readyAgainSeconds": 2.2,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 3,
+       "momentMs": 200,
+       "extra": 1,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/37-crash-normal",
+        "affected": 5,
+        "recovered": null,
+        "readyAgainSeconds": 2.114,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/39-crash-control-unused",
+        "affected": 6,
+        "recovered": null,
+        "readyAgainSeconds": 2.09,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 4,
+       "momentMs": 300,
+       "extra": -1,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/07-crash-normal",
+        "affected": 5,
+        "recovered": null,
+        "readyAgainSeconds": 2.01,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/05-crash-control-unused",
+        "affected": 4,
+        "recovered": null,
+        "readyAgainSeconds": 1.898,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 5,
+       "momentMs": 400,
+       "extra": -2,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/43-crash-normal",
+        "affected": 5,
+        "recovered": null,
+        "readyAgainSeconds": 1.919,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/41-crash-control-unused",
+        "affected": 3,
+        "recovered": null,
+        "readyAgainSeconds": 1.904,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 6,
+       "momentMs": 500,
+       "extra": -2,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/59-crash-normal",
+        "affected": 3,
+        "recovered": null,
+        "readyAgainSeconds": 1.792,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/57-crash-control-unused",
+        "affected": 1,
+        "recovered": null,
+        "readyAgainSeconds": 1.817,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 7,
+       "momentMs": 600,
+       "extra": -1,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/31-crash-normal",
+        "affected": 3,
+        "recovered": null,
+        "readyAgainSeconds": 1.497,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/32-crash-control-unused",
+        "affected": 2,
+        "recovered": null,
+        "readyAgainSeconds": 1.679,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 8,
+       "momentMs": 700,
+       "extra": 1,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/51-crash-normal",
+        "affected": 3,
+        "recovered": null,
+        "readyAgainSeconds": 1.387,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/52-crash-control-unused",
+        "affected": 4,
+        "recovered": null,
+        "readyAgainSeconds": 1.61,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 9,
+       "momentMs": 800,
+       "extra": 1,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/45-crash-normal",
+        "affected": 2,
+        "recovered": null,
+        "readyAgainSeconds": 1.464,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/46-crash-control-unused",
+        "affected": 3,
+        "recovered": null,
+        "readyAgainSeconds": 1.487,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 10,
+       "momentMs": 900,
+       "extra": 1,
+       "tested": true,
+       "normal": {
+        "run": "20261225T155003/19-crash-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.303,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T155003/17-crash-control-unused",
+        "affected": 1,
+        "recovered": null,
+        "readyAgainSeconds": 1.183,
+        "noisy": null,
+        "slipped": null
+       }
+      }
+     ]
+    },
+    {
+     "batch": "20261225T181735",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 of 10 rounds",
+     "tested": 10,
+     "worse": 0,
+     "lostRecovery": null,
+     "proofExample": "correct answers: products 541, newOrder 360, readOrder 359, home 180, orderPage 180, formOrder 180",
+     "rounds": [
+      {
+       "round": 1,
+       "momentMs": 0,
+       "extra": -1,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/22-crash-normal",
+        "affected": 1,
+        "recovered": null,
+        "readyAgainSeconds": 1.292,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/24-crash-control-unused",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.293,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 2,
+       "momentMs": 100,
+       "extra": 5,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/44-crash-normal",
+        "affected": 2,
+        "recovered": null,
+        "readyAgainSeconds": 2.2,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/42-crash-control-unused",
+        "affected": 7,
+        "recovered": null,
+        "readyAgainSeconds": 2.193,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 3,
+       "momentMs": 200,
+       "extra": -5,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/67-crash-normal",
+        "affected": 7,
+        "recovered": null,
+        "readyAgainSeconds": 2.119,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/66-crash-control-unused",
+        "affected": 2,
+        "recovered": null,
+        "readyAgainSeconds": 1.438,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 4,
+       "momentMs": 300,
+       "extra": -2,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/03-crash-normal",
+        "affected": 6,
+        "recovered": null,
+        "readyAgainSeconds": 1.985,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/02-crash-control-unused",
+        "affected": 4,
+        "recovered": null,
+        "readyAgainSeconds": 1.975,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 5,
+       "momentMs": 400,
+       "extra": -1,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/77-crash-normal",
+        "affected": 4,
+        "recovered": null,
+        "readyAgainSeconds": 1.9,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/78-crash-control-unused",
+        "affected": 3,
+        "recovered": null,
+        "readyAgainSeconds": 1.879,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 6,
+       "momentMs": 500,
+       "extra": -3,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/47-crash-normal",
+        "affected": 7,
+        "recovered": null,
+        "readyAgainSeconds": 1.81,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/46-crash-control-unused",
+        "affected": 4,
+        "recovered": null,
+        "readyAgainSeconds": 1.797,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 7,
+       "momentMs": 600,
+       "extra": -1,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/50-crash-normal",
+        "affected": 4,
+        "recovered": null,
+        "readyAgainSeconds": 1.7,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/49-crash-control-unused",
+        "affected": 3,
+        "recovered": null,
+        "readyAgainSeconds": 1.715,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 8,
+       "momentMs": 700,
+       "extra": -3,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/58-crash-normal",
+        "affected": 4,
+        "recovered": null,
+        "readyAgainSeconds": 1.613,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/57-crash-control-unused",
+        "affected": 1,
+        "recovered": null,
+        "readyAgainSeconds": 1.591,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 9,
+       "momentMs": 800,
+       "extra": -1,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/75-crash-normal",
+        "affected": 2,
+        "recovered": null,
+        "readyAgainSeconds": 1.506,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/73-crash-control-unused",
+        "affected": 1,
+        "recovered": null,
+        "readyAgainSeconds": 1.518,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 10,
+       "momentMs": 900,
+       "extra": 2,
+       "tested": true,
+       "normal": {
+        "run": "20261225T181735/54-crash-normal",
+        "affected": 0,
+        "recovered": null,
+        "readyAgainSeconds": 1.419,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261225T181735/53-crash-control-unused",
+        "affected": 2,
+        "recovered": null,
+        "readyAgainSeconds": 1.393,
+        "noisy": null,
+        "slipped": null
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "failure": "freeze",
+   "limit": 40,
+   "limitSource": "runner/VERDICT-RULES-V2.md",
+   "verdict": "NO EFFECT FOUND",
+   "title": "A copy freezes",
+   "whatHappened": "One running copy of the app was paused. It was still there, but it answered nobody. We never unpaused it.",
+   "proof": "Every page and every part of the app that users can reach gave correct answers.",
+   "batches": [
+    {
+     "batch": "20261226T082015",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds",
+     "tested": 10,
+     "worse": 0,
+     "lostRecovery": 0,
+     "proofExample": "correct answers: products 692, newOrder 460, readOrder 466, home 230, orderPage 228, formOrder 233",
+     "rounds": [
+      {
+       "round": 1,
+       "momentMs": 250,
+       "extra": -10,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/80-freeze-normal",
+        "affected": 92,
+        "recovered": true,
+        "readyAgainSeconds": 57.091,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/77-freeze-control-unused",
+        "affected": 82,
+        "recovered": true,
+        "readyAgainSeconds": 62.093,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 2,
+       "momentMs": 1750,
+       "extra": -2,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/62-freeze-normal",
+        "affected": 74,
+        "recovered": true,
+        "readyAgainSeconds": 59.596,
+        "noisy": "programs waited 100 ms or more for the disk in 2 of the seconds",
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/64-freeze-control-unused",
+        "affected": 72,
+        "recovered": true,
+        "readyAgainSeconds": 55.572,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+        "slipped": null
+       }
+      },
+      {
+       "round": 3,
+       "momentMs": 3250,
+       "extra": 3,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/17-freeze-normal",
+        "affected": 54,
+        "recovered": true,
+        "readyAgainSeconds": 54.059,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/20-freeze-control-unused",
+        "affected": 57,
+        "recovered": true,
+        "readyAgainSeconds": 54.069,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 4,
+       "momentMs": 4750,
+       "extra": -11,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/65-freeze-normal",
+        "affected": 57,
+        "recovered": true,
+        "readyAgainSeconds": 62.594,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/67-freeze-control-unused",
+        "affected": 46,
+        "recovered": true,
+        "readyAgainSeconds": 62.631,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds; the CPU was over 80% busy in 21 of the seconds",
+        "slipped": null
+       }
+      },
+      {
+       "round": 5,
+       "momentMs": 6250,
+       "extra": 3,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/72-freeze-normal",
+        "affected": 76,
+        "recovered": true,
+        "readyAgainSeconds": 60.981,
+        "noisy": "programs waited 100 ms or more for the disk in 2 of the seconds; the CPU was over 80% busy in 2 of the seconds",
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/70-freeze-control-unused",
+        "affected": 79,
+        "recovered": true,
+        "readyAgainSeconds": 61.108,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 6,
+       "momentMs": 7750,
+       "extra": -1,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/31-freeze-normal",
+        "affected": 69,
+        "recovered": true,
+        "readyAgainSeconds": 59.589,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/29-freeze-control-unused",
+        "affected": 68,
+        "recovered": true,
+        "readyAgainSeconds": 59.546,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 7,
+       "momentMs": 9250,
+       "extra": -15,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/45-freeze-normal",
+        "affected": 66,
+        "recovered": true,
+        "readyAgainSeconds": 58.082,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/47-freeze-control-unused",
+        "affected": 51,
+        "recovered": true,
+        "readyAgainSeconds": 58.074,
+        "noisy": "programs waited 100 ms or more for the disk in 2 of the seconds",
+        "slipped": null
+       }
+      },
+      {
+       "round": 8,
+       "momentMs": 10750,
+       "extra": -5,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/73-freeze-normal",
+        "affected": 85,
+        "recovered": true,
+        "readyAgainSeconds": 56.585,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/75-freeze-control-unused",
+        "affected": 80,
+        "recovered": true,
+        "readyAgainSeconds": 56.538,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+        "slipped": null
+       }
+      },
+      {
+       "round": 9,
+       "momentMs": 12250,
+       "extra": -8,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/36-freeze-normal",
+        "affected": 79,
+        "recovered": true,
+        "readyAgainSeconds": 55.075,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/35-freeze-control-unused",
+        "affected": 71,
+        "recovered": true,
+        "readyAgainSeconds": 55.066,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+        "slipped": null
+       }
+      },
+      {
+       "round": 10,
+       "momentMs": 13750,
+       "extra": 1,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/53-freeze-normal",
+        "affected": 68,
+        "recovered": true,
+        "readyAgainSeconds": 53.566,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/54-freeze-control-unused",
+        "affected": 69,
+        "recovered": true,
+        "readyAgainSeconds": 57.471,
+        "noisy": null,
+        "slipped": null
+       }
+      }
+     ]
+    },
+    {
+     "batch": "20261226T105414",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds",
+     "tested": 10,
+     "worse": 0,
+     "lostRecovery": 0,
+     "proofExample": "correct answers: products 702, newOrder 456, readOrder 460, home 227, orderPage 228, formOrder 235",
+     "rounds": [
+      {
+       "round": 1,
+       "momentMs": 250,
+       "extra": -13,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/39-freeze-normal",
+        "affected": 93,
+        "recovered": true,
+        "readyAgainSeconds": 57.048,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/38-freeze-control-unused",
+        "affected": 80,
+        "recovered": true,
+        "readyAgainSeconds": 57.062,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 2,
+       "momentMs": 1750,
+       "extra": -8,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/36-freeze-normal",
+        "affected": 85,
+        "recovered": true,
+        "readyAgainSeconds": 60.591,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/34-freeze-control-unused",
+        "affected": 77,
+        "recovered": true,
+        "readyAgainSeconds": 55.537,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 3,
+       "momentMs": 3250,
+       "extra": -9,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/13-freeze-normal",
+        "affected": 67,
+        "recovered": true,
+        "readyAgainSeconds": 54.078,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/15-freeze-control-unused",
+        "affected": 58,
+        "recovered": true,
+        "readyAgainSeconds": 54.109,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 4,
+       "momentMs": 4750,
+       "extra": 14,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/51-freeze-normal",
+        "affected": 40,
+        "recovered": true,
+        "readyAgainSeconds": 57.435,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+        "slipped": "The liveness probe gave up after 22 seconds, not 32, because this copy caught an earlier check. It changes no verdict."
+       },
+       "changed": {
+        "run": "20261226T105414/49-freeze-control-unused",
+        "affected": 54,
+        "recovered": true,
+        "readyAgainSeconds": 62.579,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 5,
+       "momentMs": 6250,
+       "extra": -3,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/57-freeze-normal",
+        "affected": 81,
+        "recovered": true,
+        "readyAgainSeconds": 61.086,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/58-freeze-control-unused",
+        "affected": 78,
+        "recovered": true,
+        "readyAgainSeconds": 61.091,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 6,
+       "momentMs": 7750,
+       "extra": -8,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/11-freeze-normal",
+        "affected": 75,
+        "recovered": true,
+        "readyAgainSeconds": 59.579,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/10-freeze-control-unused",
+        "affected": 67,
+        "recovered": true,
+        "readyAgainSeconds": 64.526,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 7,
+       "momentMs": 9250,
+       "extra": -10,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/47-freeze-normal",
+        "affected": 68,
+        "recovered": true,
+        "readyAgainSeconds": 58.097,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/46-freeze-control-unused",
+        "affected": 58,
+        "recovered": true,
+        "readyAgainSeconds": 58.062,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 8,
+       "momentMs": 10750,
+       "extra": -24,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/31-freeze-normal",
+        "affected": 89,
+        "recovered": true,
+        "readyAgainSeconds": 60.493,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/30-freeze-control-unused",
+        "affected": 65,
+        "recovered": true,
+        "readyAgainSeconds": 61.569,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 9,
+       "momentMs": 12250,
+       "extra": 1,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/63-freeze-normal",
+        "affected": 63,
+        "recovered": true,
+        "readyAgainSeconds": 59.595,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/62-freeze-control-unused",
+        "affected": 64,
+        "recovered": true,
+        "readyAgainSeconds": 55.071,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 10,
+       "momentMs": 13750,
+       "extra": 6,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/41-freeze-normal",
+        "affected": 63,
+        "recovered": true,
+        "readyAgainSeconds": 53.54,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/43-freeze-control-unused",
+        "affected": 69,
+        "recovered": true,
+        "readyAgainSeconds": 53.581,
+        "noisy": null,
+        "slipped": null
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "failure": "stall",
+   "limit": 40,
+   "limitSource": "runner/VERDICT-RULES-V2.md",
+   "verdict": "NO EFFECT FOUND",
+   "title": "The database stalls",
+   "whatHappened": "The table with the orders was locked for 15 seconds, so every request that needed it had to wait.",
+   "proof": "Every page and every part of the app that users can reach gave correct answers.",
+   "batches": [
+    {
+     "batch": "20261226T082015",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds",
+     "tested": 10,
+     "worse": 0,
+     "lostRecovery": 0,
+     "proofExample": "correct answers: products 360, newOrder 200, readOrder 200, home 120, orderPage 120, formOrder 100",
+     "rounds": [
+      {
+       "round": 1,
+       "momentMs": 0,
+       "extra": -1,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/38-stall-normal",
+        "affected": 261,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/37-stall-control-unused",
+        "affected": 260,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 2,
+       "momentMs": 100,
+       "extra": 14,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/52-stall-normal",
+        "affected": 247,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/49-stall-control-unused",
+        "affected": 261,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 3,
+       "momentMs": 200,
+       "extra": 4,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/60-stall-normal",
+        "affected": 260,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds; the CPU was over 80% busy in 13 of the seconds",
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/57-stall-control-unused",
+        "affected": 264,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds; the CPU was over 80% busy in 55 of the seconds",
+        "slipped": null
+       }
+      },
+      {
+       "round": 4,
+       "momentMs": 300,
+       "extra": 3,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/13-stall-normal",
+        "affected": 254,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/16-stall-control-unused",
+        "affected": 257,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 5,
+       "momentMs": 400,
+       "extra": 0,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/03-stall-normal",
+        "affected": 259,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/02-stall-control-unused",
+        "affected": 259,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 6,
+       "momentMs": 500,
+       "extra": 1,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/27-stall-normal",
+        "affected": 264,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/28-stall-control-unused",
+        "affected": 265,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 7,
+       "momentMs": 600,
+       "extra": -18,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/42-stall-normal",
+        "affected": 262,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/43-stall-control-unused",
+        "affected": 244,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 8,
+       "momentMs": 700,
+       "extra": -6,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/10-stall-normal",
+        "affected": 263,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/12-stall-control-unused",
+        "affected": 257,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 9,
+       "momentMs": 800,
+       "extra": -1,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/07-stall-normal",
+        "affected": 255,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/05-stall-control-unused",
+        "affected": 254,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 10,
+       "momentMs": 900,
+       "extra": 4,
+       "tested": true,
+       "normal": {
+        "run": "20261226T082015/23-stall-normal",
+        "affected": 260,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T082015/21-stall-control-unused",
+        "affected": 264,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      }
+     ]
+    },
+    {
+     "batch": "20261226T105414",
+     "verdict": "NO EFFECT FOUND",
+     "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds",
+     "tested": 10,
+     "worse": 0,
+     "lostRecovery": 0,
+     "proofExample": "correct answers: products 361, newOrder 200, readOrder 200, home 120, orderPage 120, formOrder 100",
+     "rounds": [
+      {
+       "round": 1,
+       "momentMs": 0,
+       "extra": -3,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/18-stall-normal",
+        "affected": 254,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/20-stall-control-unused",
+        "affected": 251,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 2,
+       "momentMs": 100,
+       "extra": 2,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/67-stall-normal",
+        "affected": 258,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/68-stall-control-unused",
+        "affected": 260,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 3,
+       "momentMs": 200,
+       "extra": -1,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/08-stall-normal",
+        "affected": 257,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/05-stall-control-unused",
+        "affected": 256,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 4,
+       "momentMs": 300,
+       "extra": 7,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/79-stall-normal",
+        "affected": 253,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/77-stall-control-unused",
+        "affected": 260,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 5,
+       "momentMs": 400,
+       "extra": -1,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/56-stall-normal",
+        "affected": 258,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/54-stall-control-unused",
+        "affected": 257,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+        "slipped": null
+       }
+      },
+      {
+       "round": 6,
+       "momentMs": 500,
+       "extra": -1,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/02-stall-normal",
+        "affected": 260,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/03-stall-control-unused",
+        "affected": 259,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 7,
+       "momentMs": 600,
+       "extra": 18,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/69-stall-normal",
+        "affected": 239,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/70-stall-control-unused",
+        "affected": 257,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 8,
+       "momentMs": 700,
+       "extra": -5,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/74-stall-normal",
+        "affected": 265,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/73-stall-control-unused",
+        "affected": 260,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 9,
+       "momentMs": 800,
+       "extra": -18,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/21-stall-normal",
+        "affected": 263,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/22-stall-control-unused",
+        "affected": 245,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      },
+      {
+       "round": 10,
+       "momentMs": 900,
+       "extra": 2,
+       "tested": true,
+       "normal": {
+        "run": "20261226T105414/28-stall-normal",
+        "affected": 260,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "20261226T105414/27-stall-control-unused",
+        "affected": 262,
+        "recovered": true,
+        "readyAgainSeconds": null,
+        "noisy": null,
+        "slipped": null
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "notShown": [
+  "This line tests ConfigJury, not Kubernetes. It shows that the tool does not invent effects.",
+  "For other lines, No effect found means: not seen in these tests. A problem that appears in 1 of 4 failures is still missed by ten rounds about 6% of the time."
+ ]
+}

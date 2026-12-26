@@ -1,0 +1,135 @@
+{
+  "about": "Facts and explanations that are not in the results database. Each fact names its source, and the tests compare it with that file.",
+  "testedFile": {
+    "sha256": "107f70aba8ef3d651519d3b913f6fdb07590eb0a42476a37bc920039aca810ef",
+    "source": "inputs.json of all four verdict batches (runner/results, not in Git)"
+  },
+  "batches": {
+    "20261225T155003": { "phase": "Phase 3A", "report": "runner/REPORT-3A.md", "slipped": null },
+    "20261225T181735": { "phase": "Phase 3A", "report": "runner/REPORT-3A.md", "slipped": null },
+    "20261226T082015": { "phase": "Phase 3B", "report": "runner/REPORT-3B.md", "slipped": 0 },
+    "20261226T105414": { "phase": "Phase 3B", "report": "runner/REPORT-3B.md", "slipped": 1 }
+  },
+  "slippedRuns": {
+    "20261226T105414/51-freeze-normal": {
+      "text": "The liveness probe gave up after 22 seconds, not 32, because this copy caught an earlier check. It changes no verdict.",
+      "source": "runner/REPORT-3B.md"
+    }
+  },
+  "limits": {
+    "1": { "gentle": 10, "crash": 10, "source": "runner/VERDICT-RULES.md" },
+    "2": { "gentle": 10, "crash": 10, "freeze": 40, "stall": 40, "source": "runner/VERDICT-RULES-V2.md" }
+  },
+  "failures": {
+    "gentle": {
+      "title": "A copy is removed gently",
+      "whatHappened": "Kubernetes was told to delete one running copy of the app. The app may finish its work first. This happens during every normal update."
+    },
+    "crash": {
+      "title": "A copy crashes",
+      "whatHappened": "One running copy of the app was killed at once, with no chance to finish anything."
+    },
+    "freeze": {
+      "title": "A copy freezes",
+      "whatHappened": "One running copy of the app was paused. It was still there, but it answered nobody. We never unpaused it."
+    },
+    "stall": {
+      "title": "The database stalls",
+      "whatHappened": "The table with the orders was locked for 15 seconds, so every request that needed it had to wait."
+    }
+  },
+  "settings": {
+    "memory-limit": {
+      "summary": "We have not tested this line yet.",
+      "explanation": "No verdict run removed this line, so there is nothing to judge. Unproven means that we do not know.",
+      "untested": {
+        "text": "No verdict run removed it, and no test reached the limit. The most memory used by one copy in Phase 3B was 46 MB of 256.",
+        "source": "runner/REPORT-3B.md"
+      },
+      "notShown": [
+        "Nothing here says that the limit is unnecessary. The app simply never came near it.",
+        "A test for this line would have to make the app use far more memory than it did."
+      ]
+    },
+    "cpu-limit": {
+      "summary": "We have not tested this line yet.",
+      "explanation": "No verdict run removed this line, so there is nothing to judge. Unproven means that we do not know.",
+      "untested": {
+        "text": "No verdict run removed it. The limit does act: it briefly slowed the app in 59 of the 80 freeze runs. Nothing shows yet whether that matters to users.",
+        "source": "runner/REPORT-3B.md"
+      },
+      "notShown": [
+        "That the limit acts does not mean that it is needed.",
+        "A test for this line would have to compare copies with and without it under heavy load."
+      ]
+    },
+    "liveness-probe": {
+      "summary": "Without it, a frozen copy never came back.",
+      "explanation": "The liveness probe asks the app again and again whether it is alive. When a copy froze, the probe noticed and Kubernetes restarted it. Without this line the copy stayed frozen until the test ended. Users hardly noticed, because the readiness probe already kept them away from it. But a copy was lost, and nothing brought it back.",
+      "proof": "Kubernetes restarted the frozen copy after failed liveness checks. This can only be seen in the normal copy, because the other one has no probe.",
+      "notShown": [
+        "We compared having the probe with not having it. We did not test its numbers, such as a check every 10 seconds.",
+        "A probe can also do harm, for example by restarting a copy that is only busy. We did not test that.",
+        "One copy of three was frozen, on one laptop, with 20 requests per second."
+      ]
+    },
+    "readiness-probe": {
+      "summary": "Without it, users kept being sent to a frozen copy.",
+      "explanation": "The readiness probe asks whether a copy can take work. When a copy froze, the probe took it away from users within seconds. Without this line about a third of the requests went to the frozen copy and failed, until it was restarted.",
+      "proof": "The frozen copy was taken away from users while it was still frozen. This can only be seen in the normal copy, because the other one has no probe.",
+      "notShown": [
+        "We compared having the probe with not having it. We did not test its numbers, such as a check every 5 seconds.",
+        "We did not test a copy that is only slow, or all copies frozen at once.",
+        "One copy of three was frozen, on one laptop, with 20 requests per second."
+      ]
+    },
+    "replicas": {
+      "summary": "With one copy instead of three, every crash hurt more users.",
+      "explanation": "This line runs three copies of the app. Without it there is only one. In every crash more users were affected, because no other copy could take over. When a copy was removed gently, it depended on the exact moment.",
+      "proof": "One copy was really lost while users were being served.",
+      "notShown": [
+        "The test compared three copies with one. It shows that one is too few, not that three is right. Two copies were not tested.",
+        "For a gentle removal the same 4 of 10 moments did harm in both batches. More rounds would probably not change Unproven, because the answer is: it depends on the moment.",
+        "The load was light: 20 requests per second on one laptop."
+      ]
+    },
+    "db-pool-size": {
+      "summary": "The line repeats what the app does anyway.",
+      "explanation": "This line lets each copy open 10 database connections. The app already uses 10 when the line is missing, so removing it made no difference we could measure. The feature itself was used in every round.",
+      "proof": "One copy used all 10 connections, and requests that did not need the locked table still had to wait.",
+      "notShown": [
+        "This is about the line, not the feature. The limit on connections was used in every round.",
+        "We did not test whether 10 is a good number.",
+        "The line would matter if the app's own default changed, or if you wanted another number."
+      ]
+    },
+    "request-timeout": {
+      "summary": "The line repeats what the app does anyway.",
+      "explanation": "This line makes the app give up on a request after 5 seconds. The app already does that when the line is missing, so removing it made no difference we could measure. The feature itself was used in every round.",
+      "proof": "The app itself stopped requests because they took longer than 5 seconds.",
+      "notShown": [
+        "This is about the line, not the feature. The time limit was used in every round.",
+        "We did not test whether 5 seconds is a good limit.",
+        "The line would matter if the app's own default changed, or if you wanted another limit."
+      ]
+    },
+    "control-orders-enabled": {
+      "summary": "Without it, every new order was refused.",
+      "explanation": "We built this line so that it matters: without it the app refuses new orders. ConfigJury had to find that out by itself, and it did.",
+      "proof": "New orders were sent while the test was running.",
+      "notShown": [
+        "This line tests ConfigJury, not Kubernetes. It shows that the tool notices a line that matters.",
+        "It does not show how small an effect the tool can still notice."
+      ]
+    },
+    "control-unused": {
+      "summary": "We built it to do nothing, and nothing is what we found.",
+      "explanation": "The app never reads this line. If ConfigJury had called it Needed, none of its other verdicts could be trusted.",
+      "proof": "Every page and every part of the app that users can reach gave correct answers.",
+      "notShown": [
+        "This line tests ConfigJury, not Kubernetes. It shows that the tool does not invent effects.",
+        "For other lines, No effect found means: not seen in these tests. A problem that appears in 1 of 4 failures is still missed by ten rounds about 6% of the time."
+      ]
+    }
+  }
+}

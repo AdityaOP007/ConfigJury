@@ -1,0 +1,23 @@
+{
+ "name": "cpu-limit",
+ "key": "cpuLimit",
+ "control": false,
+ "firstLine": 10,
+ "lastLine": 10,
+ "verdict": "UNPROVEN",
+ "summary": "We have not tested this line yet.",
+ "removed": [
+  "  cpuLimit: 500m"
+ ],
+ "explanation": "No verdict run removed this line, so there is nothing to judge. Unproven means that we do not know.",
+ "untested": {
+  "text": "No verdict run removed it. The limit does act: it briefly slowed the app in 59 of the 80 freeze runs. Nothing shows yet whether that matters to users.",
+  "source": "runner/REPORT-3B.md"
+ },
+ "overall": [],
+ "tests": [],
+ "notShown": [
+  "That the limit acts does not mean that it is needed.",
+  "A test for this line would have to compare copies with and without it under heavy load."
+ ]
+}
