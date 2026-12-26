@@ -4,7 +4,8 @@ import { createWriteStream } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { CLUSTER, CONTEXT, run } from "../../scripts/lib.mjs";
 import type { Setting } from "./config.ts";
-import { waited, type K6Request } from "./measure.ts";
+import type { Stall } from "./failures.ts";
+import { SLOW_MS, waited, type K6Request } from "./measure.ts";
 
 export type Used = "used" | "not used" | "unknown" | "removed";
 export interface Usage {
@@ -93,6 +94,8 @@ export interface PodChange {
   deleting?: boolean;
   restarts?: number;
   gone?: boolean;
+  /** Does the Service send requests to it? Null for pods that are not in the Service's list. */
+  inService?: boolean | null;
 }
 
 export interface Evidence {
@@ -108,11 +111,16 @@ export interface Evidence {
   timeline: PodChange[];
   events: string;
   copyLost: boolean;
+  /** The frozen pod, and when it left the Service while still frozen. */
+  frozen: { pod: string; leftServiceAt: number | null } | null;
+  stall: Stall | null;
   appLogs: string;
 }
 
 // The request types in load.js.
 const ORDER_TYPES = ["newOrder", "formOrder"] as const;
+// These never use the orders table, so a lock on it cannot slow them down directly.
+const PRODUCT_TYPES = ["products", "home", "orderPage"] as const;
 const ALL_TYPES = ["products", "newOrder", "readOrder", "home", "orderPage", "formOrder"] as const;
 
 const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
@@ -139,9 +147,17 @@ function judge(setting: Setting, e: Evidence): Usage {
     case "livenessProbe": {
       const restarts = (e.events.match(/failed liveness probe/g) ?? []).length;
       const failures = (e.events.match(/Liveness probe failed/g) ?? []).length;
+      if (e.frozen) {
+        const restarted = e.timeline.some((c) => c.pod === e.frozen!.pod && (c.restarts ?? 0) > 0);
+        return say(restarts > 0 && restarted, `the frozen copy was ${restarted ? "" : "not "}restarted; failed liveness checks: ${failures}, restarts ordered because of them: ${restarts}`);
+      }
       return say(restarts > 0, `it restarted ${restarts} copies; events with a failed liveness check: ${failures}`);
     }
     case "readinessProbe": {
+      if (e.frozen) {
+        const at = e.frozen.leftServiceAt;
+        return say(at !== null, at === null ? "the frozen copy stayed in the Service" : "the frozen copy was taken out of the Service while it was still frozen");
+      }
       // A running copy that is not ready is a copy the probe keeps traffic away from.
       const held = new Set(
         e.timeline
@@ -156,7 +172,10 @@ function judge(setting: Setting, e: Evidence): Usage {
       const counts = [...e.connections.matchAll(/^CONNECTIONS \S+ (\d+)$/gm)].map((m) => Number(m[1]));
       if (counts.length === 0) return unknown("the database connections could not be counted");
       const most = Math.max(...counts);
-      return say(most >= Number(setting.value), `most connections used by one copy: ${most} of ${setting.value}${sameAsDefault(setting)}`);
+      const [from, to] = e.stall ? [e.stall.lockedAt, e.stall.releasedAt] : [e.loadStart, e.loadEnd];
+      const waiting = e.requests.filter((r) => (PRODUCT_TYPES as readonly string[]).includes(r.type) && r.start >= from && r.start < to && waited(r) > SLOW_MS).length;
+      return say(most >= Number(setting.value) && waiting > 0,
+        `most connections used by one copy: ${most} of ${setting.value}; requests that do not need the orders table but had to wait: ${waiting}${sameAsDefault(setting)}`);
     }
     case "env": {
       const counts = (types: readonly string[], onlyCorrect: boolean) =>
@@ -170,10 +189,11 @@ function judge(setting: Setting, e: Evidence): Usage {
     }
     case "requestTimeout": {
       const limit = Number(setting.value);
-      const reached = e.requests.filter((r) => r.duration >= limit || (r.status === 503 && /took too long/.test(r.error ?? ""))).length;
-      const logged = (e.appLogs.match(/RequestTimeoutError/g) ?? []).length;
+      // Only the app's own answer counts. A frozen copy also makes requests slow, but never gives this answer.
+      const reached = e.requests.filter((r) => r.status === 503 && /took too long/.test(r.error ?? "")).length;
+      const logged = (e.appLogs.match(/ -> 503: RequestTimeoutError/g) ?? []).length;
       const slowest = Math.max(0, ...e.requests.map(waited));
-      return say(reached + logged > 0, `requests that reached ${limit} ms: ${reached}; slowest: ${Math.round(slowest)} ms${sameAsDefault(setting)}`);
+      return say(reached + logged > 0, `requests the app stopped after ${limit} ms: ${Math.max(reached, logged)}; slowest: ${Math.round(slowest)} ms${sameAsDefault(setting)}`);
     }
   }
 }
@@ -193,6 +213,8 @@ export function judgeAll(settings: Setting[], removed: Setting | null, evidence:
 export interface Situation {
   /** Null means it could not be measured. */
   happened: boolean | null;
+  /** True for a removed setting whose situation only the setting itself can show. */
+  unmeasurable?: boolean;
   evidence: string;
 }
 
@@ -203,7 +225,7 @@ const ONLY_WITH_SETTING: Setting["kind"][] = ["memoryLimit", "cpuLimit", "livene
 export function situations(settings: Setting[], removed: Setting | null, evidence: Evidence): Record<string, Situation> {
   return Object.fromEntries(settings.map((s): [string, Situation] => {
     if (s.name === removed?.name && ONLY_WITH_SETTING.includes(s.kind)) {
-      return [s.name, { happened: null, evidence: "cannot be measured without the setting" }];
+      return [s.name, { happened: null, unmeasurable: true, evidence: "cannot be measured without the setting" }];
     }
     const { used, evidence: text } = judge(s, evidence);
     return [s.name, { happened: used === "unknown" ? null : used === "used", evidence: text }];

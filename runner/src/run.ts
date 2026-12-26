@@ -10,13 +10,14 @@ import { proveInstalled, removalArgs } from "./chart.ts";
 import { createNamespace, deleteNamespace, saveJson } from "./cleanup.ts";
 import { RUNNER, type Setting } from "./config.ts";
 import { judgeAll, readCounters, readLaptop, situations, watchConnections, type Counters, type PodChange, type Situation, type Usage } from "./evidence.ts";
-import { causeFailure, crashProblems, crashProof, findVictim, readyMoment, type CrashProof, type Failure, type Victim } from "./failures.ts";
+import {
+  BEAT_MS, FAILURE_AFTER_MS, causeFailure, crashProblems, crashProof, findVictim, freezeProblems, freezeProof, loadSeconds, lookAtFrozen,
+  readyMoment, stallDatabase, stallProblems, usualReadyMoment, type CrashProof, type Failure, type FreezeProof, type FrozenSample, type Stall, type Victim,
+} from "./failures.ts";
 import { measure, noise, parseRequests, type Metrics } from "./measure.ts";
 
 const LOAD_SCRIPT = path.join(RUNNER, "load.js");
 export const LOAD_JOB = path.join(ROOT, "experiments", "phase-1", "job.yaml");
-const LOAD_SECONDS = 90;
-const FAILURE_AFTER_MS = 30_000;
 const MAX_MOMENT_ERROR_MS = 50;
 const RUN_TIMEOUT_MS = 8 * 60_000;
 
@@ -41,9 +42,10 @@ export interface RunRecord {
   attempt?: number;
   /** Stopped by Ctrl+C or killed. It is done again and is not a repeat. */
   interrupted?: boolean;
-  /** Milliseconds after a whole number of seconds since the victim became ready. */
+  /** Milliseconds after a whole number of beats, counted from victimReadyAt. */
   plannedMomentMs?: number | null;
   actualMomentMs?: number | null;
+  /** Where the counting starts: the victim became ready, or, without a victim, the load started. */
   victimReadyAt?: number | null;
   /** How busy the laptop was. Empty when it was quiet. */
   noisy?: string[];
@@ -60,6 +62,11 @@ export interface RunRecord {
   victimShutDownCleanly: boolean | null;
   crash: CrashProof | null;
   readyAgainSeconds: number | null;
+  loadSeconds?: number;
+  /** Were all expected copies ready at the end of the load? Not stored before Phase 3B. */
+  recovered?: boolean | null;
+  freeze?: FreezeProof | null;
+  stall?: Stall | null;
   markerSurvived: boolean | null;
   tablesCreated: number | null;
   dataLossWarnings: number | null;
@@ -79,7 +86,7 @@ export interface RunInput {
   repeat: boolean;
   attempt: number;
   round: number | null;
-  /** The failure's place in the one-second beat, or null for "30 seconds after the start". */
+  /** The failure's place in the beat, or null for "30 seconds after the start". */
   momentMs: number | null;
 }
 
@@ -108,10 +115,11 @@ function followLog(namespace: string, pod: string, file: string, onText?: (text:
   return { done, stop: () => child.kill() };
 }
 
-async function request(namespace: string, route: string, options: RequestInit = {}): Promise<{ status: number; body: any }> {
-  const forward: any = await portForward(namespace);
+/** Asks one pod directly. kubectl may otherwise choose a frozen one. */
+async function request(namespace: string, pod: string, route: string): Promise<{ status: number; body: any }> {
+  const forward: any = await portForward(namespace, `pod/${pod}`, 8080);
   try {
-    const response = await fetch(`${forward.url}${route}`, { signal: AbortSignal.timeout(10_000), ...options });
+    const response = await fetch(`${forward.url}${route}`, { signal: AbortSignal.timeout(10_000) });
     return { status: response.status, body: await response.json() };
   } finally {
     forward.stop();
@@ -127,6 +135,8 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
     if (!record.reasons.includes(text)) record.reasons.push(text);
   };
   const stops: (() => void)[] = [];
+  const LOAD_SECONDS = loadSeconds(failure, input.settings);
+  record.loadSeconds = LOAD_SECONDS;
 
   try {
     // 1. Fresh install, and proof of what was installed
@@ -160,7 +170,7 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
     if (!/^[\w /-]+$/.test(customer)) throw new Error(`unsafe marker name: ${customer}`);
     const markerId = Number((await kubectl(["exec", "-n", namespace, "deployment/sample-app-postgres", "--", "psql", "-U", "shop", "-d", "shop",
       "-qAtc", `INSERT INTO orders (customer_name, product_id, quantity) VALUES ('${customer}', 3, 7) RETURNING id`])).trim());
-    const placed = await request(namespace, `/api/orders/${markerId}`);
+    const placed = await request(namespace, nameOf(startApps[0]), `/api/orders/${markerId}`);
     if (placed.status !== 200 || placed.body.customerName !== customer) throw new Error(`reading the marker order returned ${placed.status}`);
     const marker = placed.body;
     await save("marker-before.json", `${JSON.stringify(marker, null, 2)}\n`);
@@ -173,16 +183,26 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
     const containers = new Map<string, number>(); // container ID -> when first seen
     const logFiles = new Map<string, ReturnType<typeof followLog>>();
     let readyAgainAt: number | null = null;
+    let leftServiceAt: number | null = null;
+    const readiness: { t: number; all: boolean }[] = [];
+    const frozen: FrozenSample[] = [];
+    // A victim counts again only after its restart. After a deletion it never returns.
+    const isGood = (pod: any) => isApp(pod) && isReady(pod) && (nameOf(pod) !== record.victim?.pod || restartsOf(pod) > 0);
 
     const look = async () => {
-      const items: any[] = (await getJson(["get", "pods", "-n", namespace])).items;
+      const all: any[] = (await getJson(["get", "pods,endpointslices", "-n", namespace])).items;
+      const items = all.filter((item) => item.kind === "Pod");
+      const serving = new Map<string, boolean>(all
+        .filter((item) => item.kind === "EndpointSlice" && item.metadata.labels?.["kubernetes.io/service-name"] === "sample-app")
+        .flatMap((slice) => (slice.endpoints ?? []).map((e: any) => [e.targetRef?.name, e.conditions?.ready === true] as const)));
       const t = Date.now();
       pods = items;
       for (const pod of items) {
         const change = {
           app: isApp(pod), running: isRunning(pod), ready: isReady(pod),
-          deleting: Boolean(pod.metadata.deletionTimestamp), restarts: restartsOf(pod),
+          deleting: Boolean(pod.metadata.deletionTimestamp), restarts: restartsOf(pod), inService: isApp(pod) ? serving.get(nameOf(pod)) ?? false : null,
         };
+        if (failure === "freeze" && record.failureAt && !leftServiceAt && nameOf(pod) === record.victim!.pod && change.running && change.restarts === 0 && !change.inService) leftServiceAt = t;
         const text = JSON.stringify(change);
         if (seen.get(nameOf(pod)) !== text) timeline.push({ t, pod: nameOf(pod), ...change });
         seen.set(nameOf(pod), text);
@@ -197,11 +217,9 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
         timeline.push({ t, pod, app: startApps.some((a) => nameOf(a) === pod), gone: true });
         seen.delete(pod);
       }
-      if (record.failureAt && !readyAgainAt) {
-        // The victim counts again only after its restart. After a deletion it never returns.
-        const good = items.filter((pod) => isApp(pod) && isReady(pod) && (nameOf(pod) !== record.victim!.pod || restartsOf(pod) > 0));
-        if (good.length >= record.expectedCopies) readyAgainAt = t;
-      }
+      const allGood = items.filter(isGood).length >= record.expectedCopies;
+      readiness.push({ t, all: allGood });
+      if (record.failureAt && !readyAgainAt && allGood) readyAgainAt = t;
     };
     const every = async (ms: number, what: string, work: () => Promise<void>) => {
       while (watching && !signal.aborted) {
@@ -236,7 +254,7 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
     });
     // Look the victim up before the load, so the failure itself is quick.
     const victimPod = startApps.toSorted((a, b) => (nameOf(a) < nameOf(b) ? -1 : 1))[0];
-    const victim = failure === "none" ? null : await findVictim(namespace, victimPod);
+    const victim = failure === "none" || failure === "stall" ? null : await findVictim(namespace, victimPod);
     await kubectl(["apply", "-n", namespace, "-f", LOAD_JOB]);
 
     const waitFor = async <T>(what: string, ms: number, find: () => T | undefined): Promise<T> => {
@@ -259,19 +277,34 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
     const clocksBefore = clocks();
     log(`Load running for ${LOAD_SECONDS} s`);
 
-    if (victim) {
+    if (failure !== "none") {
       let target = loadStart + FAILURE_AFTER_MS;
-      const readyAt = await readyMoment(victim.uid);
-      record.victimReadyAt = readyAt;
+      const noReadiness = failure === "freeze" && setting?.kind === "readinessProbe";
+      const countedFrom = !victim ? loadStart : noReadiness ? await usualReadyMoment(victim.uid) : await readyMoment(victim.uid);
+      record.victimReadyAt = countedFrom;
       if (input.momentMs !== null) {
-        const first = readyAt + input.momentMs;
-        target = first + Math.ceil((target - first) / 1000) * 1000;
+        const [first, beat] = [countedFrom + input.momentMs, BEAT_MS[failure]];
+        target = first + Math.ceil((target - first) / beat) * beat;
       }
-      record.victim = victim;
-      const at = await causeFailure(failure, namespace, victim, target, signal);
+      let at: number;
+      if (victim) {
+        record.victim = victim;
+        at = await causeFailure(failure, namespace, victim, target, signal);
+        if (!(at > 0)) throw new Error("the app process was not found at the moment of the failure");
+      } else {
+        record.stall = await stallDatabase(namespace, target, signal);
+        stallProblems(record.stall).forEach(problem);
+        at = record.stall.lockedAt;
+      }
       record.failureAt = at;
       if (input.momentMs !== null) record.actualMomentMs = input.momentMs + at - target;
-      log(failure === "crash" ? `Killed the app process in ${victim.pod}` : `Force-deleted ${victim.pod}`);
+      if (failure === "freeze") {
+        await sleep(200); // All its threads need a moment to stop.
+        watchers.push(every(1000, "looking at the frozen process", async () => {
+          if (frozen.at(-1)?.state !== "gone") frozen.push(await lookAtFrozen(victim!));
+        }));
+      }
+      log({ crash: `Killed the app process in ${victim?.pod}`, gentle: `Force-deleted ${victim?.pod}`, freeze: `Froze the app process in ${victim?.pod}`, stall: "Locked the orders table, and the lock has ended" }[failure]);
       if (Math.abs(at - target) > MAX_MOMENT_ERROR_MS) problem(`the failure came ${at - target} ms away from its planned moment`);
     }
     await waitFor("the load test did not finish", (LOAD_SECONDS + 60) * 1000, () => {
@@ -285,13 +318,18 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
     await Promise.race([k6Log.done, pause(10_000)]);
 
     // 5. Afterwards
+    const atEnd = readiness.findLast((r) => r.t <= loadEnd);
+    record.recovered = atEnd?.all ?? null;
     if (victim) {
+      // In a freeze the load is already long enough, and without a liveness probe waiting would never help.
       // Slow recovery is a result, not an error, so give it time.
-      for (const deadline = Date.now() + 60_000; !readyAgainAt && Date.now() < deadline; ) await pause(250);
+      for (const deadline = Date.now() + (failure === "freeze" ? 0 : 60_000); !readyAgainAt && Date.now() < deadline; ) await pause(250);
       record.readyAgainSeconds = readyAgainAt ? (readyAgainAt - record.failureAt!) / 1000 : null;
     }
     try {
-      const after = await request(namespace, `/api/orders/${marker.id}`);
+      const healthy = pods.find(isGood);
+      if (!healthy) throw new Error("no copy is ready");
+      const after = await request(namespace, nameOf(healthy), `/api/orders/${marker.id}`);
       await save("marker-after.json", `${JSON.stringify(after, null, 2)}\n`);
       if (after.status === 200) record.markerSurvived = isDeepStrictEqual(after.body, marker);
       else if (after.status === 404) record.markerSurvived = false;
@@ -349,14 +387,20 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
       const victimLog = logs.get(`app-${victim.pod}-start0.txt`) ?? "";
       record.victimShutDownCleanly = victimLog.includes("Shutdown complete");
       const now = pods.find((pod) => nameOf(pod) === victim.pod);
-      if (failure === "crash") {
+      if (failure === "freeze") {
+        await save("frozen.json", `${JSON.stringify(frozen, null, 1)}\n`);
+        record.freeze = freezeProof(frozen, record.failureAt!, now, victim, leftServiceAt);
+        freezeProblems(frozen).forEach(problem);
+        if (!now) problem("the frozen pod was replaced");
+      } else if (failure === "crash") {
         record.crash = crashProof(now, victim, victimLog);
         crashProblems(record.crash).forEach(problem);
       } else if (now) problem("the deleted pod still exists");
     }
     const evidence = {
       loadStart, loadEnd, requests, countersBefore, countersLast, containers: [...containers.keys()],
-      connections: connections.text(), timeline, events, copyLost: Boolean(victim), appLogs,
+      connections: connections.text(), timeline, events, copyLost: failure === "gentle" || failure === "crash", appLogs,
+      frozen: failure === "freeze" ? { pod: victim!.pod, leftServiceAt } : null, stall: record.stall ?? null,
     };
     record.usage = judgeAll(input.settings, setting, evidence);
     record.situations = situations(input.settings, setting, evidence);
@@ -382,7 +426,7 @@ export async function doRun(input: RunInput, batchFolder: string, stop: AbortSig
     timingSensitive: input.failure === "gentle",
     startedAt: new Date().toISOString(), finishedAt: null,
     expectedCopies: input.setting?.kind === "replicas" ? 1 : replicas, // Kubernetes uses 1 when the field is missing.
-    loadStartedAt: null, failureAt: null, victim: null, victimShutDownCleanly: null, crash: null, readyAgainSeconds: null,
+    loadStartedAt: null, failureAt: null, victim: null, victimShutDownCleanly: null, crash: null, readyAgainSeconds: null, recovered: null, freeze: null, stall: null,
     markerSurvived: null, tablesCreated: null, dataLossWarnings: null, metrics: null, usage: null,
   };
   await mkdir(folder, { recursive: true });

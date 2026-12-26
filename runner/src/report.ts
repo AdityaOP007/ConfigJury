@@ -2,7 +2,7 @@
 import { FAILURES } from "./failures.ts";
 import type { RunRecord } from "./run.ts";
 
-const TITLES = { none: "No failure", gentle: "Gentle removal", crash: "Sudden crash" };
+const TITLES = { none: "No failure", gentle: "Gentle removal", crash: "Sudden crash", freeze: "Freeze", stall: "Database stall" };
 
 function number(value: number | null | undefined, normal: number | null | undefined, digits = 0): string {
   if (value === null || value === undefined) return "-";

@@ -9,12 +9,17 @@ import { proveRemovals } from "./chart.ts";
 import { closeKilledRuns, removeLeftovers, takeLock } from "./cleanup.ts";
 import type { Setting } from "./config.ts";
 import { openDatabase, storeRuns } from "./database.ts";
+import { GRACE_SECONDS, loadSeconds, type Failure } from "./failures.ts";
 import { fingerprint, type Inputs } from "./inputs.ts";
 import { LOAD_JOB, type RunRecord } from "./run.ts";
 
-// Measured in Phase 1, from the start of one run to the start of the next.
-export const SECONDS_PER_RUN = 115;
-export const estimate = (runs: number) => `${runs} runs, about ${Math.ceil((runs * SECONDS_PER_RUN) / 60)} minutes`;
+// Measured in Phase 3A: what a run needs besides its load. A copy that stays frozen also
+// uses its whole grace period when its namespace is deleted.
+const EXTRA_SECONDS = 22;
+export const estimate = (runs: { failure: Failure; setting: string | null }[], settings: Setting[]) => {
+  const seconds = runs.reduce((sum, r) => sum + loadSeconds(r.failure, settings) + EXTRA_SECONDS + (r.failure === "freeze" && r.setting === "liveness-probe" ? GRACE_SECONDS : 0), 0);
+  return `${runs.length} runs, about ${Math.ceil(seconds / 60)} minutes`;
+};
 
 export async function withDatabase(work: (pool: pg.Pool) => Promise<void>): Promise<boolean> {
   let pool: pg.Pool | undefined;

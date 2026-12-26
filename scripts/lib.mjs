@@ -129,11 +129,11 @@ export async function loadImage(image) {
 }
 
 /** Opens a port-forward on a free local port. Returns its URL and a stop function. */
-export function portForward(namespace) {
+export function portForward(namespace, target = "service/sample-app", port = 80) {
   return new Promise((resolve, reject) => {
     const child = spawn(
       "kubectl",
-      ["--context", CONTEXT, "port-forward", "-n", namespace, "--address", "127.0.0.1", "service/sample-app", ":80"],
+      ["--context", CONTEXT, "port-forward", "-n", namespace, "--address", "127.0.0.1", target, `:${port}`],
       { stdio: ["ignore", "pipe", "pipe"] },
     );
     const timer = setTimeout(() => {

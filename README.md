@@ -5,17 +5,23 @@ counts, environment values. Often nobody knows which ones still matter.
 ConfigJury finds out by experiment. It removes one setting from a temporary copy of
 an app, puts that copy under load and failures, and compares it with a normal copy.
 
-**Current state: Phase 3A.** The [runner](runner/README.md) repeats each test in many
-rounds and gives a verdict by [fixed rules](runner/VERDICT-RULES.md). So far it has judged
-three of the sample app's 9 settings ([full results](runner/REPORT-3A.md)):
+**Current state: Phase 3B.** The [runner](runner/README.md) repeats each test in many
+rounds and gives a verdict by [fixed rules](runner/VERDICT-RULES-V2.md). All 9 settings of
+the sample app have one now ([Phase 3A](runner/REPORT-3A.md),
+[Phase 3B](runner/REPORT-3B.md)):
 
 | Setting | Verdict |
 | --- | --- |
 | `replicas` | NEEDED (for crashes; for gentle removals it depends on the moment) |
 | `CONTROL_ORDERS_ENABLED`, known to matter | NEEDED |
+| Liveness probe | NEEDED (without it, a frozen pod never recovers) |
+| Readiness probe | NEEDED (without it, a frozen pod keeps getting users) |
+| `DB_POOL_SIZE` | NO EFFECT FOUND (the line repeats the app's default) |
+| `REQUEST_TIMEOUT_MS` | NO EFFECT FOUND (the line repeats the app's default) |
 | `CONTROL_UNUSED`, known to do nothing | NO EFFECT FOUND |
+| Memory limit, CPU limit | UNPROVEN (not tested yet) |
 
-The other settings have no verdict yet. The API and the website do not exist yet.
+The API and the website do not exist yet.
 Earlier results: [Phase 1, by hand](experiments/phase-1/REPORT.md) and
 [Phase 2, one run per setting](runner/REPORT.md).
 

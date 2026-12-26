@@ -25,7 +25,7 @@ const SCHEMA = `
     batch_id text NOT NULL REFERENCES batches (id),
     position integer NOT NULL,
     removed_setting text,                        -- null means a normal copy
-    failure text NOT NULL CHECK (failure IN ('none', 'gentle', 'crash')),
+    failure text NOT NULL CHECK (failure IN ('none', 'gentle', 'crash', 'freeze', 'stall')),
     status text NOT NULL CHECK (status IN ('valid', 'invalid', 'failed')),
     reason text,
     started_at timestamptz NOT NULL,
@@ -56,7 +56,7 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS verdicts (
     batch_id text NOT NULL REFERENCES batches (id) ON DELETE CASCADE,
     setting text NOT NULL,
-    failure text NOT NULL CHECK (failure IN ('gentle', 'crash', 'overall')),
+    failure text NOT NULL CHECK (failure IN ('gentle', 'crash', 'freeze', 'stall', 'overall')),
     verdict text NOT NULL CHECK (verdict IN ('NEEDED', 'NO EFFECT FOUND', 'UNPROVEN')),
     reason text NOT NULL,
     evidence jsonb NOT NULL,                      -- every round behind the verdict
@@ -65,6 +65,12 @@ const SCHEMA = `
     decided_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (batch_id, setting, failure)
   );
+  -- Phase 3B: two more failures, and recovery
+  ALTER TABLE runs DROP CONSTRAINT IF EXISTS runs_failure_check;
+  ALTER TABLE runs ADD CONSTRAINT runs_failure_check CHECK (failure IN ('none', 'gentle', 'crash', 'freeze', 'stall'));
+  ALTER TABLE verdicts DROP CONSTRAINT IF EXISTS verdicts_failure_check;
+  ALTER TABLE verdicts ADD CONSTRAINT verdicts_failure_check CHECK (failure IN ('gentle', 'crash', 'freeze', 'stall', 'overall'));
+  ALTER TABLE runs ADD COLUMN IF NOT EXISTS recovered boolean;   -- were all copies ready at the end of the load?
 `;
 
 /** Starts the results database if needed and returns a connection pool. */
@@ -118,7 +124,7 @@ export async function storeRuns(pool: pg.Pool, records: RunRecord[]): Promise<vo
         m?.requests, m?.failed, m?.dropped, m?.slow, m?.p50, m?.p95, m?.p99, m?.max, m?.failureSeconds, m?.affectedSeconds,
         r.readyAgainSeconds, r.markerSurvived, r.tablesCreated, r.dataLossWarnings, r.crash?.exitCode, r.crash?.restarts,
         JSON.stringify(r), r.failure === "gentle", r.repeat ?? false,
-        r.round ?? null, r.plannedMomentMs ?? null, r.actualMomentMs ?? null, r.interrupted ?? false, r.noisy?.join("; ") || null,
+        r.round ?? null, r.plannedMomentMs ?? null, r.actualMomentMs ?? null, r.interrupted ?? false, r.noisy?.join("; ") || null, r.recovered ?? null,
       ];
       await client.query(`INSERT INTO runs VALUES (${values.map((_, i) => `$${i + 1}`).join(", ")})`, values);
       for (const [setting, usage] of Object.entries(r.usage ?? {})) {

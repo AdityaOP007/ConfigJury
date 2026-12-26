@@ -6,7 +6,7 @@ import path from "node:path";
 import { CLUSTER, IMAGE, ROOT, run } from "../../scripts/lib.mjs";
 
 const FILES = [
-  "runner/settings.yaml", "runner/VERDICT-RULES.md", "runner/load.js", "runner/src", "scripts/lib.mjs", "scripts/chart.mjs",
+  "runner/settings.yaml", "runner/VERDICT-RULES.md", "runner/VERDICT-RULES-V2.md", "runner/load.js", "runner/src", "scripts/lib.mjs", "scripts/chart.mjs",
   "experiments/phase-1/job.yaml", "sample-app/chart",
 ];
 

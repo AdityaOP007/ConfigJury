@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { main, requireCluster } from "../../scripts/lib.mjs";
-import { concludeBatch, readPlan, verdictExperiment } from "./batch.ts";
+import { concludeBatch, readPlan, rejudge, verdictExperiment } from "./batch.ts";
 import { RESULTS, readRuns, saveJson, takeLock } from "./cleanup.ts";
 import { loadSettings, type Setting } from "./config.ts";
 import { storePlan, storeRuns } from "./database.ts";
@@ -20,6 +20,8 @@ const USAGE = `Usage: pnpm run experiment [command] [options]
   import                load all raw results into the results database again
   report [batch]        print a batch without verdicts as tables (default: the newest)
 Options for judge:
+  --experiment <name>   an experiment from settings.yaml (default: phase-3b)
+  --rules <version>     with <batch>: judge it by other rules, print only, save nothing
   --practice            2 rounds of each failure, stored apart, never used for a verdict
   --seed <text>         use this seed for the random order
   --resume <batch>      continue an interrupted batch
@@ -42,7 +44,7 @@ async function experiment(only: { setting?: string; failure?: string }, dryRun: 
     [null, ...chosen].map((setting: Setting | null) => ({ failure, setting })),
   );
   const { imageTag, normalFields } = await prepare(settings);
-  console.log(`Plan: ${estimate(plan.length)}, image ${imageTag}`);
+  console.log(`Plan: ${estimate(plan.map((p) => ({ failure: p.failure, setting: p.setting?.name ?? null })), settings)}, image ${imageTag}`);
   plan.forEach(({ failure, setting }, i) =>
     console.log(`  ${String(i + 1).padStart(2)}. failure: ${failure.padEnd(6)}  removed: ${setting ? `${setting.name} (${setting.path})` : "nothing (normal)"}`),
   );
@@ -93,6 +95,7 @@ await main(async () => {
     options: {
       setting: { type: "string" }, failure: { type: "string" },
       practice: { type: "boolean", default: false }, seed: { type: "string" }, resume: { type: "string" },
+      experiment: { type: "string" }, rules: { type: "string" },
       "dry-run": { type: "boolean", default: false }, help: { type: "boolean", default: false },
     },
   });
@@ -100,10 +103,11 @@ await main(async () => {
   if (values.help) console.log(USAGE);
   else if (command === undefined) await experiment(values, values["dry-run"]);
   else if (command === "judge") {
-    if (argument) await concludeBatch(argument);
+    if (argument && values.rules) await rejudge(argument, Number(values.rules));
+    else if (argument) await concludeBatch(argument);
     else {
-      if (values.resume !== undefined && (values.practice || values.seed !== undefined)) throw new Error("--resume continues a saved plan, so it cannot be combined with --practice or --seed");
-      await verdictExperiment({ practice: values.practice, seed: values.seed, resume: values.resume, dryRun: values["dry-run"] });
+      if (values.resume !== undefined && (values.practice || values.seed !== undefined || values.experiment !== undefined)) throw new Error("--resume continues a saved plan, so it cannot be combined with --practice, --seed or --experiment");
+      await verdictExperiment({ experiment: values.experiment ?? "phase-3b", practice: values.practice, seed: values.seed, resume: values.resume, dryRun: values["dry-run"] });
     }
   } else if (command === "cleanup") {
     await requireCluster();

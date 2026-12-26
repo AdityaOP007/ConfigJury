@@ -15,7 +15,15 @@ settings:
   - { name: control-orders-enabled, path: app.controlOrdersEnabled, kind: env, env: CONTROL_ORDERS_ENABLED, testedWhen: ordersSent }
   - { name: control-unused, path: app.controlUnused, kind: env, env: CONTROL_UNUSED, testedWhen: everythingUsed }
 
-# The experiment that gives verdicts (pnpm run experiment judge). Its rules are in VERDICT-RULES.md.
-verdictExperiment:
-  settings: [replicas, control-orders-enabled, control-unused]
-
+# The experiments that give verdicts (pnpm run experiment judge). Each lists the settings to
+# remove in each failure. The rules are in VERDICT-RULES-V2.md (Phase 3A used VERDICT-RULES.md).
+# "stopIfNeeded" is a setting known to do nothing. If it is judged NEEDED, the tool is wrong, so it stops.
+verdictExperiments:
+  phase-3a:
+    gentle: [replicas, control-orders-enabled, control-unused]
+    crash: [replicas, control-orders-enabled, control-unused]
+    stopIfNeeded: control-unused
+  phase-3b:
+    freeze: [liveness-probe, readiness-probe, control-unused]
+    stall: [db-pool-size, request-timeout, control-unused]
+    stopIfNeeded: control-unused

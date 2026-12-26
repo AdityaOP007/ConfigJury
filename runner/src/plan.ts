@@ -1,17 +1,20 @@
 // Decides the order of a verdict experiment. The same seed always gives the same order.
 import { createHash } from "node:crypto";
-import type { Failure } from "./failures.ts";
+import { BEAT_MS, type Failure } from "./failures.ts";
 import type { RunRecord } from "./run.ts";
 import { RULES } from "./verdict.ts";
 
-export const VERDICT_FAILURES = ["gentle", "crash"] as const satisfies Failure[];
+export const VERDICT_FAILURES = ["gentle", "crash", "freeze", "stall"] as const satisfies Failure[];
 export type VerdictFailure = (typeof VERDICT_FAILURES)[number];
+
+/** Which settings are removed in which failure. */
+export type Tests = Partial<Record<VerdictFailure, string[]>>;
 
 export interface PlannedRun {
   position: number;
   round: number;
   failure: VerdictFailure;
-  /** The failure's place in the one-second beat. */
+  /** The failure's place in the beat: one second, or ten for a freeze. */
   momentMs: number;
   /** The removed setting, or null for the normal copy. */
   setting: string | null;
@@ -27,9 +30,25 @@ export interface Plan {
   inputs: string;
   imageTag: string;
   settings: string[];
+  /** Missing in Phase 3A, where every setting was tested with "gentle" and "crash". */
+  tests?: Tests;
+  /** The experiment stops as soon as this control setting is judged NEEDED. */
+  stopIfNeeded?: string | null;
   rounds: number;
   runs: PlannedRun[];
 }
+
+export const testsOf = (plan: Pick<Plan, "tests" | "settings">): Tests => plan.tests ?? { gentle: plan.settings, crash: plan.settings };
+/** The failure types of a plan, always in the same order. */
+export const failuresOf = (plan: Pick<Plan, "tests" | "settings">): VerdictFailure[] => VERDICT_FAILURES.filter((f) => testsOf(plan)[f]);
+
+/**
+ * Spreads the rounds over one beat. For a freeze, steps of 1.5 seconds spread over both the
+ * 10-second beat of the liveness checks and the 5-second beat of the readiness checks. They
+ * start at 250 ms, because exactly on a check a few milliseconds would decide about 5 seconds.
+ */
+const momentOf = (failure: VerdictFailure, i: number, rounds: number) =>
+  failure === "freeze" ? 250 + Math.round((i * 15_000) / rounds) : Math.round((i * BEAT_MS[failure]) / rounds);
 
 /** Random numbers from 0 to 1 that depend only on the seed. */
 function randomFrom(seed: string): () => number {
@@ -48,13 +67,13 @@ function shuffled<T>(list: readonly T[], random: () => number): T[] {
 }
 
 /** All rounds in random order, and the versions in random order inside each round. */
-export function planRuns(seed: string, settings: string[], rounds: number): PlannedRun[] {
+export function planRuns(seed: string, tests: Tests, rounds: number): PlannedRun[] {
   const random = randomFrom(seed);
-  const all = VERDICT_FAILURES.flatMap((failure) =>
-    Array.from({ length: rounds }, (_, i) => ({ round: i + 1, failure, momentMs: Math.round((i * 1000) / rounds) })),
+  const all = VERDICT_FAILURES.filter((f) => tests[f]).flatMap((failure) =>
+    Array.from({ length: rounds }, (_, i) => ({ round: i + 1, failure, momentMs: momentOf(failure, i, rounds) })),
   );
   return shuffled(all, random)
-    .flatMap((round) => shuffled([null, ...settings], random).map((setting) => ({ ...round, setting })))
+    .flatMap((round) => shuffled([null, ...tests[round.failure]!], random).map((setting) => ({ ...round, setting })))
     .map((run, i) => ({ position: i + 1, ...run }));
 }
 

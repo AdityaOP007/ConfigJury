@@ -1,10 +1,10 @@
 // Prints a verdict experiment as Markdown, and exports every run as CSV.
-import { isClearlyWorse } from "./verdict.ts";
-import { VERDICT_FAILURES, nextAttempt, type Plan } from "./plan.ts";
-import { affected, judgePlan, pairRounds } from "./rounds.ts";
+import { isClearlyWorse, rulesFor } from "./verdict.ts";
+import { failuresOf, nextAttempt, testsOf, type Plan } from "./plan.ts";
+import { affected, judgePlan, pairRounds, recovered } from "./rounds.ts";
 import type { RunRecord } from "./run.ts";
 
-const TITLES = { gentle: "Gentle removal", crash: "Sudden crash" };
+const TITLES = { gentle: "Gentle removal", crash: "Sudden crash", freeze: "Freeze", stall: "Database stall" };
 const table = (rows: string[][]) =>
   [rows[0]!, rows[0]!.map(() => "---"), ...rows.slice(1)].map((row) => `| ${row.join(" | ")} |`).join("\n");
 
@@ -12,33 +12,37 @@ export const attemptsAt = (records: RunRecord[], position: number) => records.fi
 export const isFinished = (plan: Plan, records: RunRecord[]) =>
   plan.runs.every((run) => nextAttempt(attemptsAt(records, run.position)) === null);
 
-export function verdictReport(plan: Plan, records: RunRecord[]): string {
+export function verdictReport(plan: Plan, records: RunRecord[], version: number = plan.rulesVersion): string {
+  const VERDICT_FAILURES = failuresOf(plan);
   const parts: string[] = [];
   if (plan.practice) parts.push("**Practice rounds. They are never used for a verdict.**\n");
   else if (!isFinished(plan, records)) parts.push("**This batch is not finished, so there is no verdict yet.**\n");
   else {
-    const results = judgePlan(plan, records);
+    const results = judgePlan(plan, records, version);
     parts.push(table([
       ["Setting", "Overall", ...VERDICT_FAILURES.map((f) => TITLES[f])],
       ...results.map((r) => [r.setting, `**${r.overall.verdict}**`, ...VERDICT_FAILURES.map((f) => {
+        if (!r.failures[f]) return "not tested with it";
         const { verdict, reason } = r.failures[f].judgement;
         return `${verdict} (${reason})`;
       })]),
     ]), "");
   }
   for (const failure of VERDICT_FAILURES) {
-    const columns = plan.settings.map((setting) => pairRounds(plan, records, setting, failure));
+    const settings = testsOf(plan)[failure]!;
+    const rules = rulesFor(version, failure);
+    const columns = settings.map((setting) => pairRounds(plan, records, setting, failure, version));
     parts.push(`### ${TITLES[failure]}: affected requests in every round\n`);
-    parts.push("In brackets: the difference from the normal copy of the same round. Bold: clearly worse. \\*: a noisy run.\n");
+    parts.push("In brackets: the difference from the normal copy of the same round. Bold: clearly worse. \\*: a noisy run." + (version === 2 ? " NR: not all copies were ready at the end." : "") + "\n");
     parts.push(table([
-      ["Round", "Moment (ms)", "Normal copy", ...plan.settings.map((s) => `${s} removed`)],
+      ["Round", "Moment (ms)", "Normal copy", ...settings.map((s) => `${s} removed`)],
       ...columns[0]!.map((first, i) => [
-        String(first.round), String(first.momentMs), String(first.normal ?? "missing"),
+        String(first.round), String(first.momentMs), `${first.normal ?? "missing"}${version === 2 && first.normalRecovered === false ? " NR" : ""}`,
         ...columns.map((pairs) => {
           const p = pairs[i]!;
           if (p.extra === null) return p.changed === null ? "missing" : `${p.changed} (no normal copy)`;
           const text = `${p.changed} (${p.extra >= 0 ? "+" : ""}${p.extra})`;
-          return `${isClearlyWorse(p) ? `**${text}**` : text}${p.noisy ? " \\*" : ""}${p.tested ? "" : " not tested"}`;
+          return `${isClearlyWorse(p, rules) ? `**${text}**` : text}${version === 2 && p.changedRecovered === false ? " NR" : ""}${p.noisy ? " \\*" : ""}${p.tested ? "" : " not tested"}`;
         }),
       ]),
     ]), "");
@@ -85,7 +89,17 @@ function cell(value: unknown): string {
   return /[",]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
+// Only for batches that have these values, so an older CSV file stays exactly the same.
+const NEW_COLUMNS: typeof COLUMNS = [
+  ["load_seconds", (r) => r.loadSeconds], ["recovered", recovered],
+  ["victim_restarts", (r) => r.freeze?.restarts], ["times_seen_stopped", (r) => r.freeze?.stoppedSamples],
+  ["left_service_after_s", (r) => r.freeze?.leftServiceAfter], ["lock_seconds", (r) => r.stall && ((r.stall.releasedAt - r.stall.lockedAt) / 1000).toFixed(2)],
+  ["liveness_acted", (r) => r.usage?.["liveness-probe"]?.used], ["readiness_acted", (r) => r.usage?.["readiness-probe"]?.used],
+  ["pool_waits", (r) => r.situations?.["db-pool-size"]?.happened], ["timeout_reached", (r) => r.situations?.["request-timeout"]?.happened],
+];
+
 export function toCsv(records: RunRecord[]): string {
+  const columns = records.some((r) => r.recovered !== undefined) ? [...COLUMNS, ...NEW_COLUMNS] : COLUMNS;
   const rows = records.toSorted((a, b) => a.position - b.position || (a.attempt ?? 1) - (b.attempt ?? 1));
-  return [COLUMNS.map(([name]) => name).join(","), ...rows.map((r) => COLUMNS.map(([, get]) => cell(get(r))).join(","))].join("\n") + "\n";
+  return [columns.map(([name]) => name).join(","), ...rows.map((r) => columns.map(([, get]) => cell(get(r))).join(","))].join("\n") + "\n";
 }
