@@ -15,6 +15,7 @@ import {
   readyMoment, stallDatabase, stallProblems, usualReadyMoment, type CrashProof, type Failure, type FreezeProof, type FrozenSample, type Stall, type Victim,
 } from "./failures.ts";
 import { measure, noise, parseRequests, type Metrics } from "./measure.ts";
+import { report, type Step } from "./progress.ts";
 
 const LOAD_SCRIPT = path.join(RUNNER, "load.js");
 export const LOAD_JOB = path.join(ROOT, "experiments", "phase-1", "job.yaml");
@@ -90,7 +91,10 @@ export interface RunInput {
   momentMs: number | null;
 }
 
-const log = (text: string) => console.log(`  ${new Date().toTimeString().slice(0, 8)}  ${text}`);
+const log = (text: string, step: Step) => {
+  console.log(`  ${new Date().toTimeString().slice(0, 8)}  ${text}`);
+  report({ step });
+};
 const nameOf = (pod: any): string => pod.metadata.name;
 const isApp = (pod: any) => pod.metadata.labels["app.kubernetes.io/name"] === "sample-app";
 const isDatabase = (pod: any) => pod.metadata.labels["app.kubernetes.io/name"] === "sample-app-postgres";
@@ -140,7 +144,7 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
 
   try {
     // 1. Fresh install, and proof of what was installed
-    log(`Installing in ${namespace}`);
+    log(`Installing in ${namespace}`, "install");
     await ensurePassword(namespace);
     await installApp({ namespace, tag: input.imageTag, extra: removalArgs(setting) as never[] });
     const manifest = await helm(["get", "manifest", RELEASE, "-n", namespace]);
@@ -275,7 +279,7 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
     // The second clock stands still while the laptop sleeps, so a difference reveals it.
     const clocks = () => Date.now() - performance.now();
     const clocksBefore = clocks();
-    log(`Load running for ${LOAD_SECONDS} s`);
+    log(`Load running for ${LOAD_SECONDS} s`, "load");
 
     if (failure !== "none") {
       let target = loadStart + FAILURE_AFTER_MS;
@@ -304,7 +308,7 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
           if (frozen.at(-1)?.state !== "gone") frozen.push(await lookAtFrozen(victim!));
         }));
       }
-      log({ crash: `Killed the app process in ${victim?.pod}`, gentle: `Force-deleted ${victim?.pod}`, freeze: `Froze the app process in ${victim?.pod}`, stall: "Locked the orders table, and the lock has ended" }[failure]);
+      log({ crash: `Killed the app process in ${victim?.pod}`, gentle: `Force-deleted ${victim?.pod}`, freeze: `Froze the app process in ${victim?.pod}`, stall: "Locked the orders table, and the lock has ended" }[failure], "failure");
       if (Math.abs(at - target) > MAX_MOMENT_ERROR_MS) problem(`the failure came ${at - target} ms away from its planned moment`);
     }
     await waitFor("the load test did not finish", (LOAD_SECONDS + 60) * 1000, () => {
@@ -456,7 +460,7 @@ export async function doRun(input: RunInput, batchFolder: string, stop: AbortSig
     record.interrupted = stop.aborted;
     record.reasons.push((cause as Error).message);
   }
-  log(`Deleting ${record.namespace}`);
+  log(`Deleting ${record.namespace}`, "cleanup");
   try {
     await deleteNamespace(record.namespace);
   } catch (error) {

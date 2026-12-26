@@ -1,5 +1,6 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { TESTS_LINK, testsPage } from "#tests";
 import type { SettingsAnswer } from "../../api/src/types.ts";
 import { BatchesPage } from "./BatchesPage.tsx";
 import { day, DEMO, useData } from "./data.ts";
@@ -9,7 +10,7 @@ import { SettingsPage } from "./SettingsPage.tsx";
 import { Message } from "./states.tsx";
 import "./style.css";
 
-const LINKS = [["#/", "Settings"], ["#/how", "How it works"], ["#/batches", "Batches"]] as const;
+const LINKS = [["#/", "Settings"], ["#/how", "How it works"], ["#/batches", "Batches"], ...TESTS_LINK];
 
 function DemoBanner() {
   const { loaded } = useData<SettingsAnswer>("settings");
@@ -27,7 +28,8 @@ function App() {
   }, []);
 
   const setting = /^\/setting\/([a-z-]+)$/.exec(route)?.[1];
-  const title = setting ?? LINKS.find(([href]) => href === `#${route}`)?.[1] ?? "Not found";
+  const tests = testsPage(route);
+  const title = setting ?? tests?.title ?? LINKS.find(([href]) => href === `#${route}`)?.[1] ?? "Not found";
   const [first, setFirst] = useState(true);
   useEffect(() => {
     document.title = route === "/" ? "ConfigJury: do we still need this line?" : `${title} | ConfigJury`;
@@ -51,7 +53,7 @@ function App() {
         <nav aria-label="Main">
           <ul className="flex flex-wrap gap-x-6 gap-y-1">
             {LINKS.map(([href, name]) => {
-              const here = href === `#${route}` || (href === "#/" && setting !== undefined);
+              const here = href === `#${route}` || (href === "#/" && setting !== undefined) || (href === "#/tests" && tests !== null);
               return <li key={href}><a href={href} aria-current={here ? "page" : undefined} className={here ? "font-bold decoration-[3px]" : "no-underline hover:underline"}>{name}</a></li>;
             })}
           </ul>
@@ -60,12 +62,13 @@ function App() {
       <main id="main" tabIndex={-1} className="mx-auto max-w-[72rem] px-0 pt-4 pb-16 outline-none sm:px-8">
         {route === "/" ? <div className="px-4 sm:px-0"><SettingsPage /></div>
           : setting ? <SettingPage key={setting} name={setting} />
+          : tests ? tests.page
           : route === "/how" ? <HowPage />
           : route === "/batches" ? <BatchesPage />
           : <Message title="This page does not exist"><p><a href="#/">See all settings</a></p></Message>}
       </main>
       <footer className="mx-auto max-w-[72rem] px-4 pb-12 text-sm text-soft sm:px-8">
-        <p>{DEMO ? "These results were saved from the results database." : "These results are read from the results database. This website cannot change them or start tests."}</p>
+        <p>{DEMO ? "These results were saved from the results database." : "The original results can only be read. Tests that you start here are saved separately and never change them."}</p>
       </footer>
     </>
   );

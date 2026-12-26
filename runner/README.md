@@ -30,6 +30,9 @@ pnpm run experiment cleanup                          # remove leftovers of a kil
 pnpm run experiment import                           # fill the results database from the raw files
 ```
 
+The [website](../web/README.md) can also start tests of one setting in one failure. Their batch names
+start with `web-`, and their CSV stays beside the raw files instead of in `evidence/`.
+
 Do not use the laptop for heavy work during an experiment. The runner keeps it awake,
 even with the lid closed (`systemd-inhibit`). Keep it plugged in.
 
@@ -122,7 +125,8 @@ docker exec -it configjury-results-db psql -U configjury -d configjury
   namespace and marks the unfinished run as failed.
 - It removes only namespaces that have the label `configjury.dev/managed-by=runner`
   **and** a name starting with `configjury-run-`, and only in `kind-configjury`.
-- A lock file allows one runner at a time.
+- A lock allows one runner at a time. Linux gives its name to one process in a single step, and takes it
+  back when that process ends. The file `results/.lock` only says which process has it.
 
 ## Design in simple words
 

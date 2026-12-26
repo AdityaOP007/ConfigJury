@@ -9,7 +9,7 @@ export const ROOT = path.join(import.meta.dirname, "../..");
 export const VALUES_FILE = "sample-app/chart/values.yaml";
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
 
-interface SettingNotes { summary: string; explanation: string; proof?: string; untested?: Sourced; notShown: string[] }
+interface SettingNotes { summary: string; explanation: string; proof?: string; untested?: Sourced; cannotStart?: string; notShown: string[] }
 export interface Notes {
   testedFile: { sha256: string; source: string };
   batches: Record<string, { phase: string; report: string; slipped: number | null }>;

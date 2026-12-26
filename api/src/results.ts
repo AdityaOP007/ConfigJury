@@ -3,10 +3,13 @@
 import type { Query } from "./database.ts";
 import { notes, readSettingsFile, VALUES_FILE, type SettingInFile } from "./files.ts";
 import type {
-  BatchesAnswer, BatchSummary, Failure, FailureTest, Round, RunAnswer, RunSide, SavedOverall,
+  BatchesAnswer, BatchSummary, Failure, FailureTest, LaterTest, Round, RunAnswer, RunSide, SavedOverall,
   SettingAnswer, SettingsAnswer, SettingSummary, Shown, Verdict,
 } from "./types.ts";
 
+/** Tests from the website are kept apart, so they never change what the original batches say. */
+const ORIGINAL = "batch_id NOT LIKE 'web-%'";
+const isWebTest = (batch: string) => /^web-(\d+)-/.exec(batch);
 const FAILURES: Failure[] = ["gentle", "crash", "freeze", "stall"];
 
 /** One verdict if all batches saved the same one. It never picks a winner. */
@@ -24,19 +27,40 @@ function summary(setting: SettingInFile, verdicts: Verdict[]): SettingSummary {
 }
 
 // Practice rounds never get a verdict, so they are not in this table.
-export async function allSettings(query: Query): Promise<SettingsAnswer> {
+export async function allSettings(query: Query, withLater = false): Promise<SettingsAnswer> {
   const file = readSettingsFile();
-  const [saved, [time]] = await Promise.all([
-    query<{ setting: string; verdict: Verdict }>("SELECT setting, verdict FROM verdicts WHERE failure = 'overall' ORDER BY batch_id"),
-    query<{ first: Date | null; last: Date | null }>("SELECT min(started_at) AS first, max(started_at) AS last FROM runs WHERE batch_id IN (SELECT batch_id FROM verdicts)"),
+  const [saved, [time], later] = await Promise.all([
+    query<{ setting: string; verdict: Verdict }>(`SELECT setting, verdict FROM verdicts WHERE failure = 'overall' AND ${ORIGINAL} ORDER BY batch_id`),
+    query<{ first: Date | null; last: Date | null }>(`SELECT min(started_at) AS first, max(started_at) AS last FROM runs WHERE batch_id IN (SELECT batch_id FROM verdicts WHERE ${ORIGINAL})`),
+    withLater ? laterTests(query) : [],
   ]);
   return {
     file: { path: VALUES_FILE, lines: file.lines, sameAsTested: file.sameAsTested },
     // Without a single saved verdict there is nothing to show. The website has a screen for that.
-    settings: saved.length === 0 ? [] : file.settings.map((s) => summary(s, saved.filter((v) => v.setting === s.name).map((v) => v.verdict))),
+    settings: saved.length === 0 ? [] : file.settings.map((s) => ({
+      ...summary(s, saved.filter((v) => v.setting === s.name).map((v) => v.verdict)),
+      ...(withLater && { laterDiffers: FAILURES.filter((f) => later.some((t) => t.setting === s.name && t.failure === f && t.verdict !== t.original)) }),
+    })),
     testedFrom: time?.first?.toISOString() ?? "",
     testedTo: time?.last?.toISOString() ?? "",
   };
+}
+
+/** Full tests from the website, each beside the original verdict for the same failure. */
+export async function laterTests(query: Query, setting: string | null = null): Promise<(LaterTest & { setting: string })[]> {
+  const rows = await query<{ batch_id: string; setting: string; failure: Failure; verdict: Verdict; reason: string; started_at: Date; inputs: string | null }>(
+    `SELECT v.batch_id, v.setting, v.failure, v.verdict, v.reason, b.started_at, b.plan->>'inputs' AS inputs
+     FROM verdicts v JOIN batches b ON b.id = v.batch_id WHERE v.failure <> 'overall' AND ($1::text IS NULL OR v.setting = $1) ORDER BY b.started_at`, [setting]);
+  return rows.flatMap((r) => {
+    const id = isWebTest(r.batch_id)?.[1];
+    if (!id) return [];
+    const originals = rows.filter((o) => !isWebTest(o.batch_id) && o.setting === r.setting && o.failure === r.failure);
+    return [{
+      id: Number(id), batch: r.batch_id, setting: r.setting, startedAt: r.started_at.toISOString(), failure: r.failure, verdict: r.verdict, reason: r.reason,
+      original: originals.length > 0 ? agreed(originals.map((o) => o.verdict)) : null,
+      sameCode: originals.some((o) => o.inputs === r.inputs),
+    }];
+  });
 }
 
 interface SavedPair {
@@ -49,22 +73,21 @@ interface VerdictRow {
 }
 interface RunRow { id: string; ready_again_seconds: number | null; noisy: string | null; used: string | null; evidence: string | null }
 
-export async function oneSetting(query: Query, name: string): Promise<SettingAnswer | null> {
-  const file = readSettingsFile();
-  const setting = file.settings.find((s) => s.name === name);
-  if (!setting) return null;
+/** Which saved verdicts: those of the original batches, or of one test from the website. */
+async function savedTests(query: Query, name: string, batch: string | null): Promise<{ rows: VerdictRow[]; tests: FailureTest[] }> {
+  const which = batch === null ? ORIGINAL : "batch_id = $2";
+  const values = batch === null ? [name] : [name, batch];
   const [rows, runRows] = await Promise.all([
     query<VerdictRow>(
       `SELECT v.batch_id, v.failure, v.verdict, v.reason, v.rules_version, v.evidence, b.started_at
-       FROM verdicts v JOIN batches b ON b.id = v.batch_id WHERE v.setting = $1 ORDER BY b.started_at`, [name]),
+       FROM verdicts v JOIN batches b ON b.id = v.batch_id WHERE v.setting = $1 AND v.${which} ORDER BY b.started_at`, values),
     query<RunRow>(
       `SELECT r.id, r.ready_again_seconds, r.noisy, u.used, u.evidence FROM runs r
        LEFT JOIN setting_usage u ON u.run_id = r.id AND u.setting = $1
-       WHERE r.batch_id IN (SELECT batch_id FROM verdicts WHERE setting = $1) AND (r.removed_setting IS NULL OR r.removed_setting = $1)`, [name]),
+       WHERE r.batch_id IN (SELECT batch_id FROM verdicts WHERE setting = $1 AND ${which}) AND (r.removed_setting IS NULL OR r.removed_setting = $1)`, values),
   ]);
   const runs = new Map(runRows.map((r) => [r.id, r]));
   const note = notes.settings[name]!;
-  const overallRows = rows.filter((r) => r.failure === "overall");
 
   const side = (run: string, affected: number, recovered: boolean | null | undefined): RunSide => ({
     run, affected, recovered: recovered ?? null,
@@ -100,7 +123,19 @@ export async function oneSetting(query: Query, name: string): Promise<SettingAns
       }),
     }];
   });
+  return { rows, tests };
+}
 
+export const oneTestResult = async (query: Query, setting: string, batch: string): Promise<FailureTest | null> =>
+  (await savedTests(query, setting, batch)).tests[0] ?? null;
+
+export async function oneSetting(query: Query, name: string, withLater = false): Promise<SettingAnswer | null> {
+  const file = readSettingsFile();
+  const setting = file.settings.find((s) => s.name === name);
+  if (!setting) return null;
+  const [{ rows, tests }, later] = await Promise.all([savedTests(query, name, null), withLater ? laterTests(query, name) : []]);
+  const note = notes.settings[name]!;
+  const overallRows = rows.filter((r) => r.failure === "overall");
   return {
     ...summary(setting, overallRows.map((r) => r.verdict)),
     removed: file.lines.slice(setting.firstLine - 1, setting.lastLine),
@@ -114,6 +149,7 @@ export async function oneSetting(query: Query, name: string): Promise<SettingAns
     })),
     tests,
     notShown: note.notShown,
+    ...(withLater && { later: later.map(({ setting: _, ...rest }) => rest) }),
   };
 }
 
@@ -130,7 +166,8 @@ export async function allBatches(query: Query): Promise<BatchesAnswer> {
       count(*) FILTER (WHERE r.status = 'valid')::int AS valid,
       count(*) FILTER (WHERE r.noisy IS NOT NULL)::int AS noisy,
       count(*) FILTER (WHERE r.marker_survived)::int AS markers
-    FROM batches b LEFT JOIN runs r ON r.batch_id = b.id GROUP BY b.id ORDER BY b.started_at DESC, b.id`);
+    FROM batches b LEFT JOIN runs r ON r.batch_id = b.id
+    WHERE b.id NOT LIKE 'web-%' GROUP BY b.id ORDER BY b.started_at DESC, b.id`);
   return {
     batches: rows.map((b): BatchSummary => ({
       id: b.id, kind: b.judged ? "verdict" : b.practice ? "practice" : "other",
@@ -140,6 +177,13 @@ export async function allBatches(query: Query): Promise<BatchesAnswer> {
       slipped: notes.batches[b.id]?.slipped ?? null, markersSurvived: b.markers,
     })),
   };
+}
+
+/** The runner's own words, unless they carry the raw output of another program. */
+export function plainReason(reason: string | null): string | null {
+  if (reason === null) return null;
+  const raw = /[\n\/{}]|kubectl|docker|helm|configjury-|ECONN|exit \d/;
+  return reason.length > 300 || raw.test(reason) ? "A program that the runner needs reported an error. The details are in the raw files." : reason;
 }
 
 export async function oneRun(query: Query, id: string): Promise<RunAnswer | null> {
@@ -153,7 +197,7 @@ export async function oneRun(query: Query, id: string): Promise<RunAnswer | null
   if (!r) return null;
   return {
     id: r.id, batch: r.batch_id, position: r.position, round: r.round, failure: r.failure, removedSetting: r.removed_setting,
-    status: r.status, reason: r.reason, noisy: r.noisy, slipped: notes.slippedRuns[r.id]?.text ?? null,
+    status: r.status, reason: plainReason(r.reason), noisy: r.noisy, slipped: notes.slippedRuns[r.id]?.text ?? null,
     startedAt: r.started_at.toISOString(), finishedAt: r.finished_at?.toISOString() ?? null,
     plannedMomentMs: r.planned_moment_ms, actualMomentMs: r.actual_moment_ms,
     requests: r.requests, failed: r.failed, slow: r.slow, p50Ms: r.p50_ms, p95Ms: r.p95_ms, maxMs: r.max_ms,

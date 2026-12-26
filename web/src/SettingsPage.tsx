@@ -24,6 +24,7 @@ function Marked({ setting: s, lines }: { setting: SettingSummary; lines: string[
           <span className="text-[0.95rem]">{s.summary}</span>
         </span>
         {s.control && <span className="block leading-tight"><ControlLabel /></span>}
+        {(s.laterDiffers?.length ?? 0) > 0 && <span className="block leading-tight font-bold" data-differs>A later test says something else</span>}
       </span>
     </a>
   );

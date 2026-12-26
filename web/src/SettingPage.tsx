@@ -1,9 +1,9 @@
-import type { FailureTest, Round, SettingAnswer, Shown } from "../../api/src/types.ts";
-import { day, seconds, signed, useData } from "./data.ts";
+import type { FailureTest, LaterTest, Round, SettingAnswer, Shown } from "../../api/src/types.ts";
+import { day, runLink, seconds, signed, useData } from "./data.ts";
 import { batchNames, isNoisy, RecoveryChart, RoundsChart, slipOf } from "./charts.tsx";
 import { CodeLine } from "./SettingsPage.tsx";
 import { Show } from "./states.tsx";
-import { ControlLabel, FAILURE_WORDS, VerdictMark } from "./verdict.tsx";
+import { ControlLabel, FAILURE_WORDS, VerdictMark, WORDS } from "./verdict.tsx";
 
 /** The rule in words. The verdict itself is the saved one. */
 function rule(s: SettingAnswer): string {
@@ -59,8 +59,34 @@ function Reached({ s }: { s: SettingAnswer }) {
   );
 }
 
+/** Full tests that were started from the website. They stand beside the verdict and never replace it. */
+function Later({ tests }: { tests: LaterTest[] }) {
+  return (
+    <section className="mb-14" data-later>
+      <h2 className="mb-3 text-2xl">Later tests</h2>
+      <p className="mb-4 max-w-[42rem]">These were started from this website. They do not change the verdict above, which comes from the original batches.</p>
+      <ul className="space-y-4">
+        {tests.map((t) => (
+          <li key={t.id} className="flex flex-wrap items-baseline gap-x-5 gap-y-1" data-test-id={t.id}>
+            <a href={`#/test/${t.id}`}>{FAILURE_WORDS[t.failure]}, {day(t.startedAt)}</a>
+            <VerdictMark verdict={t.verdict} />
+            <span className={t.original !== null && t.verdict !== t.original ? "font-bold" : "text-soft"}>
+              {t.original === null ? "not tested before" : t.verdict === t.original ? "the same as in the original batches" : `the original batches say: ${WORDS[t.original].word}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 const recovery = (r: Round["normal"], stall: boolean) =>
   stall ? "no copy was lost" : r.readyAgainSeconds === null ? "never" : seconds(r.readyAgainSeconds);
+
+const RunNumber = ({ side }: { side: Round["normal"] }) => {
+  const href = runLink(side.run);
+  return href ? <a href={href}>{side.affected}</a> : <>{side.affected}</>;
+};
 
 function RoundsTable({ test }: { test: FailureTest }) {
   const stall = test.failure === "stall";
@@ -80,7 +106,7 @@ function RoundsTable({ test }: { test: FailureTest }) {
             <tbody>
               {b.rounds.map((r) => (
                 <tr key={r.round} data-round={r.round}>
-                  <th scope="row">{r.round}</th><td>{r.momentMs} ms</td><td>{r.normal.affected}</td><td>{r.changed.affected}</td><td>{signed(r.extra)}</td>
+                  <th scope="row">{r.round}</th><td>{r.momentMs} ms</td><td><RunNumber side={r.normal} /></td><td><RunNumber side={r.changed} /></td><td>{signed(r.extra)}</td>
                   <td>{recovery(r.normal, stall)}</td><td>{recovery(r.changed, stall)}</td>
                   <td>{[r.normal.noisy && "noisy (with the line)", r.changed.noisy && "noisy (without it)", slipOf(r) && "slipped"].filter(Boolean).join(", ") || "none"}</td>
                 </tr>
@@ -106,7 +132,7 @@ function Remarks({ test }: { test: FailureTest }) {
   );
 }
 
-function Test({ test }: { test: FailureTest }) {
+export function Test({ test }: { test: FailureTest }) {
   // For a lost copy that never returns, the recovery is the story, so it comes first.
   const recoveryFirst = test.batches.some((b) => (b.lostRecovery ?? 0) > 0);
   const recoveryPart = test.failure !== "stall" && <RecoveryChart test={test} />;
@@ -114,11 +140,11 @@ function Test({ test }: { test: FailureTest }) {
     <section className="mb-14 border-t border-line pt-8" data-test={test.failure}>
       <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2"><h2 className="text-2xl">{test.title}</h2><VerdictMark verdict={test.verdict} /></div>
       <dl className="mb-8 max-w-[46rem] space-y-3">
-        <div><dt className="font-bold">What we did</dt><dd>{test.whatHappened} We did this in {test.batches[0]!.rounds.length} rounds per batch, each at a slightly different moment.</dd></div>
+        <div><dt className="font-bold">What we did</dt><dd>{test.whatHappened} We did this in {test.batches[0]!.rounds.length} rounds{test.batches.length > 1 && " per batch"}, each at a slightly different moment.</dd></div>
         <div>
           <dt className="font-bold">Was the line really put to use?</dt>
           <dd>
-            Yes, in {test.batches.map((b, i) => `${b.tested} of ${b.rounds.length} rounds of batch ${i + 1}`).join(" and ")}. {test.proof}
+            Yes, in {test.batches.map((b, i) => `${b.tested} of ${b.rounds.length} rounds${test.batches.length > 1 ? ` of batch ${i + 1}` : ""}`).join(" and ")}. {test.proof}
             <span className="block text-soft">Saved with round {test.batches[0]!.rounds[0]?.round}: “{test.batches[0]!.proofExample}”</span>
           </dd>
         </div>
@@ -161,6 +187,7 @@ export function SettingPage({ name }: { name: string }) {
               <p className="mt-2 text-sm text-soft">Source: {s.untested.source}</p>
             </section>
           ) : <Reached s={s} />}
+          {s.later && s.later.length > 0 && <Later tests={s.later} />}
           {s.tests.map((t) => <Test key={t.failure} test={t} />)}
           <section className="border-t border-line pt-8">
             <h2 className="mb-3 text-2xl">What this does not show</h2>

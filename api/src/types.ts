@@ -16,6 +16,8 @@ export interface SettingSummary {
   verdict: Shown;
   summary: string;
   control: boolean;
+  /** Failures in which a later test disagrees with the verdict. Missing in the demo. */
+  laterDiffers?: Failure[];
 }
 
 export interface SettingsAnswer {
@@ -86,6 +88,8 @@ export interface SettingAnswer extends SettingSummary {
   overall: SavedOverall[];
   tests: FailureTest[];
   notShown: string[];
+  /** Full tests started from the website. Missing in the demo. */
+  later?: LaterTest[];
 }
 
 export interface BatchSummary {
@@ -134,5 +138,77 @@ export interface RunAnswer {
   usage: { setting: string; used: string; evidence: string }[];
 }
 
-export type ErrorCode = "database_off" | "not_set_up" | "not_found" | "bad_input" | "internal";
+export type ErrorCode = "database_off" | "not_set_up" | "not_found" | "bad_input" | "internal" | "not_from_here" | "queue_full" | "already_over";
 export interface ErrorAnswer { error: ErrorCode; message: string }
+
+// ---- Tests that are started from the website. The demo has none of this. ----
+export type TestKind = "quick" | "full";
+export type TestState = "waiting" | "running" | "finished" | "cancelled" | "interrupted" | "failed";
+export type ProblemCode =
+  | "docker_off" | "cluster_missing" | "cluster_off" | "cluster_not_ready" | "app_missing" | "inotify_low" | "disk_full"
+  | "other_runner" | "paused" | "cleaning_waits" | "code_changed" | "cannot_stay_awake" | "runner_error" | "not_allowed";
+/** Something the user should know, and the command that solves it. */
+export interface Problem { text: string; command: string | null }
+
+export interface Choice {
+  setting: string;
+  key: string;
+  control: boolean;
+  failures: { failure: Failure; title: string; whatHappens: string; quickSeconds: number; fullSeconds: number }[];
+  /** Why this line cannot be tested, or null. */
+  cannotStart: string | null;
+}
+
+export interface TestSummary {
+  id: number;
+  kind: TestKind;
+  setting: string;
+  key: string;
+  failure: Failure;
+  state: TestState;
+  /** A cancel was asked for, but the runner is still cleaning up. */
+  cancelling: boolean;
+  problem: Problem | null;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  estimatedSeconds: number;
+  /** Made while the website was being built. */
+  development: boolean;
+  /** Only for a finished full test, exactly as saved. */
+  verdict: Verdict | null;
+}
+export interface TestsAnswer { choices: Choice[]; tests: TestSummary[]; workerOn: boolean; maxOpen: number }
+
+/** One of the two copies in one round, as far as it is known. */
+export interface LiveSide { run: string; affected: number; noisy: boolean }
+export interface LiveRound { round: number; momentMs: number; normal: LiveSide | null; changed: LiveSide | null; extra: number | null }
+export interface TestAnswer extends TestSummary {
+  /** The server's clock, so that the page can count seconds. */
+  now: string;
+  workerOn: boolean;
+  onBattery: boolean;
+  /** How many tests come before this one. */
+  ahead: number;
+  batch: string | null;
+  seed: string | null;
+  rulesVersion: number | null;
+  runsPlanned: number;
+  runsDone: number;
+  secondsLeft: number | null;
+  current: { runNumber: number; roundNumber: number; withLine: boolean; again: boolean; step: "install" | "load" | "failure" | "cleanup"; stepStartedAt: string } | null;
+  rounds: LiveRound[];
+  /** Runs that do not count, and why. They were repeated once. */
+  unusable: { run: string; reason: string }[];
+  /** Only for a finished full test. */
+  result: FailureTest | null;
+  /** The verdict of the original batches for the same failure. It is never replaced. */
+  original: Shown | null;
+  /** Was the code of the test the same as in the original batches? */
+  sameCode: boolean | null;
+}
+
+/** A full test from the website, shown beside the original verdict. */
+export interface LaterTest {
+  id: number; batch: string; startedAt: string; failure: Failure; verdict: Verdict; reason: string; original: Shown | null; sameCode: boolean;
+}

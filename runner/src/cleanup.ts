@@ -1,6 +1,8 @@
 // Makes sure temporary namespaces never stay behind.
-import { mkdir, open, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { getJson, kubectl } from "../../scripts/lib.mjs";
 import { RUNNER } from "./config.ts";
 import type { RunRecord } from "./run.ts";
@@ -75,27 +77,46 @@ export async function closeKilledRuns(): Promise<RunRecord[]> {
   return closed;
 }
 
+const isAlive = (pid: number) => access(`/proc/${pid}`).then(() => pid > 0, () => false);
+
 async function isRunner(pid: number): Promise<boolean> {
   // Process numbers are reused, so also check what the process is.
   const command = await readFile(`/proc/${pid}/cmdline`, "utf8").catch(() => "");
   return command.includes("runner/src/cli.ts");
 }
 
-/** Allows only one runner at a time. A lock left by a killed runner is replaced. */
-export async function takeLock(): Promise<() => Promise<void>> {
-  await mkdir(RESULTS, { recursive: true });
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const file = await open(LOCK, "wx");
-      await file.writeFile(String(process.pid));
-      await file.close();
-      return () => rm(LOCK, { force: true });
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-      const pid = Number(await readFile(LOCK, "utf8").catch(() => ""));
-      if (pid && (await isRunner(pid))) throw new Error(`Another runner is active (process ${pid}). Only one run may happen at a time.`);
-      await rm(LOCK, { force: true });
-    }
+/**
+ * Allows only one runner at a time. The lock is a name that Linux gives to one process only, in one
+ * step, and takes back when that process ends for any reason. So a dead runner cannot leave it behind.
+ * The file only says who has the lock. It is written and removed by the owner of the name.
+ */
+export async function takeLock(file = LOCK, name = "configjury-runner"): Promise<() => Promise<void>> {
+  await mkdir(path.dirname(file), { recursive: true });
+  const holder = createServer((socket) => socket.destroy());
+  const readPid = async () => Number(await readFile(file, "utf8").catch(() => ""));
+  const busy = (pid: number) => new Error(`Another runner is active${pid ? ` (process ${pid})` : ""}. Only one run may happen at a time.`);
+  // A name that starts with a zero byte is not a file. It exists only while its owner lives.
+  await new Promise<void>((resolve, reject) => holder.once("error", reject).listen(`\0${name}`, resolve)).catch(async (error: NodeJS.ErrnoException) => {
+    if (error.code !== "EADDRINUSE") throw error;
+    // In the first moment the file is missing, or still names a dead runner. Never name that one.
+    for (let i = 0; i < 20 && !(await isAlive(await readPid())); i++) await sleep(25);
+    const pid = await readPid();
+    throw busy((await isAlive(pid)) ? pid : 0);
+  });
+  holder.unref(); // The lock alone does not keep the runner alive.
+  const release = () => new Promise<void>((resolve) => holder.close(() => resolve()));
+  try {
+    // A file that is still here belongs to a dead runner, or to a living one of an older version.
+    const pid = await readPid();
+    if (pid && pid !== process.pid && (await isRunner(pid))) throw busy(pid);
+    await writeFile(`${file}.tmp`, String(process.pid));
+    await rename(`${file}.tmp`, file);
+  } catch (error) {
+    await release();
+    throw error;
   }
-  throw new Error("Could not take the runner's lock. Is another runner starting?");
+  return async () => {
+    await rm(file, { force: true });
+    await release();
+  };
 }

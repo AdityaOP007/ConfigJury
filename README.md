@@ -5,8 +5,8 @@ counts, environment values. Often nobody knows which ones still matter.
 ConfigJury finds out by experiment. It removes one setting from a temporary copy of
 an app, puts that copy under load and failures, and compares it with a normal copy.
 
-**Current state: Phase 4A.** A read-only [website](web/README.md) shows the results
-(`pnpm run site`). The [runner](runner/README.md) repeats each test in many
+**Current state: Phase 4B.** A [website](web/README.md) shows the results, and can start new
+tests and show them live (`pnpm run site`). The [runner](runner/README.md) repeats each test in many
 rounds and gives a verdict by [fixed rules](runner/VERDICT-RULES-V2.md). All 9 settings of
 the sample app have one now ([Phase 3A](runner/REPORT-3A.md),
 [Phase 3B](runner/REPORT-3B.md)):
@@ -60,7 +60,7 @@ after changing the app or the chart.
 ## Look at the results
 
 ```
-pnpm run site        # with the results database: http://127.0.0.1:4170
+pnpm run site        # results, and tests that you start yourself: http://127.0.0.1:4170
 pnpm run site:demo   # saved results, no database or cluster: http://127.0.0.1:4171
 ```
 

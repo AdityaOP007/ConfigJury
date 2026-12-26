@@ -1,14 +1,20 @@
-// The web server: a read-only API, and the built website if there is one.
+// The web server: the API and the built website. Results can only be read. The only things that
+// can be changed are in the queue: start a test, and cancel one.
 import express, { type NextFunction, type Request, type Response } from "express";
-import { isOff, NotSetUp, type Query } from "./database.ts";
+import { isOff, NotSetUp, type Database, type Query } from "./database.ts";
+import { cancel, QueueFull, readStart, start } from "./queue.ts";
 import { allBatches, allSettings, oneRun, oneSetting } from "./results.ts";
+import { allTests, oneTest } from "./tests.ts";
 import type { ErrorCode } from "./types.ts";
 
 const MESSAGES: Record<ErrorCode, [status: number, message: string]> = {
   database_off: [503, "The results database is off."],
-  not_set_up: [503, "The read-only database user does not exist yet."],
+  not_set_up: [503, "The website's database users do not exist yet."],
   not_found: [404, "There is nothing with this name."],
   bad_input: [400, "This name is not valid."],
+  not_from_here: [403, "Tests can only be started and cancelled from ConfigJury's own page."],
+  queue_full: [409, "The queue is full. Wait for a test to end, or remove one."],
+  already_over: [409, "This test is already over."],
   internal: [500, "Something went wrong while reading the results."],
 };
 const fail = (res: Response, error: ErrorCode) => {
@@ -17,10 +23,30 @@ const fail = (res: Response, error: ErrorCode) => {
 };
 
 const SETTING = /^[a-z][a-z-]{0,39}$/;
-const BATCH = /^(practice-)?\d{8}T\d{6}(-[a-z]{1,20})?$/;
+const BATCH = /^(practice-|web-\d{1,9}-)?\d{8}T\d{6}(-[a-z]{1,20})?$/;
 const RUN = /^\d{2,3}-[a-z0-9-]{1,60}$/;
 
-export function createApp(query: Query, website?: string) {
+const TEST = /^[1-9]\d{0,8}$/;
+
+export interface AppOptions {
+  website?: string;
+  /** Without a queue nothing can be started, and there is no route for it. */
+  queue?: Database;
+  /** Show tests from the website beside the original results. The export for the demo does not. */
+  later?: boolean;
+}
+
+/**
+ * Could another website have sent this request? A browser always says where a POST comes from.
+ * The own header is a second lock: another website may only send it after asking us, and we never agree.
+ */
+function isFromOwnPage(req: Request): boolean {
+  const site = req.headers["sec-fetch-site"];
+  return req.headers.origin === `http://${req.headers.host}` && (site === undefined || site === "same-origin")
+    && req.headers["x-configjury"] === "1" && /^application\/json(;|$)/i.test(req.headers["content-type"] ?? "");
+}
+
+export function createApp(query: Query, { website, queue, later = true }: AppOptions = {}) {
   const app = express();
   app.disable("x-powered-by");
 
@@ -32,7 +58,9 @@ export function createApp(query: Query, website?: string) {
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer",
     });
-    if (req.method !== "GET" && req.method !== "HEAD") return void res.set("Allow", "GET, HEAD").status(405).end();
+    if (req.method === "GET" || req.method === "HEAD") return next();
+    if (!queue || req.method !== "POST" || !/^\/api\/tests(\/\d+\/cancel)?$/.test(req.path)) return void res.set("Allow", "GET, HEAD").status(405).end();
+    if (!isFromOwnPage(req)) return fail(res, "not_from_here");
     next();
   });
 
@@ -41,10 +69,10 @@ export function createApp(query: Query, website?: string) {
     if (found === null) return fail(res, "not_found");
     res.set("Cache-Control", "no-store").json(found);
   };
-  app.get("/api/settings", (_req, res) => send(res, allSettings(query)));
+  app.get("/api/settings", (_req, res) => send(res, allSettings(query, later)));
   app.get("/api/settings/:name", (req, res) => {
     if (!SETTING.test(req.params.name)) return fail(res, "bad_input");
-    return send(res, oneSetting(query, req.params.name));
+    return send(res, oneSetting(query, req.params.name, later));
   });
   app.get("/api/batches", (_req, res) => send(res, allBatches(query)));
   app.get("/api/runs/:batch/:run", (req, res) => {
@@ -52,6 +80,24 @@ export function createApp(query: Query, website?: string) {
     if (!BATCH.test(batch) || !RUN.test(run)) return fail(res, "bad_input");
     return send(res, oneRun(query, `${batch}/${run}`));
   });
+  if (queue) {
+    app.get("/api/tests", (_req, res) => send(res, allTests(query, queue.query)));
+    app.get("/api/tests/:id", (req, res) => {
+      if (!TEST.test(req.params.id)) return fail(res, "bad_input");
+      return send(res, oneTest(query, queue.query, Number(req.params.id)));
+    });
+    app.post("/api/tests", express.json({ limit: "1kb" }), async (req, res) => {
+      const wanted = readStart(req.body);
+      if (!wanted) return fail(res, "bad_input");
+      res.status(201).json({ id: await start(queue, wanted) });
+    });
+    app.post("/api/tests/:id/cancel", async (req, res) => {
+      if (!TEST.test(req.params.id)) return fail(res, "bad_input");
+      const done = await cancel(queue.query, Number(req.params.id));
+      if (!done) return fail(res, done === null ? "not_found" : "already_over");
+      res.status(202).json({ id: Number(req.params.id) });
+    });
+  }
   app.use("/api", (_req, res) => fail(res, "not_found"));
 
   if (website) app.use(express.static(website));
@@ -61,7 +107,9 @@ export function createApp(query: Query, website?: string) {
   app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (isOff(error)) return fail(res, "database_off");
     if (error instanceof NotSetUp) return fail(res, "not_set_up");
-    if (error instanceof URIError) return fail(res, "bad_input");
+    if (error instanceof QueueFull) return fail(res, "queue_full");
+    // A body that is too long or is not JSON. Express gives these errors a number below 500.
+    if (error instanceof URIError || Number((error as { status?: number }).status) < 500) return fail(res, "bad_input");
     console.error("API error:", error instanceof Error ? error.message : "unknown"); // Only in the terminal.
     fail(res, "internal");
   });

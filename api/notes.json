@@ -46,6 +46,7 @@
         "text": "No verdict run removed it, and no test reached the limit. The most memory used by one copy in Phase 3B was 46 MB of 256.",
         "source": "runner/REPORT-3B.md"
       },
+      "cannotStart": "None of our four failures makes the app use much memory, so a test would say nothing about this line.",
       "notShown": [
         "Nothing here says that the limit is unnecessary. The app simply never came near it.",
         "A test for this line would have to make the app use far more memory than it did."
@@ -58,6 +59,7 @@
         "text": "No verdict run removed it. The limit does act: it briefly slowed the app in 59 of the 80 freeze runs. Nothing shows yet whether that matters to users.",
         "source": "runner/REPORT-3B.md"
       },
+      "cannotStart": "This line matters when the app has a lot of work. Our tests send only a light load, so they would say nothing about it.",
       "notShown": [
         "That the limit acts does not mean that it is needed.",
         "A test for this line would have to compare copies with and without it under heavy load."

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { BatchesAnswer, BatchSummary } from "../../api/src/types.ts";
-import { day, moment, useData } from "./data.ts";
+import { day, DEMO, moment, useData } from "./data.ts";
 import { Message, Show } from "./states.tsx";
 
 const Row = ({ name, children, wide = false }: { name: string; children: ReactNode; wide?: boolean }) => (
@@ -41,6 +41,7 @@ export function BatchesPage() {
             <p className="mb-8 max-w-[44rem]">
               Every verdict comes from one of these experiments. The seed decides the random order of the runs. The checksums are fingerprints:
               if the rules, the shop or the test had changed by a single letter, they would be different.
+              {!DEMO && <> Tests that were started from this website are on the page <a href="#/tests">Tests</a>.</>}
             </p>
             <ol>{real.map((b) => <Batch key={b.id} b={b} n={real.filter((o) => o.phase === b.phase && o.startedAt <= b.startedAt).length} />)}</ol>
             <details className="border-t border-line pt-6">

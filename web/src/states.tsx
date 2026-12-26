@@ -10,14 +10,14 @@ export function Message({ title, children }: { title: string; children: ReactNod
     </section>
   );
 }
-const Command = ({ children }: { children: string }) => <pre className="overflow-x-auto bg-desk px-4 py-3 font-mono text-sm" tabIndex={0}>{children}</pre>;
+export const Command = ({ children }: { children: string }) => <pre className="overflow-x-auto bg-desk px-4 py-3 font-mono text-sm" tabIndex={0}>{children}</pre>;
 const Retry = ({ retry }: { retry: () => void }) => (
   <button type="button" onClick={retry} className="cursor-pointer bg-ink px-5 py-2.5 font-bold text-sheet">Try again</button>
 );
 
 function Problem({ code, retry }: { code: Exclude<Loaded<never>, { state: "loading" | "ready" }>["code"]; retry: () => void }) {
   if (code === "not_found" || code === "bad_input") {
-    return <Message title="This page does not exist"><p>There is no setting with this name.</p><p><a href="#/">See all settings</a></p></Message>;
+    return <Message title="This page does not exist"><p>There is nothing with this name.</p><p><a href="#/">See all settings</a></p></Message>;
   }
   if (code === "database_off" || code === "not_set_up") {
     const off = code === "database_off";

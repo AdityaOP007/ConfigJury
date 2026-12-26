@@ -18,7 +18,7 @@ test("all nine settings have the verdict of the final report", () => {
 });
 
 test("every verdict that is shown is the saved one", async () => {
-  const saved = await database.query<{ batch_id: string; setting: string; failure: string; verdict: string; reason: string }>("SELECT batch_id, setting, failure, verdict, reason FROM verdicts");
+  const saved = await database.query<{ batch_id: string; setting: string; failure: string; verdict: string; reason: string }>("SELECT batch_id, setting, failure, verdict, reason FROM verdicts WHERE batch_id NOT LIKE 'web-%'");
   assert.equal(saved.length, 40);
   let seen = 0;
   for (const v of saved) {

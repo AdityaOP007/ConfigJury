@@ -1,9 +1,10 @@
 # Website
 
 Shows the real settings file with a verdict on each tested line. Click a line to see why.
+On the page "Tests" you can start a test yourself and watch it.
 
 ```
-pnpm run site        # live, with the API and the results database
+pnpm run site        # live, with the API, the worker and the results database
 pnpm run site:demo   # saved results only
 pnpm run export      # save the results again for the demo
 pnpm run site:test   # all tests of the API and the website
@@ -17,6 +18,14 @@ stops if something looks like a secret. `site:demo` builds the folder `web/dist-
 any simple file host can serve, also inside a subfolder.
 
 After new results, run `pnpm run export`. A test fails if the saved files are old.
+
+## Starting tests
+
+- **Quick look:** one round, 3 to 5 minutes. It shows a difference and never a verdict.
+- **Full test:** ten rounds, about 28 to 53 minutes, with a verdict by the same rules as before.
+
+The demo has neither. Its build leaves out the folder `src/tests`, so there is no button and no code
+for it, and its file server has no such address.
 
 ## Tests
 

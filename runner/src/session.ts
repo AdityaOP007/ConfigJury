@@ -16,10 +16,10 @@ import { LOAD_JOB, type RunRecord } from "./run.ts";
 // Measured in Phase 3A: what a run needs besides its load. A copy that stays frozen also
 // uses its whole grace period when its namespace is deleted.
 const EXTRA_SECONDS = 22;
-export const estimate = (runs: { failure: Failure; setting: string | null }[], settings: Setting[]) => {
-  const seconds = runs.reduce((sum, r) => sum + loadSeconds(r.failure, settings) + EXTRA_SECONDS + (r.failure === "freeze" && r.setting === "liveness-probe" ? GRACE_SECONDS : 0), 0);
-  return `${runs.length} runs, about ${Math.ceil(seconds / 60)} minutes`;
-};
+type Planned = { failure: Failure; setting: string | null }[];
+export const estimateSeconds = (runs: Planned, settings: Setting[]): number =>
+  runs.reduce((sum, r) => sum + loadSeconds(r.failure, settings) + EXTRA_SECONDS + (r.failure === "freeze" && r.setting === "liveness-probe" ? GRACE_SECONDS : 0), 0);
+export const estimate = (runs: Planned, settings: Setting[]) => `${runs.length} runs, about ${Math.ceil(estimateSeconds(runs, settings) / 60)} minutes`;
 
 export async function withDatabase(work: (pool: pg.Pool) => Promise<void>): Promise<boolean> {
   let pool: pg.Pool | undefined;
@@ -64,16 +64,22 @@ export interface Session {
 
 export const CHANGED = "The runner, rules, load test, chart, config or an image changed since this batch started";
 
-/** Runs an experiment with a lock, a cleanup, a stop signal, the images and an awake laptop. */
-export async function withSession(imageTag: string, work: (session: Session) => Promise<void>): Promise<void> {
+/**
+ * Runs an experiment with a lock, a cleanup, a stop signal, the images and an awake laptop.
+ * With `watched`, the website's worker started it: when the worker dies, it stops like after Ctrl+C.
+ */
+export async function withSession(imageTag: string, work: (session: Session) => Promise<void>, watched = false): Promise<void> {
   const releaseLock = await takeLock();
   const stop = new AbortController();
+  const halt = (what: string, reason: string) => {
+    console.log(stop.signal.aborted ? "\nStill cleaning up, please wait..." : `\n${what}. Cleaning up, please wait...`);
+    stop.abort(new Error(reason));
+  };
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
-    process.on(signal, () => {
-      console.log(stop.signal.aborted ? "\nStill cleaning up, please wait..." : `\n${signal} received. Cleaning up, please wait...`);
-      stop.abort(new Error(`stopped by ${signal}`));
-    });
+    process.on(signal, () => halt(`${signal} received`, `stopped by ${signal}`));
   }
+  // The worker holds the other end of the standard input. It closes when the worker ends, for any reason.
+  if (watched) process.stdin.on("error", () => {}).on("close", () => halt("The worker is gone", "stopped because the worker is gone")).resume();
   let allowSleep = () => {};
   try {
     allowSleep = await stayAwake();
@@ -85,6 +91,7 @@ export async function withSession(imageTag: string, work: (session: Session) => 
     const postgres = parse(await readFile(path.join(CHART, "values.yaml"), "utf8")).database.image;
     await work({ signal: stop.signal, readInputs: () => fingerprint(imageTag, [k6, postgres]) });
   } finally {
+    if (watched) process.stdin.removeAllListeners("close").destroy();
     allowSleep();
     await releaseLock();
   }

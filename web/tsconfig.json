@@ -12,7 +12,10 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
-    "verbatimModuleSyntax": true
+    "verbatimModuleSyntax": true,
+    "allowJs": true,
+    "checkJs": false,
+    "paths": { "#tests": ["./src/tests/index.tsx"] }
   },
   "include": ["src", "test", "*.ts"]
 }

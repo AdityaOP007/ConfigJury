@@ -27,7 +27,7 @@ export function checkForSecrets(name: string, text: string, known: string[]): vo
 
 export async function exportDemo(target = DEMO): Promise<string[]> {
   const database = connect();
-  const server = createApp(database.query).listen(0, "127.0.0.1");
+  const server = createApp(database.query, { later: false }).listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   try {
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/`;

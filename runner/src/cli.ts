@@ -25,6 +25,9 @@ Options for judge:
   --practice            2 rounds of each failure, stored apart, never used for a verdict
   --seed <text>         use this seed for the random order
   --resume <batch>      continue an interrupted batch
+Options for judge that the website uses, for one setting in one failure:
+  --setting, --failure, --rounds <1 or 10>, --batch <web-...>
+  --watched             report the progress in a file, and stop when the standard input closes
 Options without a command:
   --setting <name>      test only this setting, plus the normal copy
   --failure <type>      only this failure: ${FAILURES.join(", ")}
@@ -96,6 +99,7 @@ await main(async () => {
       setting: { type: "string" }, failure: { type: "string" },
       practice: { type: "boolean", default: false }, seed: { type: "string" }, resume: { type: "string" },
       experiment: { type: "string" }, rules: { type: "string" },
+      rounds: { type: "string" }, batch: { type: "string" }, watched: { type: "boolean", default: false },
       "dry-run": { type: "boolean", default: false }, help: { type: "boolean", default: false },
     },
   });
@@ -107,7 +111,11 @@ await main(async () => {
     else if (argument) await concludeBatch(argument);
     else {
       if (values.resume !== undefined && (values.practice || values.seed !== undefined || values.experiment !== undefined)) throw new Error("--resume continues a saved plan, so it cannot be combined with --practice, --seed or --experiment");
-      await verdictExperiment({ experiment: values.experiment ?? "phase-3b", practice: values.practice, seed: values.seed, resume: values.resume, dryRun: values["dry-run"] });
+      const { setting, failure, rounds, batch } = values;
+      const given = [setting, failure, rounds, batch].filter((v) => v !== undefined).length;
+      if (given !== 0 && (given !== 4 || values.resume !== undefined || values.experiment !== undefined || values.practice)) throw new Error("--setting, --failure, --rounds and --batch belong together, without --resume, --experiment or --practice");
+      const one = given === 4 ? { setting: setting!, failure: failure!, rounds: Number(rounds), batch: batch! } : undefined;
+      await verdictExperiment({ one, watched: values.watched, experiment: values.experiment ?? "phase-3b", practice: values.practice, seed: values.seed, resume: values.resume, dryRun: values["dry-run"] });
     }
   } else if (command === "cleanup") {
     await requireCluster();

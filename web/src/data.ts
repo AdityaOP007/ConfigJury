@@ -5,7 +5,7 @@ import type { ErrorAnswer, ErrorCode } from "../../api/src/types.ts";
 export const DEMO = import.meta.env.MODE === "demo";
 export type Loaded<T> = { state: "loading" } | { state: "error"; code: ErrorCode | "unreachable" } | { state: "ready"; data: T };
 
-async function get<T>(name: string): Promise<Loaded<T>> {
+export async function get<T>(name: string): Promise<Loaded<T>> {
   try {
     const response = await fetch(DEMO ? `./data/${name}.json` : `./api/${name}`);
     if (response.ok) return { state: "ready", data: await response.json() };
@@ -29,7 +29,10 @@ export function useData<T>(name: string): { loaded: Loaded<T>; retry: () => void
   return { loaded: result?.name === name ? result.loaded : { state: "loading" }, retry: () => setAttempt((n) => n + 1) };
 }
 
+/** "20261226T105414/51-freeze-normal" has a page of its own, but not in the demo. */
+export const runLink = (id: string) => (DEMO ? undefined : `#/run/${id}`);
 export const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 export const moment = (iso: string) => `${day(iso)}, ${iso.slice(11, 16)} UTC`;
+export const minutes = (s: number) => (s < 60 ? "less than a minute" : `about ${Math.round(s / 60)} ${Math.round(s / 60) === 1 ? "minute" : "minutes"}`);
 export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 export const seconds = (n: number) => `${n.toFixed(1)} s`;

@@ -16,8 +16,8 @@ const pnpm = (name, args) => new Promise((resolve) => {
 });
 
 await main(async () => {
-  const { ensureReader } = await import("../api/src/reader.ts");
-  console.log(await ensureReader());
+  const { ensureUsers } = await import("../api/src/users.ts");
+  console.log(await ensureUsers());
   const built = await Promise.all([
     pnpm("Types of the API", ["--filter", "api", "typecheck"]),
     pnpm("Types of the website", ["--filter", "web", "typecheck"]),
