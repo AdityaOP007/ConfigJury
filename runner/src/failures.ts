@@ -1,4 +1,5 @@
 // The three failure types. They act only on app pods that this run created.
+import { setTimeout as sleep } from "node:timers/promises";
 import { CLUSTER, kubectl, run } from "../../scripts/lib.mjs";
 
 export const FAILURES = ["none", "gentle", "crash"] as const;
@@ -31,20 +32,45 @@ export async function findVictim(namespace: string, pod: any): Promise<Victim> {
   return { pod: pod.metadata.name, uid: pod.metadata.uid, containerId, pid };
 }
 
-/** Causes the failure and returns the moment it happened. */
-export async function causeFailure(failure: Failure, namespace: string, victim: Victim): Promise<number> {
+/**
+ * Finds in the node's log when Kubernetes last changed the pod's state. For a pod that
+ * has been running quietly, that is the moment it was reported ready.
+ */
+export async function readyMoment(uid: string): Promise<number> {
+  const line = await node(`journalctl -u kubelet --since "-10min" --no-pager -o short-unix | grep "Pod update broadcasted" | grep "$1" | tail -1`, uid);
+  const seconds = Number(line.split(" ")[0]);
+  if (!(seconds > 0)) throw new Error("the node's log does not say when the pod became ready");
+  return Math.round(seconds * 1000);
+}
+
+// From starting kubectl until the app is told to stop, as measured in Phase 2.
+const KUBECTL_MS = 36;
+const EARLY_MS = 1500;
+
+/** Causes the failure at the target moment and returns the moment it really happened. */
+export async function causeFailure(failure: Failure, namespace: string, victim: Victim, target: number, signal: AbortSignal): Promise<number> {
+  const waitUntil = (moment: number) => sleep(Math.max(0, moment - Date.now()), undefined, { signal });
   if (failure === "gentle") {
-    const at = Date.now();
+    await waitUntil(target - KUBECTL_MS);
     await kubectl(["delete", "pod", victim.pod, "-n", namespace, "--grace-period=0", "--force", "--wait=false"]);
-    return at;
+    // The node's log has the exact moment at which the app was told to stop.
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const line = await node(`journalctl -u containerd --since "-1min" --no-pager -o short-unix | grep "StopContainer for" | grep "$1" | head -1`, victim.containerId);
+      if (line) return Math.round(Number(line.split(" ")[0]) * 1000);
+      await sleep(200, undefined, { signal });
+    }
+    throw new Error("the node's log does not say when the app was told to stop");
   }
+  // Start early and let the node itself wait, so starting docker costs no time.
+  await waitUntil(target - EARLY_MS);
   // Process numbers are reused, so check again that this one is the app, in this
   // exact pod and container, in the same step as the kill.
   const output = await node(
-    `grep -q "$2" "/proc/$1/cgroup" && grep -q "$3" "/proc/$1/cgroup" &&
+    `sleep "$(awk -v now="$(date +%s%3N)" -v at="$4" 'BEGIN { d = (at - now) / 1000; print (d > 0 ? d : 0) }')"
+     grep -q "$2" "/proc/$1/cgroup" && grep -q "$3" "/proc/$1/cgroup" &&
      [ "$(tr '\\0' ' ' < "/proc/$1/cmdline")" = "node dist/index.js " ] &&
      date +%s%3N && kill -KILL "$1"`,
-    victim.pid, victim.containerId, victim.uid.replaceAll("-", "_"),
+    victim.pid, victim.containerId, victim.uid.replaceAll("-", "_"), String(target),
   );
   return Number(output.trim());
 }

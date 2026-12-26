@@ -10,3 +10,12 @@ settings:
   # "appDefault" is what the app uses when the value is missing (sample-app/src/config.ts).
   - { name: db-pool-size, path: app.dbPoolSize, kind: poolSize, env: DB_POOL_SIZE, appDefault: 10 }
   - { name: request-timeout, path: app.requestTimeoutMs, kind: requestTimeout, env: REQUEST_TIMEOUT_MS, appDefault: 5000 }
+  # Controls with a known answer. They test ConfigJury itself. The code does not treat them specially.
+  # "testedWhen" is what must happen before the test says anything about the setting.
+  - { name: control-orders-enabled, path: app.controlOrdersEnabled, kind: env, env: CONTROL_ORDERS_ENABLED, testedWhen: ordersSent }
+  - { name: control-unused, path: app.controlUnused, kind: env, env: CONTROL_UNUSED, testedWhen: everythingUsed }
+
+# The experiment that gives verdicts (pnpm run experiment judge). Its rules are in VERDICT-RULES.md.
+verdictExperiment:
+  settings: [replicas, control-orders-enabled, control-unused]
+

@@ -2,14 +2,22 @@
 
 Kubernetes apps collect settings over the years: limits, health checks, copy
 counts, environment values. Often nobody knows which ones still matter.
-ConfigJury will find out by experiment. It will remove one setting from a
-temporary copy of an app, put that copy under load and failures, and compare it
-with a normal copy.
+ConfigJury finds out by experiment. It removes one setting from a temporary copy of
+an app, puts that copy under load and failures, and compares it with a normal copy.
 
-**Current state: Phase 2.** There is a sample app to test on, scripts to run it in
-Kubernetes on a laptop, one [experiment done by hand](experiments/phase-1/REPORT.md),
-and a [runner](runner/README.md) that tests all 7 settings by itself
-([results](runner/REPORT.md)). Verdicts, the API and the website do not exist yet.
+**Current state: Phase 3A.** The [runner](runner/README.md) repeats each test in many
+rounds and gives a verdict by [fixed rules](runner/VERDICT-RULES.md). So far it has judged
+three of the sample app's 9 settings ([full results](runner/REPORT-3A.md)):
+
+| Setting | Verdict |
+| --- | --- |
+| `replicas` | NEEDED (for crashes; for gentle removals it depends on the moment) |
+| `CONTROL_ORDERS_ENABLED`, known to matter | NEEDED |
+| `CONTROL_UNUSED`, known to do nothing | NO EFFECT FOUND |
+
+The other settings have no verdict yet. The API and the website do not exist yet.
+Earlier results: [Phase 1, by hand](experiments/phase-1/REPORT.md) and
+[Phase 2, one run per setting](runner/REPORT.md).
 
 ## What is here
 

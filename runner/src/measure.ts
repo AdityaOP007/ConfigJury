@@ -40,6 +40,23 @@ export function parseRequests(k6Log: string): K6Request[] {
   return k6Log.split("\n").filter((line) => line.startsWith("REQ ")).map((line) => JSON.parse(line.slice(4)));
 }
 
+/** Seconds of the load in which the laptop itself was busy. Such a run still counts, but it is marked. */
+export function noise(samples: Record<string, number>[], from: number, to: number): string[] {
+  let [disk, cpu] = [0, 0];
+  samples.slice(1).forEach((now, i) => {
+    const before = samples[i]!;
+    const seconds = (now.t! - before.t!) / 1000;
+    if (now.t! < from || before.t! > to || seconds <= 0) return;
+    if ((now.waitDiskUs! - before.waitDiskUs!) / 1000 / seconds >= 100) disk++;
+    const total = now.cpuTotal! - before.cpuTotal!;
+    if (total > 0 && 1 - (now.cpuIdle! - before.cpuIdle!) / total > 0.8) cpu++;
+  });
+  return [
+    ...(disk > 0 ? [`programs waited 100 ms or more for the disk in ${disk} of the seconds`] : []),
+    ...(cpu > 0 ? [`the CPU was over 80% busy in ${cpu} of the seconds`] : []),
+  ];
+}
+
 /** The smallest value that at least p% of all values do not exceed. */
 function percentile(sorted: number[], p: number): number | null {
   return sorted[Math.ceil((p / 100) * sorted.length) - 1] ?? null;

@@ -111,6 +111,10 @@ export interface Evidence {
   appLogs: string;
 }
 
+// The request types in load.js.
+const ORDER_TYPES = ["newOrder", "formOrder"] as const;
+const ALL_TYPES = ["products", "newOrder", "readOrder", "home", "orderPage", "formOrder"] as const;
+
 const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 
 function judge(setting: Setting, e: Evidence): Usage {
@@ -154,6 +158,16 @@ function judge(setting: Setting, e: Evidence): Usage {
       const most = Math.max(...counts);
       return say(most >= Number(setting.value), `most connections used by one copy: ${most} of ${setting.value}${sameAsDefault(setting)}`);
     }
+    case "env": {
+      const counts = (types: readonly string[], onlyCorrect: boolean) =>
+        types.map((type) => e.requests.filter((r) => r.type === type && (r.ok || !onlyCorrect)).length);
+      if (setting.testedWhen === "ordersSent") {
+        const sent = counts(ORDER_TYPES, false).reduce((a, b) => a + b);
+        return say(sent > 0, `new orders sent during the load: ${sent}`);
+      }
+      const correct = counts(ALL_TYPES, true);
+      return say(correct.every((n) => n > 0), `correct answers: ${ALL_TYPES.map((type, i) => `${type} ${correct[i]}`).join(", ")}`);
+    }
     case "requestTimeout": {
       const limit = Number(setting.value);
       const reached = e.requests.filter((r) => r.duration >= limit || (r.status === 503 && /took too long/.test(r.error ?? ""))).length;
@@ -174,4 +188,24 @@ export function judgeAll(settings: Setting[], removed: Setting | null, evidence:
   return Object.fromEntries(
     settings.map((s) => [s.name, s.name === removed?.name ? { used: "removed", evidence: "removed in this run" } : judge(s, evidence)]),
   );
+}
+
+export interface Situation {
+  /** Null means it could not be measured. */
+  happened: boolean | null;
+  evidence: string;
+}
+
+// Without the setting itself, nothing shows whether its situation happened.
+const ONLY_WITH_SETTING: Setting["kind"][] = ["memoryLimit", "cpuLimit", "livenessProbe", "readinessProbe"];
+
+/** Did the situation happen in which each setting should matter? Also answered when the setting is removed. */
+export function situations(settings: Setting[], removed: Setting | null, evidence: Evidence): Record<string, Situation> {
+  return Object.fromEntries(settings.map((s): [string, Situation] => {
+    if (s.name === removed?.name && ONLY_WITH_SETTING.includes(s.kind)) {
+      return [s.name, { happened: null, evidence: "cannot be measured without the setting" }];
+    }
+    const { used, evidence: text } = judge(s, evidence);
+    return [s.name, { happened: used === "unknown" ? null : used === "used", evidence: text }];
+  }));
 }

@@ -22,6 +22,7 @@ export interface NewOrder {
 }
 
 export class ValidationError extends Error {}
+export class OrdersDisabledError extends Error {}
 
 const MAX_INT = 2_147_483_647;
 

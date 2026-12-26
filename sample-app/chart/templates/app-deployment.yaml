@@ -60,6 +60,14 @@ spec:
             - name: REQUEST_TIMEOUT_MS
               value: {{ int .Values.app.requestTimeoutMs | quote }}
             {{- end }}
+            {{- if not (kindIs "invalid" .Values.app.controlOrdersEnabled) }}
+            - name: CONTROL_ORDERS_ENABLED
+              value: {{ .Values.app.controlOrdersEnabled | quote }}
+            {{- end }}
+            {{- if not (kindIs "invalid" .Values.app.controlUnused) }}
+            - name: CONTROL_UNUSED
+              value: {{ .Values.app.controlUnused | quote }}
+            {{- end }}
           resources:
             requests:
               memory: {{ .Values.app.memoryRequest }}

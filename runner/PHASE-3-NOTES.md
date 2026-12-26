@@ -1,5 +1,8 @@
 # Notes for Phase 3
 
+Written after Phase 2. Phase 3A did all of this: see the [results](REPORT-3A.md). The
+sudden crash does depend on the moment too.
+
 ## Vary the moment of the failure
 
 Phase 2 showed that a tenth of a second can decide between 1 second of outage and none. A test that always fails the app at the same moment can therefore

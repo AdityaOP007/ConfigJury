@@ -2,8 +2,12 @@
 
 Tests whether each setting of the sample app makes a difference. It removes one
 setting from a temporary copy, sends users to it, breaks something, and compares
-the result with a normal copy. It shows differences only. It gives **no verdict**,
-because one run per case is not enough evidence.
+the result with a normal copy. There are two kinds of experiment:
+
+- **`judge`** repeats the test in many rounds and gives a **verdict**: NEEDED, NO EFFECT
+  FOUND or UNPROVEN. The [rules](VERDICT-RULES.md) were written before the first run.
+- **Without a command**, every setting gets one run per failure. That shows
+  differences only and gives **no verdict**, because one run is not enough evidence.
 
 ## Use it
 
@@ -12,7 +16,11 @@ The cluster must exist and the sample app must be deployed (`pnpm run setup`, th
 
 ```
 pnpm run experiment --dry-run                        # show the plan and the time, change nothing
-pnpm run experiment                                  # all 24 runs, about 46 minutes
+pnpm run experiment judge --practice                 # 2 rounds per failure, no verdict, 30 minutes
+pnpm run experiment judge                            # 80 runs, about 2.5 hours, then verdicts
+pnpm run experiment judge --resume <batch>           # continue after an interruption
+pnpm run experiment judge <batch>                    # judge a finished batch again
+pnpm run experiment                                  # one run per setting and failure, 30 runs
 pnpm run experiment --setting replicas               # one setting, plus the normal copy
 pnpm run experiment --failure crash                  # one failure: none, gentle or crash
 pnpm run experiment report                           # print the newest results again
@@ -20,7 +28,10 @@ pnpm run experiment cleanup                          # remove leftovers of a kil
 pnpm run experiment import                           # fill the results database from the raw files
 ```
 
-Do not use the laptop for heavy work during an experiment.
+Do not use the laptop for heavy work during an experiment. The runner keeps it awake,
+even with the lid closed (`systemd-inhibit`). Keep it plugged in.
+
+Tests of the runner itself: `pnpm --filter runner test`.
 
 ## One run, step by step
 
@@ -28,9 +39,12 @@ Do not use the laptop for heavy work during an experiment.
    setting. Prove from the installed YAML that nothing else is different.
 2. Ask every copy directly whether it is ready. Kubernetes cannot be trusted here:
    without a readiness probe it says "ready" before the app can work.
-3. Place a marker order.
-4. Start the load test from Phase 1: 20 requests per second for 90 seconds.
-5. After 30 seconds, cause the failure in the app pod whose name comes first.
+3. Write a marker order straight into this copy's own database. The app cannot be used
+   for this, because one of the controls makes it refuse new orders.
+4. Start the load test: 20 requests per second for 90 seconds, on the API, both pages
+   and the order form.
+5. After about 30 seconds, cause the failure in the app pod whose name comes first.
+   `judge` does this at an exact moment, which the node's own log confirms.
 6. Read the marker order back, save all raw files, then store the run in the
    results database.
 7. Delete the namespace, whatever happened.
@@ -61,6 +75,8 @@ something about the test, not about the setting. So each run records:
 | Replicas | a copy was lost during the load |
 | `DB_POOL_SIZE` | one copy used all its connections (counted once a second) |
 | `REQUEST_TIMEOUT_MS` | a request reached the time limit |
+| `CONTROL_ORDERS_ENABLED` | new orders were sent |
+| `CONTROL_UNUSED` | both pages, the form and the whole API gave a correct answer |
 
 "Unknown" means the evidence is missing. "Not used" never means "not needed".
 
@@ -83,7 +99,9 @@ second decide whether there is an outage.
 - **Then PostgreSQL:** a container `configjury-results-db` on `127.0.0.1:55432`, with
   its own volume `configjury-results-data`. The random password is in `runner/.env`,
   which Git ignores. If the database is down, the experiment continues, and `import`
-  adds the results later. Tables: `batches`, `runs`, `setting_usage`.
+  adds the results later. Tables: `batches`, `runs`, `setting_usage`, `verdicts`.
+- **For Git:** `evidence/<batch>.csv` has one line for every run of a `judge` batch,
+  also the invalid and interrupted ones.
 
 ```
 docker exec -it configjury-results-db psql -U configjury -d configjury
@@ -101,6 +119,20 @@ docker exec -it configjury-results-db psql -U configjury -d configjury
 
 ## Design in simple words
 
+- **Controls: test the tester.** `CONTROL_ORDERS_ENABLED` is known to matter and
+  `CONTROL_UNUSED` is known to do nothing. If the tool gets one of them wrong, its other
+  verdicts cannot be trusted either. The code does not know their names.
+- **Rules before results.** If you choose a limit after seeing the numbers, you can
+  prove anything. So the rules are a file with a version and a checksum.
+- **Compare inside a round.** All versions of a round fail at the same moment, minutes
+  apart. If the laptop slowly gets busier, it affects all of them.
+- **Random order, saved seed.** If the normal copy always came first, "first" could be
+  the reason for a difference. The seed makes the same order possible again.
+- **Different moments.** Phase 2 showed that a tenth of a second can decide between an
+  outage and none. Testing one moment only would give one answer, but not the whole one.
+- **The verdict is one small function.** It gets numbers and gives a verdict, so it is
+  easy to test without a cluster.
+- **"I don't know" is a verdict.** UNPROVEN is better than a guess.
 - **One change at a time.** If two things differ, you cannot tell which one mattered.
 - **Provably the same test.** Checksums of the runner, load test, chart, config and
   images are saved first and checked again before every run. A change stops the batch.
@@ -114,5 +146,7 @@ docker exec -it configjury-results-db psql -U configjury -d configjury
 
 ## More
 
-- [Results](REPORT.md)
+- [Verdict rules](VERDICT-RULES.md)
+- [Results of Phase 3A: verdicts](REPORT-3A.md)
+- [Results of Phase 2: differences](REPORT.md)
 - [Notes for Phase 3](PHASE-3-NOTES.md)

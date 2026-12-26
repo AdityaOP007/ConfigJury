@@ -25,6 +25,11 @@ app:
   replicas: 3
   dbPoolSize: 10
   requestTimeoutMs: 5000
+  # Two controls with a known answer. ConfigJury uses them to test itself.
+  # Matters: without it, new orders return 503.
+  controlOrdersEnabled: true
+  # Does nothing: the app never reads it.
+  controlUnused: true
 
   # ---- Not test candidates ----
   # Kept apart from the limits. Otherwise Kubernetes would copy a limit into a

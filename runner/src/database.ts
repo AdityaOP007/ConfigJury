@@ -8,6 +8,8 @@ import pg from "pg";
 import { parse } from "yaml";
 import { CHART, ensureInDocker, run } from "../../scripts/lib.mjs";
 import { RUNNER } from "./config.ts";
+import type { Plan } from "./plan.ts";
+import type { SettingResult } from "./rounds.ts";
 import type { RunRecord } from "./run.ts";
 
 const CONTAINER = "configjury-results-db";
@@ -44,6 +46,25 @@ const SCHEMA = `
   );
   ALTER TABLE runs ADD COLUMN IF NOT EXISTS timing_sensitive boolean NOT NULL DEFAULT false;
   ALTER TABLE runs ADD COLUMN IF NOT EXISTS is_repeat boolean NOT NULL DEFAULT false;
+  -- Phase 3A
+  ALTER TABLE batches ADD COLUMN IF NOT EXISTS plan jsonb;       -- the complete plan.json, with the seed
+  ALTER TABLE runs ADD COLUMN IF NOT EXISTS round integer;
+  ALTER TABLE runs ADD COLUMN IF NOT EXISTS planned_moment_ms integer;
+  ALTER TABLE runs ADD COLUMN IF NOT EXISTS actual_moment_ms integer;
+  ALTER TABLE runs ADD COLUMN IF NOT EXISTS interrupted boolean NOT NULL DEFAULT false;
+  ALTER TABLE runs ADD COLUMN IF NOT EXISTS noisy text;          -- null means the laptop was quiet
+  CREATE TABLE IF NOT EXISTS verdicts (
+    batch_id text NOT NULL REFERENCES batches (id) ON DELETE CASCADE,
+    setting text NOT NULL,
+    failure text NOT NULL CHECK (failure IN ('gentle', 'crash', 'overall')),
+    verdict text NOT NULL CHECK (verdict IN ('NEEDED', 'NO EFFECT FOUND', 'UNPROVEN')),
+    reason text NOT NULL,
+    evidence jsonb NOT NULL,                      -- every round behind the verdict
+    rules_version integer NOT NULL,
+    rules_checksum text NOT NULL,
+    decided_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (batch_id, setting, failure)
+  );
 `;
 
 /** Starts the results database if needed and returns a connection pool. */
@@ -90,13 +111,14 @@ export async function storeRuns(pool: pg.Pool, records: RunRecord[]): Promise<vo
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      await client.query("INSERT INTO batches VALUES ($1, $2, $3) ON CONFLICT (id) DO UPDATE SET started_at = LEAST(batches.started_at, EXCLUDED.started_at)", [r.batch, r.startedAt, r.imageTag]);
+      await client.query("INSERT INTO batches (id, started_at, image_tag) VALUES ($1, $2, $3) ON CONFLICT (id) DO UPDATE SET started_at = LEAST(batches.started_at, EXCLUDED.started_at)", [r.batch, r.startedAt, r.imageTag]);
       await client.query("DELETE FROM runs WHERE id = $1", [r.id]);
       const values = [
         r.id, r.batch, r.position, r.setting, r.failure, r.status, r.reasons.join("; ") || null, r.startedAt, r.finishedAt,
         m?.requests, m?.failed, m?.dropped, m?.slow, m?.p50, m?.p95, m?.p99, m?.max, m?.failureSeconds, m?.affectedSeconds,
         r.readyAgainSeconds, r.markerSurvived, r.tablesCreated, r.dataLossWarnings, r.crash?.exitCode, r.crash?.restarts,
         JSON.stringify(r), r.failure === "gentle", r.repeat ?? false,
+        r.round ?? null, r.plannedMomentMs ?? null, r.actualMomentMs ?? null, r.interrupted ?? false, r.noisy?.join("; ") || null,
       ];
       await client.query(`INSERT INTO runs VALUES (${values.map((_, i) => `$${i + 1}`).join(", ")})`, values);
       for (const [setting, usage] of Object.entries(r.usage ?? {})) {
@@ -108,6 +130,34 @@ export async function storeRuns(pool: pg.Pool, records: RunRecord[]): Promise<vo
       throw error;
     } finally {
       client.release();
+    }
+  }
+}
+
+export async function storePlan(pool: pg.Pool, plan: Plan): Promise<void> {
+  await pool.query(
+    `INSERT INTO batches (id, started_at, image_tag, plan) VALUES ($1, now(), $2, $3)
+     ON CONFLICT (id) DO UPDATE SET plan = EXCLUDED.plan`,
+    [plan.batch, plan.imageTag, JSON.stringify(plan)],
+  );
+}
+
+/** Saves the verdicts of a batch with every round behind them. */
+export async function storeVerdicts(pool: pg.Pool, plan: Plan, results: SettingResult[]): Promise<void> {
+  for (const { setting, failures, overall } of results) {
+    const perFailure = Object.entries(failures);
+    const rows = [
+      ...perFailure.map(([failure, { pairs, judgement }]) => ({ failure, ...judgement, evidence: { ...judgement, pairs } })),
+      { failure: "overall", ...overall, evidence: Object.fromEntries(perFailure.map(([f, { judgement }]) => [f, judgement])) },
+    ];
+    for (const row of rows) {
+      await pool.query(
+        `INSERT INTO verdicts (batch_id, setting, failure, verdict, reason, evidence, rules_version, rules_checksum)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         ON CONFLICT (batch_id, setting, failure) DO UPDATE SET verdict = EXCLUDED.verdict, reason = EXCLUDED.reason,
+           evidence = EXCLUDED.evidence, rules_version = EXCLUDED.rules_version, rules_checksum = EXCLUDED.rules_checksum, decided_at = now()`,
+        [plan.batch, setting, row.failure, row.verdict, row.reason, JSON.stringify(row.evidence), plan.rulesVersion, plan.rulesChecksum],
+      );
     }
   }
 }

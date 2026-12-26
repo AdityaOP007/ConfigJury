@@ -66,6 +66,7 @@ export async function closeKilledRuns(): Promise<RunRecord[]> {
   for (const { folder, record } of await readRuns()) {
     if (record.status !== "running") continue;
     record.status = "failed";
+    record.interrupted = true;
     record.reasons.push("the runner was killed before this run finished");
     await saveJson(path.join(folder, "run.json"), record);
     console.log(`Marked ${record.id} as failed: the runner was killed`);

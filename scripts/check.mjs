@@ -17,6 +17,8 @@ const SETTINGS = {
   replicas: "Deployment/sample-app.spec.replicas",
   dbPoolSize: `${POD}.env[DB_POOL_SIZE]`,
   requestTimeoutMs: `${POD}.env[REQUEST_TIMEOUT_MS]`,
+  controlOrdersEnabled: `${POD}.env[CONTROL_ORDERS_ENABLED]`,
+  controlUnused: `${POD}.env[CONTROL_UNUSED]`,
 };
 const OPTIONAL_ENV = ["DB_POOL_SIZE", "REQUEST_TIMEOUT_MS"];
 

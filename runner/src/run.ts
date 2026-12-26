@@ -8,15 +8,16 @@ import { isDeepStrictEqual } from "node:util";
 import { CONTEXT, RELEASE, ROOT, ensurePassword, getJson, helm, installApp, kubectl, portForward } from "../../scripts/lib.mjs";
 import { proveInstalled, removalArgs } from "./chart.ts";
 import { createNamespace, deleteNamespace, saveJson } from "./cleanup.ts";
-import type { Setting } from "./config.ts";
-import { judgeAll, readCounters, readLaptop, watchConnections, type Counters, type PodChange, type Usage } from "./evidence.ts";
-import { causeFailure, crashProblems, crashProof, findVictim, type CrashProof, type Failure, type Victim } from "./failures.ts";
-import { measure, parseRequests, type Metrics } from "./measure.ts";
+import { RUNNER, type Setting } from "./config.ts";
+import { judgeAll, readCounters, readLaptop, situations, watchConnections, type Counters, type PodChange, type Situation, type Usage } from "./evidence.ts";
+import { causeFailure, crashProblems, crashProof, findVictim, readyMoment, type CrashProof, type Failure, type Victim } from "./failures.ts";
+import { measure, noise, parseRequests, type Metrics } from "./measure.ts";
 
-// The load test is Phase 1's own file, so results can be compared.
-export const LOAD_FOLDER = path.join(ROOT, "experiments", "phase-1");
+const LOAD_SCRIPT = path.join(RUNNER, "load.js");
+export const LOAD_JOB = path.join(ROOT, "experiments", "phase-1", "job.yaml");
 const LOAD_SECONDS = 90;
 const FAILURE_AFTER_MS = 30_000;
+const MAX_MOMENT_ERROR_MS = 50;
 const RUN_TIMEOUT_MS = 8 * 60_000;
 
 export interface RunRecord {
@@ -34,6 +35,19 @@ export interface RunRecord {
   inputs: string;
   /** True for a second attempt after a run that was not valid. */
   repeat: boolean;
+  /** Only in a verdict experiment. */
+  round?: number | null;
+  /** 1 for the first try of this place in the plan. */
+  attempt?: number;
+  /** Stopped by Ctrl+C or killed. It is done again and is not a repeat. */
+  interrupted?: boolean;
+  /** Milliseconds after a whole number of seconds since the victim became ready. */
+  plannedMomentMs?: number | null;
+  actualMomentMs?: number | null;
+  victimReadyAt?: number | null;
+  /** How busy the laptop was. Empty when it was quiet. */
+  noisy?: string[];
+  situations?: Record<string, Situation> | null;
   /** After a gentle removal, a few hundredths of a second decide between an outage and none. */
   timingSensitive: boolean;
   startedAt: string;
@@ -63,6 +77,10 @@ export interface RunInput {
   imageTag: string;
   inputs: string;
   repeat: boolean;
+  attempt: number;
+  round: number | null;
+  /** The failure's place in the one-second beat, or null for "30 seconds after the start". */
+  momentMs: number | null;
 }
 
 const log = (text: string) => console.log(`  ${new Date().toTimeString().slice(0, 8)}  ${text}`);
@@ -136,14 +154,15 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
     const database = pods.find(isDatabase);
     const startApps = pods.filter(isApp);
 
-    // 2. Marker order
-    const placed = await request(namespace, "/api/orders", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ customerName: `marker ${record.id}`, productId: 3, quantity: 7 }),
-    });
-    if (placed.status !== 201) throw new Error(`placing the marker order returned ${placed.status}`);
-    const marker = (await request(namespace, `/api/orders/${placed.body.id}`)).body;
+    // 2. Marker order. It is written straight into this copy's own database, because the
+    // app itself may refuse new orders. It is read back through the app, like a user would.
+    const customer = `marker ${record.id}`;
+    if (!/^[\w /-]+$/.test(customer)) throw new Error(`unsafe marker name: ${customer}`);
+    const markerId = Number((await kubectl(["exec", "-n", namespace, "deployment/sample-app-postgres", "--", "psql", "-U", "shop", "-d", "shop",
+      "-qAtc", `INSERT INTO orders (customer_name, product_id, quantity) VALUES ('${customer}', 3, 7) RETURNING id`])).trim());
+    const placed = await request(namespace, `/api/orders/${markerId}`);
+    if (placed.status !== 200 || placed.body.customerName !== customer) throw new Error(`reading the marker order returned ${placed.status}`);
+    const marker = placed.body;
     await save("marker-before.json", `${JSON.stringify(marker, null, 2)}\n`);
 
     // 3. Watch the pods (4 times a second), logs, kernel counters and laptop (once a second)
@@ -211,14 +230,14 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
       kubectl(["create", "-n", namespace, "-f", "-"], {
         input: JSON.stringify({ apiVersion: "v1", kind: "ConfigMap", metadata: { name }, data }),
       });
-    await configMap("k6-script", { "load.js": await readFile(path.join(LOAD_FOLDER, "load.js"), "utf8") });
+    await configMap("k6-script", { "load.js": await readFile(LOAD_SCRIPT, "utf8") });
     await configMap("k6-settings", {
       LOAD_SECONDS: String(LOAD_SECONDS), MARKER_ID: String(marker.id), MARKER_NAME: marker.customerName,
     });
     // Look the victim up before the load, so the failure itself is quick.
     const victimPod = startApps.toSorted((a, b) => (nameOf(a) < nameOf(b) ? -1 : 1))[0];
     const victim = failure === "none" ? null : await findVictim(namespace, victimPod);
-    await kubectl(["apply", "-n", namespace, "-f", path.join(LOAD_FOLDER, "job.yaml")]);
+    await kubectl(["apply", "-n", namespace, "-f", LOAD_JOB]);
 
     const waitFor = async <T>(what: string, ms: number, find: () => T | undefined): Promise<T> => {
       for (const deadline = Date.now() + ms; ; await pause(20)) {
@@ -235,16 +254,25 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
     const loadStart: number = JSON.parse(first).start;
     record.loadStartedAt = loadStart;
     const countersBefore = new Map(countersLast);
+    // The second clock stands still while the laptop sleeps, so a difference reveals it.
+    const clocks = () => Date.now() - performance.now();
+    const clocksBefore = clocks();
     log(`Load running for ${LOAD_SECONDS} s`);
 
     if (victim) {
-      await pause(loadStart + FAILURE_AFTER_MS - Date.now());
-      signal.throwIfAborted();
+      let target = loadStart + FAILURE_AFTER_MS;
+      const readyAt = await readyMoment(victim.uid);
+      record.victimReadyAt = readyAt;
+      if (input.momentMs !== null) {
+        const first = readyAt + input.momentMs;
+        target = first + Math.ceil((target - first) / 1000) * 1000;
+      }
       record.victim = victim;
-      const at = await causeFailure(failure, namespace, victim);
+      const at = await causeFailure(failure, namespace, victim, target, signal);
       record.failureAt = at;
+      if (input.momentMs !== null) record.actualMomentMs = input.momentMs + at - target;
       log(failure === "crash" ? `Killed the app process in ${victim.pod}` : `Force-deleted ${victim.pod}`);
-      if (at - loadStart - FAILURE_AFTER_MS > 1000) problem(`the failure came ${at - loadStart - FAILURE_AFTER_MS} ms late`);
+      if (Math.abs(at - target) > MAX_MOMENT_ERROR_MS) problem(`the failure came ${at - target} ms away from its planned moment`);
     }
     await waitFor("the load test did not finish", (LOAD_SECONDS + 60) * 1000, () => {
       const pod = pods.find(isK6);
@@ -253,6 +281,7 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
       return pod.status.phase === "Succeeded" ? true : undefined;
     });
     const loadEnd = loadStart + LOAD_SECONDS * 1000;
+    if (Math.abs(clocks() - clocksBefore) > 1000) problem("the laptop slept or its clock jumped during the load");
     await Promise.race([k6Log.done, pause(10_000)]);
 
     // 5. Afterwards
@@ -264,7 +293,9 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
     try {
       const after = await request(namespace, `/api/orders/${marker.id}`);
       await save("marker-after.json", `${JSON.stringify(after, null, 2)}\n`);
-      record.markerSurvived = after.status === 200 && isDeepStrictEqual(after.body, marker);
+      if (after.status === 200) record.markerSurvived = isDeepStrictEqual(after.body, marker);
+      else if (after.status === 404) record.markerSurvived = false;
+      else throw new Error(`the app answered ${after.status}`);
     } catch (error) {
       problem(`the marker order could not be read back: ${(error as Error).message}`); // Unknown is not "lost".
     }
@@ -323,10 +354,13 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
         crashProblems(record.crash).forEach(problem);
       } else if (now) problem("the deleted pod still exists");
     }
-    record.usage = judgeAll(input.settings, setting, {
+    const evidence = {
       loadStart, loadEnd, requests, countersBefore, countersLast, containers: [...containers.keys()],
       connections: connections.text(), timeline, events, copyLost: Boolean(victim), appLogs,
-    });
+    };
+    record.usage = judgeAll(input.settings, setting, evidence);
+    record.situations = situations(input.settings, setting, evidence);
+    record.noisy = noise(laptop.map((line) => JSON.parse(line)), loadStart, loadEnd);
   } finally {
     stops.forEach((stop) => stop());
   }
@@ -334,14 +368,18 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
 
 /** Does one run and always deletes its namespace. Problems are recorded, not thrown. */
 export async function doRun(input: RunInput, batchFolder: string, stop: AbortSignal): Promise<RunRecord> {
-  const name = `${String(input.position).padStart(2, "0")}-${input.failure}-${input.setting?.name ?? "normal"}${input.repeat ? "-repeat" : ""}`;
+  const place = String(input.position).padStart(2, "0");
+  const suffix = input.attempt > 1 ? `-try${input.attempt}` : "";
+  const name = `${place}-${input.failure}-${input.setting?.name ?? "normal"}${suffix}`;
   const folder = path.join(batchFolder, name);
   const replicas = Number(input.settings.find((s) => s.kind === "replicas")?.value ?? input.normalFields.get("Deployment/sample-app.spec.replicas"));
   const record: RunRecord = {
     id: `${input.batch}/${name}`, batch: input.batch, position: input.position, setting: input.setting?.name ?? null,
     failure: input.failure, status: "running", reasons: [],
-    namespace: `configjury-run-${input.batch.toLowerCase()}-${String(input.position).padStart(2, "0")}${input.repeat ? "-repeat" : ""}`,
-    imageTag: input.imageTag, inputs: input.inputs, repeat: input.repeat, timingSensitive: input.failure === "gentle",
+    namespace: `configjury-run-${input.batch.toLowerCase()}-${place}${suffix}`,
+    imageTag: input.imageTag, inputs: input.inputs, repeat: input.repeat, round: input.round, attempt: input.attempt,
+    interrupted: false, plannedMomentMs: input.failure === "none" ? null : input.momentMs, actualMomentMs: null, victimReadyAt: null, noisy: [], situations: null,
+    timingSensitive: input.failure === "gentle",
     startedAt: new Date().toISOString(), finishedAt: null,
     expectedCopies: input.setting?.kind === "replicas" ? 1 : replicas, // Kubernetes uses 1 when the field is missing.
     loadStartedAt: null, failureAt: null, victim: null, victimShutDownCleanly: null, crash: null, readyAgainSeconds: null,
@@ -371,6 +409,7 @@ export async function doRun(input: RunInput, batchFolder: string, stop: AbortSig
     await sleep(200);
     const cause = signal.aborted ? await stopped.catch((reason) => reason) : error;
     record.status = "failed";
+    record.interrupted = stop.aborted;
     record.reasons.push((cause as Error).message);
   }
   log(`Deleting ${record.namespace}`);

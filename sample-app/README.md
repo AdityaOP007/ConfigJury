@@ -26,10 +26,15 @@ Set the value to `null` and the field disappears from the final YAML.
 | `app.replicas` | `3` | Kubernetes itself uses 1 |
 | `app.dbPoolSize` | `10` | The app uses its own default, 10 |
 | `app.requestTimeoutMs` | `5000` | The app uses its own default, 5000 |
+| `app.controlOrdersEnabled` | `true` | New orders return 503 |
+| `app.controlUnused` | `true` | Nothing: the app never reads it |
+
+The last two are controls. Their effect is known, so ConfigJury can check that its own
+verdicts are right.
 
 For example: `helm template demo sample-app/chart --set app.image.tag=x --set app.cpuLimit=null`
 
-The two environment values currently equal the app's defaults, so removing them
+`DB_POOL_SIZE` and `REQUEST_TIMEOUT_MS` currently equal the app's defaults, so removing them
 should change nothing. That makes them settings a future ConfigJury should call
 "not needed".
 
@@ -43,6 +48,9 @@ Optional. The defaults are in `src/config.ts`:
 - `REQUEST_TIMEOUT_MS` (5000): how long a request may spend on the database,
   including waiting for a connection. After that the query is cancelled and the
   user gets a 503.
+
+- `CONTROL_ORDERS_ENABLED` (off): `true` allows new orders. Without it, the order API and
+  the order form return 503. Everything else keeps working.
 
 An invalid value, such as `DB_POOL_SIZE=abc`, stops the app with a clear message.
 

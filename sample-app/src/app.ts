@@ -1,10 +1,13 @@
 import express, { type ErrorRequestHandler, type Express } from "express";
 import { DatabaseUnavailableError, RequestTimeoutError, type Database } from "./db.js";
 import { messagePage, orderFormPage, orderPlacedPage, productsPage } from "./html.js";
-import { ValidationError, createOrder, getOrder, listProducts, parseNewOrder, parsePositiveInt } from "./orders.js";
+import { OrdersDisabledError, ValidationError, createOrder, getOrder, listProducts, parseNewOrder, parsePositiveInt } from "./orders.js";
 
-export function createApp(db: Database, isShuttingDown: () => boolean): Express {
+export function createApp(db: Database, ordersEnabled: boolean, isShuttingDown: () => boolean): Express {
   const app = express();
+  const requireOrders = () => {
+    if (!ordersEnabled) throw new OrdersDisabledError();
+  };
   app.disable("x-powered-by");
   app.use(express.json({ limit: "10kb" }));
   app.use(express.urlencoded({ extended: false, limit: "10kb" }));
@@ -35,6 +38,7 @@ export function createApp(db: Database, isShuttingDown: () => boolean): Express 
   });
 
   app.post("/api/orders", async (req, res) => {
+    requireOrders();
     const order = parseNewOrder(req.body);
     const id = await createOrder(db, order);
     res.status(201).location(`/api/orders/${id}`).json({ id, ...order });
@@ -64,6 +68,7 @@ export function createApp(db: Database, isShuttingDown: () => boolean): Express 
   });
 
   app.post("/order", async (req, res) => {
+    requireOrders();
     try {
       const id = await createOrder(db, parseNewOrder(req.body));
       // Redirect, so refreshing the result page does not place the order again.
@@ -95,11 +100,14 @@ export function createApp(db: Database, isShuttingDown: () => boolean): Express 
     } else if (error instanceof DatabaseUnavailableError) {
       status = 503;
       message = "The database is not available.";
+    } else if (error instanceof OrdersDisabledError) {
+      status = 503;
+      message = "New orders are switched off.";
     } else if (error?.status >= 400 && error?.status < 500) {
       status = error.status; // Bad JSON, or a body that is too large.
       message = "The request could not be read.";
     }
-    if (status >= 500) console.error(`${req.method} ${req.path} -> ${status}:`, error);
+    if (status >= 500 && !(error instanceof OrdersDisabledError)) console.error(`${req.method} ${req.path} -> ${status}:`, error);
     if (req.path.startsWith("/api/")) res.status(status).json({ error: message });
     else res.status(status).send(messagePage("Error", message));
   };

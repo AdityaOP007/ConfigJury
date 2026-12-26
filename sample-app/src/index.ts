@@ -10,10 +10,10 @@ const config = loadConfig();
 const db = new Database(config);
 let shuttingDown = false;
 
-const server = createApp(db, () => shuttingDown).listen(config.port, (error?: Error) => {
+const server = createApp(db, config.ordersEnabled, () => shuttingDown).listen(config.port, (error?: Error) => {
   if (error) throw error;
   console.log(
-    `Listening on ${config.port} (DB_POOL_SIZE=${config.dbPoolSize}, REQUEST_TIMEOUT_MS=${config.requestTimeoutMs})`,
+    `Listening on ${config.port} (DB_POOL_SIZE=${config.dbPoolSize}, REQUEST_TIMEOUT_MS=${config.requestTimeoutMs}, orders ${config.ordersEnabled ? "on" : "off"})`,
   );
 });
 
