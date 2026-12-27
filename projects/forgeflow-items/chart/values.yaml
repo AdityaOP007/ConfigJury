@@ -1,0 +1,37 @@
+name: ''
+
+# development | staging | production (used for the forgeflow.io/environment label)
+environment: development
+
+image:
+  repository: ''
+  tag: ''
+  pullPolicy: IfNotPresent
+
+imagePullSecretName: ''
+
+port: 8000
+nodePort: null
+replicas: 1
+
+commitSha: ''
+
+# Prometheus scrape annotations on the pod (template 1.2.0+ serves /metrics).
+metrics:
+  enabled: false
+  path: /metrics
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+env: {}
+
+database:
+  enabled: true
+  existingSecret: ''
+  storage: 1Gi

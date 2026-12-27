@@ -4,7 +4,7 @@ import { readdir, readFile, statfs } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { RESULTS, LABEL, LABEL_VALUE } from "../../runner/src/cleanup.ts";
-import { CLUSTER, CONTEXT, NAMESPACE } from "../../scripts/lib.mjs";
+import { CLUSTER, CONTEXT } from "../../scripts/lib.mjs";
 import { ROOT } from "./files.ts";
 import type { ProblemCode } from "./types.ts";
 
@@ -12,6 +12,8 @@ export interface Machine {
   /** The runner's command, without a shell. */
   runner: string[];
   results: string;
+  /** The real runner starts only projects that passed their check. */
+  needsCheck: boolean;
   /** What stops a test from starting, or null. */
   problem: () => Promise<ProblemCode | null>;
   onBattery: () => Promise<boolean>;
@@ -34,6 +36,7 @@ export const MIN_FREE_GB = 5;
 /** Is this process a runner that works, and not one that only prints something? */
 export function isWorkingRunner(args: string[]): boolean {
   if (path.basename(args[0] ?? "") !== "node") return false;
+  if (args.some((a) => a.endsWith("runner/src/app-cli.ts")) && args.includes("check")) return true; // It uses the cluster too.
   const at = args.findIndex((a) => a.endsWith("runner/src/cli.ts"));
   if (at === -1) return false;
   const rest = args.slice(at + 1);
@@ -43,13 +46,13 @@ export function isWorkingRunner(args: string[]): boolean {
 export const thisComputer: Machine = {
   runner: [process.execPath, path.join(ROOT, "runner/src/cli.ts")],
   results: RESULTS,
+  needsCheck: true,
   async problem() {
     const state = (await run("docker", ["inspect", "-f", "{{.State.Running}}", `${CLUSTER}-control-plane`]).catch(() => "missing")).trim();
     if (state === "missing") return (await works("docker", ["version"])) ? "cluster_missing" : "docker_off";
     if (state !== "true") return "cluster_off";
     const ready = await run("kubectl", ["--context", CONTEXT, "get", "nodes", "-o", "jsonpath={.items[*].status.conditions[?(@.type=='Ready')].status}"]).catch(() => "");
     if (ready.trim() !== "True") return "cluster_not_ready";
-    if (!(await works("kubectl", ["--context", CONTEXT, "get", "deployment", "sample-app", "-n", NAMESPACE]))) return "app_missing";
     const [instances, watches] = await Promise.all(["instances", "watches"].map((n) => numberIn(`/proc/sys/fs/inotify/max_user_${n}`)));
     if (instances! < INOTIFY.instances || watches! < INOTIFY.watches) return "inotify_low";
     const places = ["/", ROOT, (await run("docker", ["info", "-f", "{{.DockerRootDir}}"]).catch(() => "/")).trim()];

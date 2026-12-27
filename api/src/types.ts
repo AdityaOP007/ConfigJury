@@ -37,6 +37,9 @@ export interface RunSide {
   slipped: string | null;
 }
 
+/** The second normal copy of a round, from rules version 3 on. */
+export interface SecondCopy { run: string; affected: number; extra: number; noisy: boolean }
+
 export interface Round {
   round: number;
   momentMs: number;
@@ -44,6 +47,7 @@ export interface Round {
   tested: boolean;
   normal: RunSide;
   changed: RunSide;
+  second?: SecondCopy;
 }
 
 export interface TestInBatch {
@@ -56,6 +60,8 @@ export interface TestInBatch {
   /** null: rules version 1 did not look at recovery. */
   lostRecovery: number | null;
   proofExample: string;
+  /** Rounds in which the two normal copies clearly differed. One is enough for Unproven. */
+  tooNoisy?: number;
   rounds: Round[];
 }
 
@@ -138,6 +144,18 @@ export interface RunAnswer {
   usage: { setting: string; used: string; evidence: string }[];
 }
 
+export interface ProjectSummary { name: string; title: string; checkedAt: string | null }
+/** One full test, from the website or from the terminal. */
+export interface ProjectTest { batch: string; test: number | null; startedAt: string; setting: string; key: string; failure: Failure; verdict: Verdict; reason: string; rulesVersion: number }
+export interface ProjectAnswer extends ProjectSummary {
+  problem: Problem | null;
+  chart: string;
+  copies: number | null;
+  lines: { name: string; key: string; fromFinalYaml: boolean; failures: Failure[] }[];
+  tests: ProjectTest[];
+}
+export interface ProjectResult extends ProjectTest { result: FailureTest }
+
 export type ErrorCode = "database_off" | "not_set_up" | "not_found" | "bad_input" | "internal" | "not_from_here" | "queue_full" | "already_over";
 export interface ErrorAnswer { error: ErrorCode; message: string }
 
@@ -145,8 +163,9 @@ export interface ErrorAnswer { error: ErrorCode; message: string }
 export type TestKind = "quick" | "full";
 export type TestState = "waiting" | "running" | "finished" | "cancelled" | "interrupted" | "failed";
 export type ProblemCode =
-  | "docker_off" | "cluster_missing" | "cluster_off" | "cluster_not_ready" | "app_missing" | "inotify_low" | "disk_full"
-  | "other_runner" | "paused" | "cleaning_waits" | "code_changed" | "cannot_stay_awake" | "runner_error" | "not_allowed";
+  | "docker_off" | "cluster_missing" | "cluster_off" | "cluster_not_ready" | "inotify_low" | "disk_full"
+  | "other_runner" | "paused" | "cleaning_waits" | "code_changed" | "cannot_stay_awake" | "runner_error" | "not_allowed"
+  | "not_checked" | "values_missing" | "project_broken";
 /** Something the user should know, and the command that solves it. */
 export interface Problem { text: string; command: string | null }
 
@@ -161,6 +180,8 @@ export interface Choice {
 
 export interface TestSummary {
   id: number;
+  project: string;
+  projectTitle: string;
   kind: TestKind;
   setting: string;
   key: string;
@@ -178,11 +199,12 @@ export interface TestSummary {
   /** Only for a finished full test, exactly as saved. */
   verdict: Verdict | null;
 }
-export interface TestsAnswer { choices: Choice[]; tests: TestSummary[]; workerOn: boolean; maxOpen: number }
+/** The history of one project, and everything that is open, because all projects share one queue. */
+export interface TestsAnswer { project: ProjectSummary; problem: Problem | null; choices: Choice[]; tests: TestSummary[]; workerOn: boolean; maxOpen: number }
 
 /** One of the two copies in one round, as far as it is known. */
 export interface LiveSide { run: string; affected: number; noisy: boolean }
-export interface LiveRound { round: number; momentMs: number; normal: LiveSide | null; changed: LiveSide | null; extra: number | null }
+export interface LiveRound { round: number; momentMs: number; normal: LiveSide | null; changed: LiveSide | null; second: LiveSide | null; extra: number | null }
 export interface TestAnswer extends TestSummary {
   /** The server's clock, so that the page can count seconds. */
   now: string;
@@ -196,7 +218,7 @@ export interface TestAnswer extends TestSummary {
   runsPlanned: number;
   runsDone: number;
   secondsLeft: number | null;
-  current: { runNumber: number; roundNumber: number; withLine: boolean; again: boolean; step: "install" | "load" | "failure" | "cleanup"; stepStartedAt: string } | null;
+  current: { runNumber: number; roundNumber: number; withLine: boolean; second: boolean; again: boolean; step: "install" | "load" | "failure" | "cleanup"; stepStartedAt: string } | null;
   rounds: LiveRound[];
   /** Runs that do not count, and why. They were repeated once. */
   unusable: { run: string; reason: string }[];
@@ -208,7 +230,8 @@ export interface TestAnswer extends TestSummary {
   sameCode: boolean | null;
 }
 
-/** A full test from the website, shown beside the original verdict. */
+/** A full test from the website or the terminal, shown beside the original verdict. */
 export interface LaterTest {
-  id: number; batch: string; startedAt: string; failure: Failure; verdict: Verdict; reason: string; original: Shown | null; sameCode: boolean;
+  /** null: it was started in a terminal. */
+  id: number | null; batch: string; startedAt: string; failure: Failure; verdict: Verdict; reason: string; original: Shown | null; sameCode: boolean;
 }

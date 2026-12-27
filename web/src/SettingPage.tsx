@@ -64,11 +64,11 @@ function Later({ tests }: { tests: LaterTest[] }) {
   return (
     <section className="mb-14" data-later>
       <h2 className="mb-3 text-2xl">Later tests</h2>
-      <p className="mb-4 max-w-[42rem]">These were started from this website. They do not change the verdict above, which comes from the original batches.</p>
+      <p className="mb-4 max-w-[42rem]">These were started later, from this website or in a terminal. They do not change the verdict above, which comes from the original batches.</p>
       <ul className="space-y-4">
         {tests.map((t) => (
           <li key={t.id} className="flex flex-wrap items-baseline gap-x-5 gap-y-1" data-test-id={t.id}>
-            <a href={`#/test/${t.id}`}>{FAILURE_WORDS[t.failure]}, {day(t.startedAt)}</a>
+            <a href={t.id === null ? `#/project/sample-shop/result/${t.batch}` : `#/test/${t.id}`}>{FAILURE_WORDS[t.failure]}, {day(t.startedAt)}</a>
             <VerdictMark verdict={t.verdict} />
             <span className={t.original !== null && t.verdict !== t.original ? "font-bold" : "text-soft"}>
               {t.original === null ? "not tested before" : t.verdict === t.original ? "the same as in the original batches" : `the original batches say: ${WORDS[t.original].word}`}
@@ -83,12 +83,13 @@ function Later({ tests }: { tests: LaterTest[] }) {
 const recovery = (r: Round["normal"], stall: boolean) =>
   stall ? "no copy was lost" : r.readyAgainSeconds === null ? "never" : seconds(r.readyAgainSeconds);
 
-const RunNumber = ({ side }: { side: Round["normal"] }) => {
-  const href = runLink(side.run);
+const RunNumber = ({ side, project }: { side: { run: string; affected: number }; project: string | null }) => {
+  const href = runLink(side.run, project);
   return href ? <a href={href}>{side.affected}</a> : <>{side.affected}</>;
 };
 
-function RoundsTable({ test }: { test: FailureTest }) {
+function RoundsTable({ test, project }: { test: FailureTest; project: string | null }) {
+  const twice = test.batches.some((b) => b.rounds.some((r) => r.second));
   const stall = test.failure === "stall";
   return (
     <details className="mt-6">
@@ -99,16 +100,16 @@ function RoundsTable({ test }: { test: FailureTest }) {
             <caption className="pb-1 text-left font-bold">{batchNames(test.batches)[k]} <span className="font-normal text-soft">{b.batch}</span></caption>
             <thead>
               <tr>
-                <th scope="col">Round</th><th scope="col">Moment</th><th scope="col">Affected with the line</th><th scope="col">Affected without it</th><th scope="col">Difference</th>
+                <th scope="col">Round</th><th scope="col">Moment</th><th scope="col">Affected with the line</th>{twice && <th scope="col">Second copy with the line</th>}<th scope="col">Affected without it</th><th scope="col">Difference</th>
                 <th scope="col">Working again with the line</th><th scope="col">Working again without it</th><th scope="col">Remarks</th>
               </tr>
             </thead>
             <tbody>
               {b.rounds.map((r) => (
                 <tr key={r.round} data-round={r.round}>
-                  <th scope="row">{r.round}</th><td>{r.momentMs} ms</td><td><RunNumber side={r.normal} /></td><td><RunNumber side={r.changed} /></td><td>{signed(r.extra)}</td>
+                  <th scope="row">{r.round}</th><td>{r.momentMs} ms</td><td><RunNumber side={r.normal} project={project} /></td>{twice && <td data-second>{r.second ? <><RunNumber side={r.second} project={project} /> ({signed(r.second.extra)})</> : "missing"}</td>}<td><RunNumber side={r.changed} project={project} /></td><td>{signed(r.extra)}</td>
                   <td>{recovery(r.normal, stall)}</td><td>{recovery(r.changed, stall)}</td>
-                  <td>{[r.normal.noisy && "noisy (with the line)", r.changed.noisy && "noisy (without it)", slipOf(r) && "slipped"].filter(Boolean).join(", ") || "none"}</td>
+                  <td>{[r.normal.noisy && "noisy (with the line)", r.changed.noisy && "noisy (without it)", r.second?.noisy && "noisy (second copy)", slipOf(r) && "slipped"].filter(Boolean).join(", ") || "none"}</td>
                 </tr>
               ))}
             </tbody>
@@ -132,7 +133,20 @@ function Remarks({ test }: { test: FailureTest }) {
   );
 }
 
-export function Test({ test }: { test: FailureTest }) {
+/** Rules version 3: two identical copies in each round show how much is only luck. */
+function TwoCopies({ test }: { test: FailureTest }) {
+  const extras = test.batches.flatMap((b) => b.rounds.flatMap((r) => (r.second ? [Math.abs(r.second.extra)] : [])));
+  const tooNoisy = test.batches.reduce((sum, b) => sum + (b.tooNoisy ?? 0), 0);
+  if (extras.length === 0) return null;
+  return (
+    <p className={tooNoisy > 0 ? "max-w-[46rem] border-l-4 border-ink pl-4" : "max-w-[46rem]"} data-two-copies={tooNoisy}>
+      Every round also had a second, identical copy with the line. The two differed by at most {Math.max(...extras)}, and the limit is {test.limit}.{" "}
+      {tooNoisy > 0 ? <strong>They clearly differed in {tooNoisy} {tooNoisy === 1 ? "round" : "rounds"}, so this test was too noisy for a verdict.</strong> : "So what is only luck stayed below the limit."}
+    </p>
+  );
+}
+
+export function Test({ test, project = null }: { test: FailureTest; project?: string | null }) {
   // For a lost copy that never returns, the recovery is the story, so it comes first.
   const recoveryFirst = test.batches.some((b) => (b.lostRecovery ?? 0) > 0);
   const recoveryPart = test.failure !== "stall" && <RecoveryChart test={test} />;
@@ -152,11 +166,12 @@ export function Test({ test }: { test: FailureTest }) {
       <div className="space-y-10">
         {recoveryFirst && recoveryPart}
         <RoundsChart test={test} />
+        <TwoCopies test={test} />
         {!recoveryFirst && recoveryPart}
         {test.failure === "stall" && <p>No copy was lost in this failure, so there is no recovery time to compare.</p>}
         <Remarks test={test} />
       </div>
-      <RoundsTable test={test} />
+      <RoundsTable test={test} project={project} />
       <p className="mt-4 text-sm text-soft">An affected request failed or took longer than half a second. The limit comes from {test.limitSource}, written before the tests.</p>
     </section>
   );

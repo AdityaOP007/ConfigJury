@@ -39,7 +39,7 @@ test("a killed worker: the runner cleans up by itself, and the next worker carri
   worker();
   const t = await until(id, (x) => x.state === "finished", 30_000);
   assert.equal(t.batch, left.batch);
-  assert.deepEqual([t.runsDone, t.rounds.length, t.unusable.length], [20, 10, 1]);
+  assert.deepEqual([t.runsDone, t.rounds.length, t.unusable.length], [30, 10, 1]);
   assert.match(t.unusable[0]!.reason, /interrupted/);
 });
 

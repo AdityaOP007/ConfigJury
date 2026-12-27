@@ -1,0 +1,15 @@
+{
+ "from": "The order of runner/load.js in commit 85d5cb2, before Phase 5A.",
+ "order": [
+  "products",
+  "newOrder",
+  "home",
+  "readOrder",
+  "products",
+  "orderPage",
+  "newOrder",
+  "products",
+  "readOrder",
+  "formOrder"
+ ]
+}

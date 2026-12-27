@@ -9,6 +9,7 @@ import { parse } from "yaml";
 import { CHART, ensureInDocker, run } from "../../scripts/lib.mjs";
 import { RUNNER } from "./config.ts";
 import type { Plan } from "./plan.ts";
+import { SHOP } from "./project.ts";
 import type { SettingResult } from "./rounds.ts";
 import type { RunRecord } from "./run.ts";
 
@@ -73,8 +74,28 @@ const SCHEMA = `
   ALTER TABLE runs ADD COLUMN IF NOT EXISTS recovered boolean;   -- were all copies ready at the end of the load?
 `;
 
-/** Starts the results database if needed and returns a connection pool. */
-export async function openDatabase(): Promise<pg.Pool> {
+/** Every project has tables of its own, so results can never mix. The sample shop keeps the first ones. */
+export const schemaOf = (project: string) => (project === SHOP ? "public" : `app_${project.replaceAll("-", "_")}`);
+
+/** The website's user may read a new project's results, but change nothing. */
+const readerRights = (schema: string) => `DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'configjury_reader') THEN
+    GRANT USAGE ON SCHEMA ${schema} TO configjury_reader;
+    GRANT SELECT ON ${schema}.batches, ${schema}.runs, ${schema}.setting_usage, ${schema}.verdicts TO configjury_reader;
+  END IF; END $$`;
+
+/** Creates what is missing. Existing tables and results stay as they are. */
+export async function prepareTables(pool: pg.Pool, project: string): Promise<void> {
+  const schema = schemaOf(project);
+  if (project !== SHOP) await pool.query(`CREATE SCHEMA IF NOT EXISTS ${schema}`);
+  await pool.query(SCHEMA);
+  if (project !== SHOP) await pool.query(readerRights(schema));
+}
+
+/** Starts the results database if needed and returns a connection pool for one project. */
+export async function openDatabase(project: string): Promise<pg.Pool> {
+  const schema = schemaOf(project);
+  if (!/^[a-z0-9_]+$/.test(schema)) throw new Error(`"${project}" is not a project name`);
   const found = (await run("docker", ["ps", "-a", "--filter", `name=^/${CONTAINER}$`, "--format", "{{.State}}"])).trim();
   let env = await readFile(ENV_FILE, "utf8").catch(() => null);
   if (!found) {
@@ -96,11 +117,11 @@ export async function openDatabase(): Promise<pg.Pool> {
     if (found !== "running") await run("docker", ["start", CONTAINER]);
   }
   const password = /^POSTGRES_PASSWORD=(.+)$/m.exec(env)?.[1];
-  const pool = new pg.Pool({ host: "127.0.0.1", port: PORT, user: "configjury", database: "configjury", password, connectionTimeoutMillis: 2000 });
+  const pool = new pg.Pool({ host: "127.0.0.1", port: PORT, user: "configjury", database: "configjury", password, connectionTimeoutMillis: 2000, options: `-c search_path=${schema}` });
   pool.on("error", () => {}); // The next query reports it.
   for (const deadline = Date.now() + 30_000; ; await sleep(500)) {
     try {
-      await pool.query(SCHEMA);
+      await prepareTables(pool, project);
       return pool;
     } catch (error) {
       if (Date.now() < deadline) continue;

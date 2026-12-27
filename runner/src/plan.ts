@@ -16,8 +16,10 @@ export interface PlannedRun {
   failure: VerdictFailure;
   /** The failure's place in the beat: one second, or ten for a freeze. */
   momentMs: number;
-  /** The removed setting, or null for the normal copy. */
+  /** The removed setting, or null for a normal copy. */
   setting: string | null;
+  /** The second normal copy of its round. Missing before rules version 3. */
+  second?: true;
 }
 
 export interface Plan {
@@ -36,19 +38,38 @@ export interface Plan {
   stopIfNeeded?: string | null;
   rounds: number;
   runs: PlannedRun[];
+  /** Missing before Phase 5A, where the only project was the sample shop. */
+  project?: string;
+  /** Rules version 3: the limit for each failure, calculated before the first run. */
+  limits?: Partial<Record<VerdictFailure, number>>;
+  /** Where each line was, for the website. */
+  lines?: Record<string, string>;
 }
 
 export const testsOf = (plan: Pick<Plan, "tests" | "settings">): Tests => plan.tests ?? { gentle: plan.settings, crash: plan.settings };
 /** The failure types of a plan, always in the same order. */
 export const failuresOf = (plan: Pick<Plan, "tests" | "settings">): VerdictFailure[] => VERDICT_FAILURES.filter((f) => testsOf(plan)[f]);
 
+/** How often an app's probes check, in milliseconds. The default is the sample shop's. */
+export interface Beat { slowest: number; readiness: number }
+export const SHOP_BEAT: Beat = { slowest: 10_000, readiness: 5000 };
+export const beatOf = ({ readiness, liveness }: { readiness: { periodSeconds: number } | null; liveness: { periodSeconds: number } | null }): Beat => {
+  const slowest = Math.max(readiness?.periodSeconds ?? 0, liveness?.periodSeconds ?? 0) * 1000 || SHOP_BEAT.slowest;
+  return { slowest, readiness: (readiness?.periodSeconds ?? 0) * 1000 || slowest };
+};
+
 /**
- * Spreads the rounds over one beat. For a freeze, steps of 1.5 seconds spread over both the
- * 10-second beat of the liveness checks and the 5-second beat of the readiness checks. They
- * start at 250 ms, because exactly on a check a few milliseconds would decide about 5 seconds.
+ * Spreads the rounds over one beat. For a freeze, steps of 1.5 times the slowest probe's period
+ * spread over the beats of both probes. They start at 250 ms, because exactly on a check a few
+ * milliseconds would decide about a whole period.
  */
-const momentOf = (failure: VerdictFailure, i: number, rounds: number) =>
-  failure === "freeze" ? 250 + Math.round((i * 15_000) / rounds) : Math.round((i * BEAT_MS[failure]) / rounds);
+function momentOf(failure: VerdictFailure, i: number, rounds: number, beat: Beat): number {
+  if (failure !== "freeze") return Math.round((i * BEAT_MS) / rounds);
+  let moment = 250 + Math.round((i * 1.5 * beat.slowest) / rounds);
+  const distance = () => Math.min(moment % beat.readiness, beat.readiness - (moment % beat.readiness));
+  while (distance() < 250 && beat.readiness > 1000) moment += 250;
+  return moment;
+}
 
 /** Random numbers from 0 to 1 that depend only on the seed. */
 function randomFrom(seed: string): () => number {
@@ -66,14 +87,17 @@ function shuffled<T>(list: readonly T[], random: () => number): T[] {
   return result;
 }
 
+const SECOND = "#second"; // No setting can have this name.
+
 /** All rounds in random order, and the versions in random order inside each round. */
-export function planRuns(seed: string, tests: Tests, rounds: number): PlannedRun[] {
+export function planRuns(seed: string, tests: Tests, rounds: number, { second = false, beat = SHOP_BEAT } = {}): PlannedRun[] {
   const random = randomFrom(seed);
   const all = VERDICT_FAILURES.filter((f) => tests[f]).flatMap((failure) =>
-    Array.from({ length: rounds }, (_, i) => ({ round: i + 1, failure, momentMs: momentOf(failure, i, rounds) })),
+    Array.from({ length: rounds }, (_, i) => ({ round: i + 1, failure, momentMs: momentOf(failure, i, rounds, beat) })),
   );
   return shuffled(all, random)
-    .flatMap((round) => shuffled([null, ...tests[round.failure]!], random).map((setting) => ({ ...round, setting })))
+    .flatMap((round) => shuffled<string | null>([null, ...(second ? [SECOND] : []), ...tests[round.failure]!], random)
+      .map((setting) => (setting === SECOND ? { ...round, setting: null, second: true as const } : { ...round, setting })))
     .map((run, i) => ({ position: i + 1, ...run }));
 }
 

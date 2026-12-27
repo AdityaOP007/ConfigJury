@@ -7,7 +7,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type pg from "pg";
 import { nextAttempt } from "../../runner/src/plan.ts";
 import { isAllowed } from "./choices.ts";
-import { connect, connectOnce, isOff, NotSetUp, PORT, QUEUER, READER } from "./database.ts";
+import { projectInfo } from "./projects.ts";
+import { closeReaders, connectOnce, isOff, NotSetUp, PORT, QUEUER, resultsOf } from "./database.ts";
 import { ROOT } from "./files.ts";
 import { thisComputer, type Machine } from "./machine.ts";
 import { COLUMNS, WORKER_LOCK, type Row } from "./queue.ts";
@@ -30,7 +31,6 @@ export interface WorkerOptions { port?: number; machine?: Machine; logs?: string
 const MAX_CRASHES = 3;
 
 export async function work({ port = PORT, machine = thisComputer, logs = path.join(ROOT, "api/logs"), pollMs = 500, signal }: WorkerOptions): Promise<void> {
-  const results = connect(port, READER);
   let child: Child | null = null; // Outlives a lost database connection.
   let queue: pg.Client;
   const pause = (ms = pollMs) => sleep(ms, undefined, { signal }).catch(() => {});
@@ -73,6 +73,9 @@ export async function work({ port = PORT, machine = thisComputer, logs = path.jo
     c.process.kill("SIGTERM"); // The runner then deletes its namespace, which also ends any database lock in it.
   };
 
+  /** What stops this test: something on this computer, or its project. */
+  const problemOf = async (test: Row): Promise<ProblemCode | null> => (await machine.problem()) ?? (machine.needsCheck ? ((await projectInfo(test.project))?.problem ?? null) : null);
+
   /** Is nothing left behind? Uses the runner's own cleanup if something is. */
   async function clean(test: Row, always = false): Promise<boolean> {
     const isClean = async () => (await machine.leftovers()).length === 0 && (await machine.lockedBy()) === null;
@@ -88,12 +91,13 @@ export async function work({ port = PORT, machine = thisComputer, logs = path.jo
 
   /** Are all results of this test really in the database? */
   async function isStored(test: Row): Promise<boolean> {
-    const [plan] = await results.query<{ places: { position: number }[] | null }>("SELECT plan->'runs' AS places FROM batches WHERE id = $1", [test.batch]);
+    const query = resultsOf(test.project, port);
+    const [plan] = await query<{ places: { position: number }[] | null }>("SELECT plan->'runs' AS places FROM batches WHERE id = $1", [test.batch]);
     if (!plan?.places) return false;
-    const runs = await results.query<{ position: number; status: "valid" | "invalid" | "failed"; interrupted: boolean }>("SELECT position, status, interrupted FROM runs WHERE batch_id = $1", [test.batch]);
+    const runs = await query<{ position: number; status: "valid" | "invalid" | "failed"; interrupted: boolean }>("SELECT position, status, interrupted FROM runs WHERE batch_id = $1", [test.batch]);
     if (!plan.places.every((p) => nextAttempt(runs.filter((r) => r.position === p.position)) === null)) return false;
     if (test.kind === "quick") return true;
-    return (await results.query("SELECT 1 FROM verdicts WHERE batch_id = $1 AND setting = $2", [test.batch, test.setting])).length === 2;
+    return (await query("SELECT 1 FROM verdicts WHERE batch_id = $1 AND setting = $2", [test.batch, test.setting])).length === 2;
   }
 
   /** The runner has ended. What does that mean for the test? */
@@ -123,7 +127,7 @@ export async function work({ port = PORT, machine = thisComputer, logs = path.jo
       return end(test, "failed", "cannot_stay_awake");
     }
     // Something on this computer may be off now. That is not the test's fault, so it waits and resumes.
-    const problem = await machine.problem();
+    const problem = await problemOf(test);
     if (problem) return setProblem(test, problem);
     say(`Test ${test.id}: the runner ended early (${ended.exit}). See ${path.relative(ROOT, ended.log)}`);
     await change(test.id, { crashes: test.crashes + 1 });
@@ -150,15 +154,15 @@ export async function work({ port = PORT, machine = thisComputer, logs = path.jo
     // No runner of ours. An older worker's runner may still be cleaning up, or someone started one by hand.
     if ((await machine.runners()).length > 0) return setProblem(test, "other_runner");
     if (test.cancel_requested_at) return finishCancel(test, true);
-    if (!isAllowed(test.setting, test.failure)) return end(test, "failed", "not_allowed");
-    const problem = await machine.problem();
+    if (!(await isAllowed(test.project, test.setting, test.failure))) return end(test, "failed", "not_allowed");
+    const problem = await problemOf(test);
     if (problem) return setProblem(test, problem);
     const resume = test.batch !== null && existsSync(path.join(machine.results, test.batch, "plan.json"));
     const batch = resume ? test.batch! : `web-${test.id}-${new Date().toISOString().slice(0, 19).replaceAll(/[-:]/g, "")}`;
     // The name is saved first. A worker that dies here leaves nothing that the next one cannot find.
     await change(test.id, { batch, problem: null, progress: null, warning: (await machine.onBattery()) ? "on_battery" : null });
     child = startRunner(test, resume ? ["judge", "--resume", batch, "--watched"]
-      : ["judge", "--setting", test.setting, "--failure", test.failure, "--rounds", test.kind === "quick" ? "1" : "10", "--batch", batch, "--watched"], batch);
+      : ["judge", "--project", test.project, "--setting", test.setting, "--failure", test.failure, "--rounds", test.kind === "quick" ? "1" : "10", "--batch", batch, "--watched"], batch);
     say(`Test ${test.id}: ${resume ? "continuing" : "starting"} ${batch}`);
   }
 
@@ -167,7 +171,7 @@ export async function work({ port = PORT, machine = thisComputer, logs = path.jo
     if (running) return lookAfter(running);
     const [next] = (await queue.query<Row>(`SELECT ${COLUMNS} FROM queue.tests WHERE state = 'waiting' ORDER BY id LIMIT 1`)).rows;
     if (!next) return;
-    const problem = (await machine.runners()).length > 0 ? "other_runner" : await machine.problem();
+    const problem = (await machine.runners()).length > 0 ? "other_runner" : await problemOf(next);
     if (problem) {
       await setProblem(next, problem);
       return pause(2000);
@@ -219,7 +223,7 @@ export async function work({ port = PORT, machine = thisComputer, logs = path.jo
     stopChild(last);
     while (last.exit === null) await sleep(100);
   }
-  await results.close();
+  await closeReaders();
 }
 
 if (import.meta.main) {

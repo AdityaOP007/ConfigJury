@@ -23,7 +23,7 @@ test("the form shows the time first, and explains why two lines cannot be tested
   await expect(page.locator('input[name="failure"]')).toHaveCount(4);
   await page.locator('input[value="stall"]').check();
   await expect(page.getByText("Quick look, about 3 minutes")).toBeVisible();
-  await expect(page.getByText("Full test, about 28 minutes")).toBeVisible();
+  await expect(page.getByText("Full test, about 41 minutes")).toBeVisible();
   await page.locator('input[value="replicas"]').check();
   await expect(page.locator('input[name="failure"]')).toHaveCount(2);
 });
@@ -53,11 +53,12 @@ test("a full test: no verdict while it runs, then the saved one beside the origi
   await expect(page.locator("[data-so-far] [data-not-yet]")).toHaveText("Not a verdict yet");
   await expect(page.locator(".word")).toHaveCount(0);
   // The live table and the final one use the same numbers for the rounds.
-  const [round, difference] = await page.locator('[data-table="live"] tbody tr', { hasText: /[+−]/ }).first().evaluate((tr) => [tr.children[0]!.textContent!, tr.children[3]!.textContent!]);
+  const [round, difference] = await page.locator('[data-table="live"] tbody tr', { hasText: /[+−]/ }).first().evaluate((tr) => [tr.children[0]!.textContent!, tr.children[4]!.textContent!]);
   await expect(state(page)).toHaveAttribute("data-state", "finished", { timeout: 20_000 });
-  await expect(page.locator(`[data-table="rounds"] tr[data-round="${round}"] td`).nth(3)).toHaveText(difference!);
+  await expect(page.locator(`[data-table="rounds"] tr[data-round="${round}"] td`).nth(4)).toHaveText(difference!);
   const id = /test\/(\d+)/.exec(page.url())![1];
   await expect(page.locator('[data-outcome="verdict"] .word').first()).toHaveText("Needed");
+  await expect(page.locator('[data-two-copies="0"]')).toContainText("Every round also had a second, identical copy with the line.");
   await expect(page.locator('[data-compare="differs"]')).toContainText("The original batches say something else");
   await expect(page.locator('[data-compare="differs"] .word')).toHaveText("No effect found");
   await expect(page.locator('[data-table="rounds"] tbody tr')).toHaveCount(10);
@@ -90,6 +91,36 @@ test("cancel a running test and remove a waiting one", async ({ page }) => {
   expect(readdirSync(path.join(FOLDER, "namespaces"))).toEqual([]);
   expect(read(FOLDER, "results/.lock")).toBeNull();
   expect(pretendRunners(FOLDER)).toEqual([]);
+});
+
+test("another project: choose it, test a line, and see its own results", async ({ page }) => {
+  speed(20);
+  await page.goto(`${PRETEND}/#/`);
+  await expect(page.locator("[data-picker]")).toHaveValue("sample-shop");
+  await page.locator("[data-picker]").selectOption({ label: "ForgeFlow service (items)" });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("ForgeFlow service (items)");
+  await expect(page.locator("nav a")).toHaveText(["Results", "Tests", "How it works"]);
+  await expect(page.locator('[data-line="readiness-probe"]')).toContainText("removed from the final YAML");
+  await page.getByRole("link", { name: "Test a line of this project" }).click();
+  await expect(page.locator('input[name="setting"]')).toHaveCount(3);
+  await expect(page.locator('[data-table="history"]')).toHaveCount(0); // The shop's tests are not here.
+  await page.locator('input[value="replicas"]').check();
+  await page.locator('input[value="crash"]').check();
+  await page.locator('input[value="full"]').check();
+  await page.getByRole("button", { name: "Start the full test" }).click();
+  await expect(state(page)).toHaveAttribute("data-state", "finished", { timeout: 20_000 });
+  await expect(page.locator('[data-table="rounds"] [data-second]')).toHaveCount(10);
+  await page.goto(`${PRETEND}/#/project/forgeflow-items`);
+  await page.locator('[data-line="replicas"][data-failure="crash"] a').click();
+  await expect(page.locator("article[data-result]")).toContainText("Rules version 3");
+  await page.getByText("Every round as a table").click();
+  await page.locator('[data-table="rounds"] a').first().click();
+  await expect(page.getByText("This run counts.")).toBeVisible();
+  await expect(page.locator("[data-picker]")).toHaveValue("forgeflow-items");
+  await page.goto(`${PRETEND}/#/project/podinfo`); // Not checked in this pretend world.
+  await expect(page.locator("[data-problem] pre")).toHaveText("pnpm run app check podinfo");
+  await page.locator("[data-picker]").selectOption("sample-shop");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Do we still need this line?");
 });
 
 test("a double click starts one test", async ({ page }) => {

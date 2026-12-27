@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import type { RunAnswer, SettingsAnswer } from "../../../api/src/types.ts";
-import { moment, seconds, useData } from "../data.ts";
+import type { ProjectAnswer, RunAnswer, SettingsAnswer } from "../../../api/src/types.ts";
+import { moment, seconds, SHOP, useData } from "../data.ts";
 import { Show } from "../states.tsx";
 
 const FAILURE: Record<string, string> = { none: "nothing was broken", gentle: "a copy was removed gently", crash: "a copy crashed", freeze: "a copy froze", stall: "the database stalled" };
@@ -8,10 +8,11 @@ const STATUS: Record<string, string> = { valid: "This run counts.", invalid: "Th
 const Fact = ({ name, children }: { name: string; children: ReactNode }) => <div><dt className="text-sm text-soft">{name}</dt><dd data-field={name}>{children}</dd></div>;
 const ms = (n: number | null) => (n === null ? "not measured" : `${n < 10 ? n.toFixed(1) : Math.round(n)} ms`);
 
-export function RunPage({ id }: { id: string }) {
-  const { loaded, retry } = useData<RunAnswer>(`runs/${id}`);
-  const names = useData<SettingsAnswer>("settings").loaded;
-  const key = (setting: string) => (names.state === "ready" && names.data.settings.find((s) => s.name === setting)?.key) || setting;
+export function RunPage({ id, project = SHOP }: { id: string; project?: string }) {
+  const isShop = project === SHOP;
+  const { loaded, retry } = useData<RunAnswer>(isShop ? `runs/${id}` : `projects/${project}/runs/${id}`);
+  const names = useData<SettingsAnswer | ProjectAnswer>(isShop ? "settings" : `projects/${project}`).loaded;
+  const key = (setting: string) => (names.state === "ready" && ("lines" in names.data ? names.data.lines : names.data.settings).find((s) => s.name === setting)?.key) || setting;
   return (
     <Show loaded={loaded} retry={retry}>
       {(r) => {
@@ -19,7 +20,7 @@ export function RunPage({ id }: { id: string }) {
         const lost = r.failure !== "stall" && r.failure !== "none";
         return (
           <article className="bg-sheet px-4 py-8 sm:px-10 sm:py-12">
-            <p className="mb-6">{test ? <a href={`#/test/${test}`}>Back to test {test}</a> : r.removedSetting ? <a href={`#/setting/${r.removedSetting}`}>{key(r.removedSetting)}</a> : <a href="#/batches">Batches</a>}</p>
+            <p className="mb-6">{test ? <a href={`#/test/${test}`}>Back to test {test}</a> : /^hand-/.test(r.batch) ? <a href={`#/project/${project}/result/${r.batch}`}>Back to the test</a> : r.removedSetting ? <a href={`#/setting/${r.removedSetting}`}>{key(r.removedSetting)}</a> : <a href="#/batches">Batches</a>}</p>
             <h1 tabIndex={-1} className="mb-3 text-3xl sm:text-4xl">One run {r.removedSetting ? <>without <span className="font-mono">{key(r.removedSetting)}</span></> : "with all lines"}</h1>
             <p className="mb-10 max-w-[44rem]">In this run {FAILURE[r.failure]}. <strong>{STATUS[r.status]}</strong> {r.reason}</p>
             {r.requests !== null && (
@@ -35,7 +36,7 @@ export function RunPage({ id }: { id: string }) {
               </dl>
             )}
             <dl className="mb-12 max-w-[46rem] space-y-3">
-              <Fact name="A test order, placed before the failure">{r.markerSurvived === null ? "was not checked" : r.markerSurvived ? "was still there afterwards" : "was lost"}</Fact>
+              <Fact name={isShop ? "A test order, placed before the failure" : "Something saved before the failure"}>{r.markerSurvived === null ? "was not checked" : r.markerSurvived ? "was still there afterwards" : "was lost"}</Fact>
               <Fact name="Was the laptop busy?">{r.noisy ? `Yes: ${r.noisy}. The run counts, but it is marked as noisy.` : "No"}</Fact>
               {r.slipped && <Fact name="Slipped">{r.slipped}</Fact>}
               <Fact name="Moment of the failure">{r.plannedMomentMs === null ? "not planned" : `${r.plannedMomentMs} ms into its beat, ${r.actualMomentMs === null ? "but it never happened" : `and it came within ${Math.abs(r.actualMomentMs - r.plannedMomentMs)} ms`}`}</Fact>

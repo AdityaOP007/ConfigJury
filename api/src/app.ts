@@ -1,9 +1,11 @@
 // The web server: the API and the built website. Results can only be read. The only things that
 // can be changed are in the queue: start a test, and cancel one.
 import express, { type NextFunction, type Request, type Response } from "express";
-import { isOff, NotSetUp, type Database, type Query } from "./database.ts";
-import { cancel, QueueFull, readStart, start } from "./queue.ts";
-import { allBatches, allSettings, oneRun, oneSetting } from "./results.ts";
+import { isOff, NotSetUp, resultsOf, type Database, type Query } from "./database.ts";
+import { logAction } from "./log.ts";
+import { allProjects, projectInfo, SHOP } from "./projects.ts";
+import { cancel, findTest, QueueFull, readStart, start } from "./queue.ts";
+import { allBatches, allSettings, oneProject, oneProjectResult, oneRun, oneSetting } from "./results.ts";
 import { allTests, oneTest } from "./tests.ts";
 import type { ErrorCode } from "./types.ts";
 
@@ -19,11 +21,12 @@ const MESSAGES: Record<ErrorCode, [status: number, message: string]> = {
 };
 const fail = (res: Response, error: ErrorCode) => {
   const [status, message] = MESSAGES[error];
+  res.locals.result = error;
   res.status(status).json({ error, message });
 };
 
 const SETTING = /^[a-z][a-z-]{0,39}$/;
-const BATCH = /^(practice-|web-\d{1,9}-)?\d{8}T\d{6}(-[a-z]{1,20})?$/;
+const BATCH = /^(practice-|web-\d{1,9}-|hand-[a-z0-9-]{1,30}-)?\d{8}T\d{6}(-[a-z]{1,20})?$/;
 const RUN = /^\d{2,3}-[a-z0-9-]{1,60}$/;
 
 const TEST = /^[1-9]\d{0,8}$/;
@@ -34,6 +37,9 @@ export interface AppOptions {
   queue?: Database;
   /** Show tests from the website beside the original results. The export for the demo does not. */
   later?: boolean;
+  /** Where the results of other projects are read. */
+  resultsFor?: (project: string) => Query;
+  log?: typeof logAction;
 }
 
 /**
@@ -46,7 +52,7 @@ function isFromOwnPage(req: Request): boolean {
     && req.headers["x-configjury"] === "1" && /^application\/json(;|$)/i.test(req.headers["content-type"] ?? "");
 }
 
-export function createApp(query: Query, { website, queue, later = true }: AppOptions = {}) {
+export function createApp(query: Query, { website, queue, later = true, resultsFor = (p) => (p === SHOP ? query : resultsOf(p)), log = logAction }: AppOptions = {}) {
   const app = express();
   app.disable("x-powered-by");
 
@@ -60,6 +66,11 @@ export function createApp(query: Query, { website, queue, later = true }: AppOpt
     });
     if (req.method === "GET" || req.method === "HEAD") return next();
     if (!queue || req.method !== "POST" || !/^\/api\/tests(\/\d+\/cancel)?$/.test(req.path)) return void res.set("Allow", "GET, HEAD").status(405).end();
+    // Refused requests are written down too.
+    res.on("finish", () => {
+      const action = /\/cancel$/.test(req.path) ? "cancel" as const : "start" as const;
+      log({ action, result: res.locals.result ?? "internal", ...res.locals.about });
+    });
     if (!isFromOwnPage(req)) return fail(res, "not_from_here");
     next();
   });
@@ -80,21 +91,51 @@ export function createApp(query: Query, { website, queue, later = true }: AppOpt
     if (!BATCH.test(batch) || !RUN.test(run)) return fail(res, "bad_input");
     return send(res, oneRun(query, `${batch}/${run}`));
   });
+  // The other projects. Without "later", as in the export for the demo, there are none.
+  if (later) {
+    const about = async (res: Response, name: string, answer: (info: NonNullable<Awaited<ReturnType<typeof projectInfo>>>) => Promise<unknown>) => {
+      const info = await projectInfo(name); // Knows only real folders, so no other name gets any further.
+      return info ? send(res, answer(info)) : fail(res, "not_found");
+    };
+    app.get("/api/projects", (_req, res) => send(res, allProjects().then((projects) => ({ projects }))));
+    app.get("/api/projects/:project", (req, res) => about(res, req.params.project, (info) => oneProject(resultsFor(info.name), info)));
+    app.get("/api/projects/:project/results/:batch", (req, res) => {
+      if (!BATCH.test(req.params.batch)) return fail(res, "bad_input");
+      return about(res, req.params.project, (info) => oneProjectResult(resultsFor(info.name), info, req.params.batch));
+    });
+    app.get("/api/projects/:project/runs/:batch/:run", (req, res) => {
+      const { project, batch, run } = req.params;
+      if (!BATCH.test(batch) || !RUN.test(run)) return fail(res, "bad_input");
+      return about(res, project, (info) => oneRun(resultsFor(info.name), `${batch}/${run}`));
+    });
+  }
   if (queue) {
-    app.get("/api/tests", (_req, res) => send(res, allTests(query, queue.query)));
+    app.get("/api/tests", (req, res) => {
+      const project = req.query.project ?? SHOP;
+      if (typeof project !== "string") return fail(res, "bad_input");
+      return send(res, projectInfo(project).then((info) => info && allTests(resultsFor(info.name), queue.query, info.name)));
+    });
     app.get("/api/tests/:id", (req, res) => {
       if (!TEST.test(req.params.id)) return fail(res, "bad_input");
-      return send(res, oneTest(query, queue.query, Number(req.params.id)));
+      return send(res, oneTest(resultsFor, queue.query, Number(req.params.id)));
     });
     app.post("/api/tests", express.json({ limit: "1kb" }), async (req, res) => {
-      const wanted = readStart(req.body);
+      const wanted = await readStart(req.body);
       if (!wanted) return fail(res, "bad_input");
-      res.status(201).json({ id: await start(queue, wanted) });
+      const { requestId: _, ...about } = wanted;
+      res.locals.about = about;
+      const id = await start(queue, wanted);
+      res.locals.about = { test: id, ...about };
+      res.locals.result = "queued";
+      res.status(201).json({ id });
     });
     app.post("/api/tests/:id/cancel", async (req, res) => {
       if (!TEST.test(req.params.id)) return fail(res, "bad_input");
+      const test = await findTest(queue.query, Number(req.params.id));
+      res.locals.about = { test: Number(req.params.id), ...(test && { project: test.project, setting: test.setting, failure: test.failure, kind: test.kind }) };
       const done = await cancel(queue.query, Number(req.params.id));
       if (!done) return fail(res, done === null ? "not_found" : "already_over");
+      res.locals.result = "accepted";
       res.status(202).json({ id: Number(req.params.id) });
     });
   }

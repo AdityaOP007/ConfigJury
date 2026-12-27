@@ -1,7 +1,7 @@
 // Prints a verdict experiment as Markdown, and exports every run as CSV.
-import { isClearlyWorse, rulesFor } from "./verdict.ts";
+import { isClearlyWorse, isTooNoisy, rulesFor, type Rules } from "./verdict.ts";
 import { failuresOf, nextAttempt, testsOf, type Plan } from "./plan.ts";
-import { affected, judgePlan, pairRounds, recovered } from "./rounds.ts";
+import { affected, judgePlan, limitsOf, pairRounds, recovered, type Pair } from "./rounds.ts";
 import type { RunRecord } from "./run.ts";
 
 const TITLES = { gentle: "Gentle removal", crash: "Sudden crash", freeze: "Freeze", stall: "Database stall" };
@@ -12,13 +12,20 @@ export const attemptsAt = (records: RunRecord[], position: number) => records.fi
 export const isFinished = (plan: Plan, records: RunRecord[]) =>
   plan.runs.every((run) => nextAttempt(attemptsAt(records, run.position)) === null);
 
-export function verdictReport(plan: Plan, records: RunRecord[], version: number = plan.rulesVersion): string {
+function secondCell(p: Pair, rules: Rules): string {
+  if (typeof p.second !== "number") return "missing";
+  const extra = p.secondExtra ?? null;
+  const text = extra === null ? `${p.second} (no normal copy)` : `${p.second} (${extra >= 0 ? "+" : ""}${extra})`;
+  return `${isTooNoisy(p, rules) ? `**${text}**` : text}${p.secondRecovered === false ? " NR" : ""}${p.secondNoisy ? " \\*" : ""}`;
+}
+
+export function verdictReport(plan: Plan, records: RunRecord[], version: number = plan.rulesVersion, standIn: string | null = null): string {
   const VERDICT_FAILURES = failuresOf(plan);
   const parts: string[] = [];
   if (plan.practice) parts.push("**Practice rounds. They are never used for a verdict.**\n");
   else if (!isFinished(plan, records)) parts.push("**This batch is not finished, so there is no verdict yet.**\n");
   else {
-    const results = judgePlan(plan, records, version);
+    const results = judgePlan(plan, records, version, standIn);
     parts.push(table([
       ["Setting", "Overall", ...VERDICT_FAILURES.map((f) => TITLES[f])],
       ...results.map((r) => [r.setting, `**${r.overall.verdict}**`, ...VERDICT_FAILURES.map((f) => {
@@ -30,19 +37,20 @@ export function verdictReport(plan: Plan, records: RunRecord[], version: number 
   }
   for (const failure of VERDICT_FAILURES) {
     const settings = testsOf(plan)[failure]!;
-    const rules = rulesFor(version, failure);
-    const columns = settings.map((setting) => pairRounds(plan, records, setting, failure, version));
+    const rules = rulesFor(version, failure, limitsOf(plan));
+    const columns = settings.map((setting) => pairRounds(plan, records, setting, failure, version, standIn));
     parts.push(`### ${TITLES[failure]}: affected requests in every round\n`);
-    parts.push("In brackets: the difference from the normal copy of the same round. Bold: clearly worse. \\*: a noisy run." + (version === 2 ? " NR: not all copies were ready at the end." : "") + "\n");
+    parts.push("In brackets: the difference from the normal copy of the same round. Bold: clearly worse, or, for the second normal copy, too different. \\*: a noisy run." + ` The limit is ${rules.clearlyWorse}.` + (version >= 2 ? " NR: not all copies were ready at the end." : "") + "\n");
     parts.push(table([
-      ["Round", "Moment (ms)", "Normal copy", ...settings.map((s) => `${s} removed`)],
+      ["Round", "Moment (ms)", "Normal copy", ...(version === 3 ? ["Second normal copy"] : []), ...settings.map((s) => `${s} removed`)],
       ...columns[0]!.map((first, i) => [
-        String(first.round), String(first.momentMs), `${first.normal ?? "missing"}${version === 2 && first.normalRecovered === false ? " NR" : ""}`,
+        String(first.round), String(first.momentMs), `${first.normal ?? "missing"}${version >= 2 && first.normalRecovered === false ? " NR" : ""}`,
+        ...(version === 3 ? [secondCell(first, rules)] : []),
         ...columns.map((pairs) => {
           const p = pairs[i]!;
           if (p.extra === null) return p.changed === null ? "missing" : `${p.changed} (no normal copy)`;
           const text = `${p.changed} (${p.extra >= 0 ? "+" : ""}${p.extra})`;
-          return `${isClearlyWorse(p, rules) ? `**${text}**` : text}${version === 2 && p.changedRecovered === false ? " NR" : ""}${p.noisy ? " \\*" : ""}${p.tested ? "" : " not tested"}`;
+          return `${isClearlyWorse(p, rules) ? `**${text}**` : text}${version >= 2 && p.changedRecovered === false ? " NR" : ""}${p.noisy ? " \\*" : ""}${p.tested ? "" : " not tested"}`;
         }),
       ]),
     ]), "");
@@ -57,13 +65,13 @@ export function verdictReport(plan: Plan, records: RunRecord[], version: number 
     `- Noisy, but valid and counted: ${valid.filter((r) => (r.noisy ?? []).length > 0).length}`,
     `- Largest distance from the planned moment: ${errors.length ? Math.max(...errors) : "-"} ms`,
     `- Requests that k6 could not send: ${valid.reduce((sum, r) => sum + (r.metrics?.dropped ?? 0), 0)}`,
-    `- Marker order lost or changed: ${count((r) => r.markerSurvived === false)}. Survived: ${count((r) => r.markerSurvived === true)}. Unknown: ${count((r) => r.markerSurvived === null)}`,
+    `- Marker lost or changed: ${count((r) => r.markerSurvived === false)}. Survived: ${count((r) => r.markerSurvived === true)}. Unknown, or no marker: ${count((r) => r.markerSurvived === null)}`,
     `- Runs with signs of data loss in the logs: ${count((r) => (r.dataLossWarnings ?? 0) > 0 || (r.tablesCreated ?? 1) !== 1)}`,
     `- Seed: \`${plan.seed}\`. Rules version: ${plan.rulesVersion}. Checksum of everything: \`${plan.inputs}\``, "");
   const notes = records.flatMap((r) => [
     ...r.reasons.map((reason) => `- ${r.id} is ${r.interrupted ? "interrupted" : r.status}: ${reason}`),
     ...(r.noisy ?? []).map((text) => `- ${r.id} is noisy: ${text}`),
-    ...(r.markerSurvived === false ? [`- **${r.id}: the marker order was lost or changed**`] : []),
+    ...(r.markerSurvived === false ? [`- **${r.id}: the marker was lost or changed**`] : []),
   ]);
   if (notes.length > 0) parts.push("### Invalid, noisy and lost\n", ...notes);
   return parts.join("\n").trimEnd();
@@ -71,7 +79,7 @@ export function verdictReport(plan: Plan, records: RunRecord[], version: number 
 
 const COLUMNS: [string, (r: RunRecord) => unknown][] = [
   ["batch", (r) => r.batch], ["position", (r) => r.position], ["attempt", (r) => r.attempt], ["failure", (r) => r.failure],
-  ["round", (r) => r.round], ["removed_setting", (r) => r.setting ?? "normal"], ["status", (r) => r.status],
+  ["round", (r) => r.round], ["removed_setting", (r) => r.setting ?? (r.second ? "normal (second)" : "normal")], ["status", (r) => r.status],
   ["interrupted", (r) => Boolean(r.interrupted)], ["noisy", (r) => (r.noisy ?? []).join("; ")], ["reason", (r) => r.reasons.join("; ")],
   ["started_at", (r) => r.startedAt], ["planned_moment_ms", (r) => r.plannedMomentMs], ["actual_moment_ms", (r) => r.actualMomentMs],
   ["requests", (r) => r.metrics?.requests], ["failed", (r) => r.metrics?.failed], ["slow", (r) => r.metrics?.slow], ["affected", affected],

@@ -14,7 +14,9 @@ the results database if it is off, for example after a restart of the laptop.
 | `/api/runs/<batch>/<run>` | one single run, such as `20261226T105414/51-freeze-normal` |
 | `/api/tests` | what can be started, the queue and the history |
 | `/api/tests/<id>` | one test: the current step, time left, rounds so far, result |
-| `POST /api/tests` | start a test: `requestId`, `kind` (`quick` or `full`), `setting`, `failure` |
+| `/api/projects`, `/api/projects/<project>` | all apps, and one app with its lines and tests |
+| `/api/projects/<project>/results/<batch>` | one full test. `/runs/<batch>/<run>` gives one run of it |
+| `POST /api/tests` | start a test: `requestId`, `project`, `kind` (`quick` or `full`), `setting`, `failure` |
 | `POST /api/tests/<id>/cancel` | cancel a test |
 
 Errors are short: `{"error": "database_off", "message": "The results database is off."}`.
@@ -27,7 +29,7 @@ The queue is one table, `queue.tests`. Everything the worker knows is in it, so 
 - **One at a time.** PostgreSQL allows one worker (a lock that ends with its owner) and one
   running test (a unique index). The runner has its own lock, which also covers a runner
   started by hand. The queue waits for that one.
-- **Before each test** the worker checks the cluster, the sample shop, the inotify limit, 5 GB of free
+- **Before each test** the worker checks the cluster, the project's own check, the inotify limit, 5 GB of free
   disk space and other runners. If something is wrong, the test waits, and the page says what to do.
   On battery there is only a warning. The runner keeps the laptop awake.
 - **The worker dies:** the runner notices that its standard input has closed, deletes its namespace and
@@ -41,11 +43,16 @@ The queue is one table, `queue.tests`. Everything the worker knows is in it, so 
 
 The runner's words for each test are in `api/logs/test-<id>.log`.
 
+**Who did what, and when?** `api/logs/actions.log` has one line for each start and cancel, also for refused ones:
+the time, the project, the test and the result. It never holds anything else that a request contained.
+
 ## New results stay apart
 
-Tests from the website have batch names that start with `web-`. The original verdicts are read
+Tests from the website have batch names that start with `web-`, and those from the terminal `hand-`. The original verdicts are read
 without them. A new full test covers one failure, so it is compared with the original verdict for that
 failure. If they differ, both are shown, also on the main page.
+
+Every other project has tables of its own (a PostgreSQL schema), so its results can never mix with the shop's.
 
 ## Two database users
 
@@ -62,7 +69,8 @@ rm api/.env
 
 ## Facts that are not in the database
 
-`notes.json` holds the explanations and a few facts that no table has: the limits 10 and 40,
+`notes.json` holds the explanations and a few facts that no table has: the limits 10 and 40 of the
+first two versions,
 the slipped round, and why the memory and CPU limits are UNPROVEN. Each fact names its source,
 and the tests compare it with that file.
 

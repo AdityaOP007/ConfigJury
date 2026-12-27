@@ -88,7 +88,7 @@ test("the report names a lost marker order, and an unfinished batch has no verdi
   const plan = makePlan();
   const records = makeRecords(plan, () => 0);
   records[0]!.markerSurvived = false;
-  assert.match(verdictReport(plan, records), /lost or changed: 1[\s\S]*the marker order was lost or changed/);
+  assert.match(verdictReport(plan, records), /lost or changed: 1[\s\S]*the marker was lost or changed/);
   assert.match(verdictReport(plan, records.slice(1)), /no verdict yet/);
 });
 test("the CSV has every attempt on one line", () => {

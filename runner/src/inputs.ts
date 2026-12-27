@@ -3,11 +3,13 @@
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { CLUSTER, IMAGE, ROOT, run } from "../../scripts/lib.mjs";
+import { CLUSTER, ROOT, run } from "../../scripts/lib.mjs";
+import { chartPlace } from "./chart.ts";
+import { projectFiles, type Project } from "./project.ts";
 
 const FILES = [
-  "runner/settings.yaml", "runner/VERDICT-RULES.md", "runner/VERDICT-RULES-V2.md", "runner/load.js", "runner/src", "scripts/lib.mjs", "scripts/chart.mjs",
-  "experiments/phase-1/job.yaml", "sample-app/chart",
+  "runner/settings.yaml", "runner/VERDICT-RULES.md", "runner/VERDICT-RULES-V2.md", "runner/VERDICT-RULES-V3.md", "runner/visitors.js", "runner/src",
+  "scripts/lib.mjs", "scripts/chart.mjs", "experiments/phase-1/job.yaml",
 ];
 
 export interface Inputs {
@@ -20,7 +22,7 @@ export interface Inputs {
 
 const sha256 = (data: string | Buffer) => createHash("sha256").update(data).digest("hex");
 
-export async function fingerprint(imageTag: string, otherImages: string[]): Promise<Inputs> {
+export async function fingerprint(project: Project, imageNames: string[]): Promise<Inputs> {
   const files: Record<string, string> = {};
   for (const entry of FILES) {
     const full = path.join(ROOT, entry);
@@ -28,8 +30,10 @@ export async function fingerprint(imageTag: string, otherImages: string[]): Prom
     const list = inside ? inside.filter((e) => e.isFile()).map((e) => path.join(e.parentPath, e.name)) : [full];
     for (const file of list.sort()) files[path.relative(ROOT, file)] = sha256(await readFile(file));
   }
+  if ("oci" in project.chart) files[`${project.chart.oci} ${project.chart.version}`] = sha256(await readFile(await chartPlace(project)));
+  Object.assign(files, await projectFiles(project));
   const images: Record<string, string> = {};
-  for (const image of [`${IMAGE}:${imageTag}`, ...otherImages]) {
+  for (const image of imageNames) {
     images[image] = (await run("docker", ["exec", `${CLUSTER}-control-plane`, "crictl", "inspecti", "-o", "go-template", "--template", "{{.status.id}}", image])).trim();
   }
   return { checksum: sha256(JSON.stringify({ files, images })), files, images };

@@ -1,0 +1,2 @@
+# The chart asks for a tag. ConfigJury then puts in the image that it has built.
+app: { image: { tag: set-by-configjury } }

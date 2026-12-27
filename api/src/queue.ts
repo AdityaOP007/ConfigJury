@@ -1,4 +1,5 @@
 // The queue, as the website sees it: start, cancel and list. The worker does the rest.
+import { SHOP } from "./projects.ts";
 import { isAllowed } from "./choices.ts";
 import type { Database, Query } from "./database.ts";
 import type { Failure, TestKind, TestState } from "./types.ts";
@@ -8,7 +9,7 @@ export const MAX_OPEN = 10;
 export const WORKER_LOCK = [4170, 1] as const;
 
 export interface Row {
-  id: number; kind: TestKind; setting: string; failure: Failure; state: TestState;
+  id: number; project: string; kind: TestKind; setting: string; failure: Failure; state: TestState;
   created_at: Date; started_at: Date | null; finished_at: Date | null; cancel_requested_at: Date | null;
   batch: string | null; problem: string | null; warning: string | null;
   progress: { position: number; attempt: number; step: "install" | "load" | "failure" | "cleanup"; stepStartedAt: string } | null;
@@ -16,23 +17,23 @@ export interface Row {
   development: boolean;
 }
 // An id is a bigint, which would arrive as text.
-const COLUMNS = "id::int AS id, kind, setting, failure, state, created_at, started_at, finished_at, cancel_requested_at, batch, problem, warning, progress, crashes, development";
+const COLUMNS = "id::int AS id, project, kind, setting, failure, state, created_at, started_at, finished_at, cancel_requested_at, batch, problem, warning, progress, crashes, development";
 
-export interface StartRequest { requestId: string; kind: TestKind; setting: string; failure: Failure }
+export interface StartRequest { requestId: string; project: string; kind: TestKind; setting: string; failure: Failure }
 
-/** Accepts exactly the known names, and nothing else. */
-export function readStart(body: unknown): StartRequest | null {
-  if (typeof body !== "object" || body === null || Object.keys(body).sort().join() !== "failure,kind,requestId,setting") return null;
-  const { requestId, kind, setting, failure } = body as Record<string, unknown>;
+/** Accepts exactly the known names, and nothing else. Without a project, the sample shop is meant. */
+export async function readStart(body: unknown): Promise<StartRequest | null> {
+  if (typeof body !== "object" || body === null || !/^failure,kind,(project,)?requestId,setting$/.test(Object.keys(body).sort().join())) return null;
+  const { requestId, project = SHOP, kind, setting, failure } = body as Record<string, unknown>;
   if (typeof requestId !== "string" || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(requestId)) return null;
   if (kind !== "quick" && kind !== "full") return null;
-  if (typeof setting !== "string" || typeof failure !== "string" || !isAllowed(setting, failure)) return null;
-  return { requestId, kind, setting, failure: failure as Failure };
+  if (typeof setting !== "string" || typeof failure !== "string" || typeof project !== "string" || !(await isAllowed(project, setting, failure))) return null;
+  return { requestId, project, kind, setting, failure: failure as Failure };
 }
 
 export class QueueFull extends Error {}
 
-export async function start(database: Database, { requestId, kind, setting, failure }: StartRequest): Promise<number> {
+export async function start(database: Database, { requestId, project, kind, setting, failure }: StartRequest): Promise<number> {
   return database.together(async (query) => {
     // One start at a time, so that two at once cannot both take the last place.
     await query("LOCK TABLE queue.tests IN SHARE ROW EXCLUSIVE MODE");
@@ -40,7 +41,7 @@ export async function start(database: Database, { requestId, kind, setting, fail
     if (same) return same.id;
     const [open] = await query<{ n: number }>("SELECT count(*)::int AS n FROM queue.tests WHERE state IN ('waiting', 'running')");
     if (open!.n >= MAX_OPEN) throw new QueueFull();
-    const [made] = await query<{ id: number }>("INSERT INTO queue.tests (request_id, kind, setting, failure) VALUES ($1, $2, $3, $4) RETURNING id::int AS id", [requestId, kind, setting, failure]);
+    const [made] = await query<{ id: number }>("INSERT INTO queue.tests (request_id, project, kind, setting, failure) VALUES ($1, $2, $3, $4, $5) RETURNING id::int AS id", [requestId, project, kind, setting, failure]);
     return made!.id;
   });
 }

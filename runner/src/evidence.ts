@@ -117,11 +117,8 @@ export interface Evidence {
   appLogs: string;
 }
 
-// The request types in load.js.
-const ORDER_TYPES = ["newOrder", "formOrder"] as const;
-// These never use the orders table, so a lock on it cannot slow them down directly.
+// The sample shop's visitors that never use the orders table, so a lock on it cannot slow them down directly.
 const PRODUCT_TYPES = ["products", "home", "orderPage"] as const;
-const ALL_TYPES = ["products", "newOrder", "readOrder", "home", "orderPage", "formOrder"] as const;
 
 const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 
@@ -178,14 +175,13 @@ function judge(setting: Setting, e: Evidence): Usage {
         `most connections used by one copy: ${most} of ${setting.value}; requests that do not need the orders table but had to wait: ${waiting}${sameAsDefault(setting)}`);
     }
     case "env": {
-      const counts = (types: readonly string[], onlyCorrect: boolean) =>
-        types.map((type) => e.requests.filter((r) => r.type === type && (r.ok || !onlyCorrect)).length);
-      if (setting.testedWhen === "ordersSent") {
-        const sent = counts(ORDER_TYPES, false).reduce((a, b) => a + b);
-        return say(sent > 0, `new orders sent during the load: ${sent}`);
+      const { sent, correct = [] } = setting.testedWhen ?? {};
+      const count = (type: string, onlyCorrect: boolean) => e.requests.filter((r) => r.type === type && (r.ok || !onlyCorrect)).length;
+      if (sent) {
+        const total = sent.reduce((sum, type) => sum + count(type, false), 0);
+        return say(total > 0, `requests that use it, sent during the load: ${total} (${sent.join(", ")})`);
       }
-      const correct = counts(ALL_TYPES, true);
-      return say(correct.every((n) => n > 0), `correct answers: ${ALL_TYPES.map((type, i) => `${type} ${correct[i]}`).join(", ")}`);
+      return say(correct.length > 0 && correct.every((type) => count(type, true) > 0), `correct answers: ${correct.map((type) => `${type} ${count(type, true)}`).join(", ")}`);
     }
     case "requestTimeout": {
       const limit = Number(setting.value);

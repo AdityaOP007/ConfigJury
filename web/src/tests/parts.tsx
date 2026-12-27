@@ -1,6 +1,7 @@
 // Small pieces that the test pages share.
 import { useState, type ReactNode } from "react";
 import type { Failure, Problem, TestSummary } from "../../../api/src/types.ts";
+import { SHOP } from "../data.ts";
 import { Command } from "../states.tsx";
 import { send } from "./live.ts";
 
@@ -54,3 +55,5 @@ export function CancelButton({ test, onDone, children }: { test: TestSummary; on
     </div>
   );
 }
+
+export const testsLink = (project: string) => (project === SHOP ? "#/tests" : `#/project/${project}/tests`);

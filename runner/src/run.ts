@@ -5,22 +5,27 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
-import { CONTEXT, RELEASE, ROOT, ensurePassword, getJson, helm, installApp, kubectl, portForward } from "../../scripts/lib.mjs";
-import { proveInstalled, removalArgs } from "./chart.ts";
+import { CONTEXT, ROOT, getJson, kubectl } from "../../scripts/lib.mjs";
+import { createSecrets, isRight, maskFor, send, withNames } from "./app.ts";
+import { installCopy, withoutSecrets, type Facts } from "./chart.ts";
 import { createNamespace, deleteNamespace, saveJson } from "./cleanup.ts";
 import { RUNNER, type Setting } from "./config.ts";
 import { judgeAll, readCounters, readLaptop, situations, watchConnections, type Counters, type PodChange, type Situation, type Usage } from "./evidence.ts";
 import {
-  BEAT_MS, FAILURE_AFTER_MS, causeFailure, crashProblems, crashProof, findVictim, freezeProblems, freezeProof, loadSeconds, lookAtFrozen,
-  readyMoment, stallDatabase, stallProblems, usualReadyMoment, type CrashProof, type Failure, type FreezeProof, type FrozenSample, type Stall, type Victim,
+  BEAT_MS, FAILURE_AFTER_MS, causeFailure, containerStart, crashProblems, crashProof, findVictim, freezeProblems, freezeProof, loadSeconds, lookAtFrozen,
+  readyMoment, stallDatabase, stallProblems, type CrashProof, type Failure, type FreezeProof, type FrozenSample, type Stall, type Victim,
 } from "./failures.ts";
 import { measure, noise, parseRequests, type Metrics } from "./measure.ts";
+import { blockInternet } from "./network.ts";
+import { beatOf } from "./plan.ts";
 import { report, type Step } from "./progress.ts";
+import type { Project } from "./project.ts";
 
-const LOAD_SCRIPT = path.join(RUNNER, "load.js");
+const LOAD_SCRIPT = path.join(RUNNER, "visitors.js");
 export const LOAD_JOB = path.join(ROOT, "experiments", "phase-1", "job.yaml");
 const MAX_MOMENT_ERROR_MS = 50;
-const RUN_TIMEOUT_MS = 8 * 60_000;
+/** On top of the load: installing, waiting for a slow recovery and collecting. */
+const MORE_TIME_MS = 6 * 60_000;
 
 export interface RunRecord {
   id: string;
@@ -28,6 +33,10 @@ export interface RunRecord {
   position: number;
   /** The removed setting, or null for a normal copy. */
   setting: string | null;
+  /** The second normal copy of its round. */
+  second?: true;
+  /** Missing before Phase 5A, where the only project was the sample shop. */
+  project?: string;
   failure: Failure;
   status: "running" | "valid" | "invalid" | "failed";
   reasons: string[];
@@ -68,6 +77,10 @@ export interface RunRecord {
   recovered?: boolean | null;
   freeze?: FreezeProof | null;
   stall?: Stall | null;
+  /** Could a pod of this run reach the internet? */
+  internet?: "blocked" | "open" | null;
+  /** How often the app's copies had already restarted before the test began. */
+  restartsAtStart?: number;
   markerSurvived: boolean | null;
   tablesCreated: number | null;
   dataLossWarnings: number | null;
@@ -79,9 +92,12 @@ export interface RunInput {
   batch: string;
   position: number;
   setting: Setting | null;
+  second?: boolean;
   failure: Failure;
-  settings: Setting[];
-  normalFields: Map<string, unknown>;
+  project: Project;
+  facts: Facts;
+  /** Usual time from a container's start until it is ready. */
+  readyMs: number;
   imageTag: string;
   inputs: string;
   repeat: boolean;
@@ -96,60 +112,53 @@ const log = (text: string, step: Step) => {
   report({ step });
 };
 const nameOf = (pod: any): string => pod.metadata.name;
-const isApp = (pod: any) => pod.metadata.labels["app.kubernetes.io/name"] === "sample-app";
-const isDatabase = (pod: any) => pod.metadata.labels["app.kubernetes.io/name"] === "sample-app-postgres";
-const isK6 = (pod: any) => pod.metadata.labels["app.kubernetes.io/name"] === "k6";
-const containerOf = (pod: any) => pod.status.containerStatuses?.[0];
-const restartsOf = (pod: any): number => containerOf(pod)?.restartCount ?? 0;
-const isRunning = (pod: any) => Boolean(containerOf(pod)?.state?.running);
-const isReady = (pod: any) =>
-  isRunning(pod) && !pod.metadata.deletionTimestamp &&
-  Boolean(pod.status.conditions?.some((c: any) => c.type === "Ready" && c.status === "True"));
+const isK6 = (pod: any) => pod.metadata.labels?.["app.kubernetes.io/name"] === "k6";
+const isReadyPod = (pod: any) => !pod.metadata.deletionTimestamp && Boolean(pod.status.conditions?.some((c: any) => c.type === "Ready" && c.status === "True"));
+const allRestarts = (pod: any): number => (pod.status.containerStatuses ?? []).reduce((sum: number, c: any) => sum + c.restartCount, 0);
 
-/** Saves a container's log while it is written, because a deleted pod's log is lost. */
-function followLog(namespace: string, pod: string, file: string, onText?: (text: string) => void) {
-  const child = spawn("kubectl", ["--context", CONTEXT, "logs", "-f", "-n", namespace, pod], { stdio: ["ignore", "pipe", "ignore"] });
+/** Saves a container's log while it is written, because a deleted pod's log is lost. Only whole lines, so that `mask` sees every secret. */
+function followLog(namespace: string, pod: string, container: string, file: string, mask: (text: string) => string, onText?: (text: string) => void) {
+  const child = spawn("kubectl", ["--context", CONTEXT, "logs", "-f", "-n", namespace, pod, "-c", container], { stdio: ["ignore", "pipe", "ignore"] });
   const out = createWriteStream(file);
-  child.stdout.setEncoding("utf8").on("data", (text) => {
-    out.write(text);
+  let rest = "";
+  child.stdout.setEncoding("utf8").on("data", (text: string) => {
+    const end = text.lastIndexOf("\n") + 1;
+    if (end > 0) out.write(mask(rest + text.slice(0, end)));
+    rest = end > 0 ? text.slice(end) : rest + text;
     onText?.(text);
   });
   child.on("error", () => {});
-  const done = new Promise<void>((resolve) => child.on("close", () => out.end(() => resolve())));
+  const done = new Promise<void>((resolve) => child.on("close", () => out.end(mask(rest), () => resolve())));
   return { done, stop: () => child.kill() };
-}
-
-/** Asks one pod directly. kubectl may otherwise choose a frozen one. */
-async function request(namespace: string, pod: string, route: string): Promise<{ status: number; body: any }> {
-  const forward: any = await portForward(namespace, `pod/${pod}`, 8080);
-  try {
-    const response = await fetch(`${forward.url}${route}`, { signal: AbortSignal.timeout(10_000) });
-    return { status: response.status, body: await response.json() };
-  } finally {
-    forward.stop();
-  }
 }
 
 async function perform(input: RunInput, folder: string, record: RunRecord, signal: AbortSignal): Promise<void> {
   const { namespace } = record;
-  const { setting, failure } = input;
-  const save = (file: string, content: string) => writeFile(path.join(folder, file), content);
+  const { setting, failure, project, facts } = input;
+  let mask = (text: string) => text;
+  const save = (file: string, content: string) => writeFile(path.join(folder, file), mask(content));
+
+  // The app's pods, and its container in them. Restarts are counted from the start of the watching.
+  const isApp = (pod: any) => Object.entries(facts.labels).every(([k, v]) => pod.metadata.labels?.[k] === v) && !isK6(pod);
+  const containerOf = (pod: any) => (isApp(pod) ? pod.status.containerStatuses?.find((c: any) => c.name === facts.container) : pod.status.containerStatuses?.[0]);
+  const restartsBefore = new Map<string, number>();
+  const startsOf = (pod: any): number => containerOf(pod)?.restartCount ?? 0;
+  const restartsOf = (pod: any): number => startsOf(pod) - (restartsBefore.get(pod.metadata.uid) ?? 0);
+  const isRunning = (pod: any) => Boolean(containerOf(pod)?.state?.running);
+  const isReady = (pod: any) => isRunning(pod) && isReadyPod(pod);
   const pause = (ms: number) => sleep(Math.max(0, ms), undefined, { signal });
   const problem = (text: string) => {
     if (!record.reasons.includes(text)) record.reasons.push(text);
   };
   const stops: (() => void)[] = [];
-  const LOAD_SECONDS = loadSeconds(failure, input.settings);
+  const LOAD_SECONDS = loadSeconds(failure, { ...facts, readyMs: input.readyMs });
   record.loadSeconds = LOAD_SECONDS;
 
   try {
     // 1. Fresh install, and proof of what was installed
     log(`Installing in ${namespace}`, "install");
-    await ensurePassword(namespace);
-    await installApp({ namespace, tag: input.imageTag, extra: removalArgs(setting) as never[] });
-    const manifest = await helm(["get", "manifest", RELEASE, "-n", namespace]);
-    await save("manifest.yaml", manifest);
-    proveInstalled(manifest, input.normalFields, setting);
+    mask = maskFor(await createSecrets(project, namespace));
+    await save("manifest.yaml", withoutSecrets(await installCopy(project, setting, namespace, input.imageTag)));
 
     // Without a readiness probe, Kubernetes calls a copy ready before it can work.
     // So ask every copy directly.
@@ -159,25 +168,36 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
       const apps = pods.filter(isApp);
       const answers = await Promise.all(
         apps.map((pod) =>
-          kubectl(["get", "--raw", `/api/v1/namespaces/${namespace}/pods/${nameOf(pod)}:8080/proxy/readyz`]).then(() => true, () => false),
+          kubectl(["get", "--raw", `/api/v1/namespaces/${namespace}/pods/${nameOf(pod)}:${project.app.port}/proxy${project.app.ready}`]).then(() => true, () => false),
         ),
       );
       if (apps.length === record.expectedCopies && apps.every(isReady) && answers.every(Boolean)) break;
       if (Date.now() > deadline) throw new Error(`the app did not become ready: ${answers.filter(Boolean).length} of ${record.expectedCopies} copies answer`);
     }
-    const database = pods.find(isDatabase);
+    // What the app depends on, such as its database. It must stay untouched.
+    const helpers = pods.filter((pod) => !isApp(pod) && pod.status.phase === "Running");
     const startApps = pods.filter(isApp);
+    for (const pod of startApps) restartsBefore.set(pod.metadata.uid, startsOf(pod));
+    record.restartsAtStart = startApps.reduce((sum, pod) => sum + startsOf(pod), 0);
 
-    // 2. Marker order. It is written straight into this copy's own database, because the
-    // app itself may refuse new orders. It is read back through the app, like a user would.
-    const customer = `marker ${record.id}`;
-    if (!/^[\w /-]+$/.test(customer)) throw new Error(`unsafe marker name: ${customer}`);
-    const markerId = Number((await kubectl(["exec", "-n", namespace, "deployment/sample-app-postgres", "--", "psql", "-U", "shop", "-d", "shop",
-      "-qAtc", `INSERT INTO orders (customer_name, product_id, quantity) VALUES ('${customer}', 3, 7) RETURNING id`])).trim());
-    const placed = await request(namespace, nameOf(startApps[0]), `/api/orders/${markerId}`);
-    if (placed.status !== 200 || placed.body.customerName !== customer) throw new Error(`reading the marker order returned ${placed.status}`);
-    const marker = placed.body;
-    await save("marker-before.json", `${JSON.stringify(marker, null, 2)}\n`);
+    // 2. The marker: something saved before the failure, which must still be there afterwards.
+    if (!/^[\w/-]+$/.test(record.id)) throw new Error(`unsafe name of a run: ${record.id}`);
+    const names: Record<string, string> = { run: record.id };
+    let marker: unknown = null;
+    if (project.marker) {
+      const { save: how, read } = project.marker;
+      if ("command" in how) names.marker = (await kubectl(["exec", "-n", namespace, how.in, "--", ...withNames(how.command, names)])).trim();
+      else {
+        const saved = await send(namespace, nameOf(startApps[0]), project.app.port, withNames(how.request, names));
+        if (!isRight(saved, withNames(how.request.expect, names))) throw new Error(`saving the marker returned ${saved.status}`);
+        names.marker = String(how.id.split(".").reduce((at: any, key) => at?.[key], saved.body) ?? "");
+      }
+      if (!/^[\w.-]{1,100}$/.test(names.marker)) throw new Error("saving the marker gave no usable id");
+      const placed = await send(namespace, nameOf(startApps[0]), project.app.port, withNames(read, names));
+      if (!isRight(placed, withNames(read.expect, names))) throw new Error(`reading the marker returned ${placed.status}, or not what was saved`);
+      marker = placed.body;
+      await save("marker-before.json", `${JSON.stringify(marker, null, 2)}\n`);
+    }
 
     // 3. Watch the pods (4 times a second), logs, kernel counters and laptop (once a second)
     let watching = true;
@@ -197,7 +217,7 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
       const all: any[] = (await getJson(["get", "pods,endpointslices", "-n", namespace])).items;
       const items = all.filter((item) => item.kind === "Pod");
       const serving = new Map<string, boolean>(all
-        .filter((item) => item.kind === "EndpointSlice" && item.metadata.labels?.["kubernetes.io/service-name"] === "sample-app")
+        .filter((item) => item.kind === "EndpointSlice" && item.metadata.labels?.["kubernetes.io/service-name"] === project.app.service)
         .flatMap((slice) => (slice.endpoints ?? []).map((e: any) => [e.targetRef?.name, e.conditions?.ready === true] as const)));
       const t = Date.now();
       pods = items;
@@ -213,8 +233,8 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
         if (!isApp(pod) || !isRunning(pod)) continue;
         const id = String(containerOf(pod).containerID).replace("containerd://", "");
         if (!containers.has(id)) containers.set(id, t);
-        const file = `app-${nameOf(pod)}-start${restartsOf(pod)}.txt`;
-        if (!logFiles.has(file)) logFiles.set(file, followLog(namespace, nameOf(pod), path.join(folder, file)));
+        const file = `app-${nameOf(pod)}-start${startsOf(pod)}.txt`;
+        if (!logFiles.has(file)) logFiles.set(file, followLog(namespace, nameOf(pod), facts.container, path.join(folder, file), mask));
       }
       for (const pod of [...seen.keys()]) {
         if (items.some((item) => nameOf(item) === pod)) continue;
@@ -239,7 +259,7 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
     };
     await look();
     await readAll();
-    const connections = watchConnections(namespace, path.join(folder, "connections.txt"));
+    const connections = project.isShop ? watchConnections(namespace, path.join(folder, "connections.txt")) : { text: () => "", stop: () => {} };
     stops.push(connections.stop, () => logFiles.forEach((follower) => follower.stop()));
     const watchers = [
       every(250, "watching the pods", look),
@@ -254,11 +274,12 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
       });
     await configMap("k6-script", { "load.js": await readFile(LOAD_SCRIPT, "utf8") });
     await configMap("k6-settings", {
-      LOAD_SECONDS: String(LOAD_SECONDS), MARKER_ID: String(marker.id), MARKER_NAME: marker.customerName,
+      LOAD_SECONDS: String(LOAD_SECONDS),
+      PLAN: JSON.stringify({ base: `http://${project.app.service}:${facts.servicePort}`, visitors: withNames(project.visitors, names), order: project.order }),
     });
     // Look the victim up before the load, so the failure itself is quick.
     const victimPod = startApps.toSorted((a, b) => (nameOf(a) < nameOf(b) ? -1 : 1))[0];
-    const victim = failure === "none" || failure === "stall" ? null : await findVictim(namespace, victimPod);
+    const victim = failure === "none" || failure === "stall" ? null : await findVictim(namespace, victimPod, isApp(victimPod), facts.container);
     await kubectl(["apply", "-n", namespace, "-f", LOAD_JOB]);
 
     const waitFor = async <T>(what: string, ms: number, find: () => T | undefined): Promise<T> => {
@@ -270,7 +291,7 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
     };
     const k6Pod = await waitFor("the load test did not start", 30_000, () => pods.find((p) => isK6(p) && p.status.phase !== "Pending"));
     let k6Text = "";
-    const k6Log = followLog(namespace, nameOf(k6Pod), path.join(folder, "k6.txt"), (text) => (k6Text += text));
+    const k6Log = followLog(namespace, nameOf(k6Pod), "k6", path.join(folder, "k6.txt"), mask, (text) => (k6Text += text));
     stops.push(k6Log.stop);
     const first = await waitFor("the load test sent no request", 30_000, () => /^REQ (.*)\n/m.exec(k6Text)?.[1]);
     const loadStart: number = JSON.parse(first).start;
@@ -283,11 +304,11 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
 
     if (failure !== "none") {
       let target = loadStart + FAILURE_AFTER_MS;
-      const noReadiness = failure === "freeze" && setting?.kind === "readinessProbe";
-      const countedFrom = !victim ? loadStart : noReadiness ? await usualReadyMoment(victim.uid) : await readyMoment(victim.uid);
+      const noReadiness = failure === "freeze" && (setting?.kind === "readinessProbe" || !facts.readiness);
+      const countedFrom = !victim ? loadStart : noReadiness ? (await containerStart(victim.containerId)) + input.readyMs : await readyMoment(victim.uid);
       record.victimReadyAt = countedFrom;
       if (input.momentMs !== null) {
-        const [first, beat] = [countedFrom + input.momentMs, BEAT_MS[failure]];
+        const [first, beat] = [countedFrom + input.momentMs, failure === "freeze" ? beatOf(facts).slowest : BEAT_MS];
         target = first + Math.ceil((target - first) / beat) * beat;
       }
       let at: number;
@@ -330,16 +351,16 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
       for (const deadline = Date.now() + (failure === "freeze" ? 0 : 60_000); !readyAgainAt && Date.now() < deadline; ) await pause(250);
       record.readyAgainSeconds = readyAgainAt ? (readyAgainAt - record.failureAt!) / 1000 : null;
     }
-    try {
+    if (project.marker) try {
       const healthy = pods.find(isGood);
       if (!healthy) throw new Error("no copy is ready");
-      const after = await request(namespace, nameOf(healthy), `/api/orders/${marker.id}`);
+      const after = await send(namespace, nameOf(healthy), project.app.port, withNames(project.marker.read, names));
       await save("marker-after.json", `${JSON.stringify(after, null, 2)}\n`);
-      if (after.status === 200) record.markerSurvived = isDeepStrictEqual(after.body, marker);
+      if (after.status === project.marker.read.expect.status) record.markerSurvived = isDeepStrictEqual(after.body, marker);
       else if (after.status === 404) record.markerSurvived = false;
       else throw new Error(`the app answered ${after.status}`);
     } catch (error) {
-      problem(`the marker order could not be read back: ${(error as Error).message}`); // Unknown is not "lost".
+      problem(`the marker could not be read back: ${(error as Error).message}`); // Unknown is not "lost".
     }
     await readAll();
     watching = false;
@@ -347,15 +368,17 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
     connections.stop();
     await look();
 
-    const databaseNow = pods.find(isDatabase);
-    if (databaseNow?.metadata.uid !== database.metadata.uid || restartsOf(databaseNow) > 0) problem("the database pod was replaced or restarted");
+    for (const helper of helpers) {
+      const now = pods.find((pod) => pod.metadata.uid === helper.metadata.uid);
+      if (!now || allRestarts(now) > allRestarts(helper)) problem(`the pod ${nameOf(helper)}, which the app depends on, was replaced or restarted`);
+    }
     const events = await kubectl(["get", "events", "-n", namespace, "--sort-by=.lastTimestamp"]);
     await Promise.all([
       save("events.txt", events),
       save("pod-timeline.json", `${JSON.stringify(timeline, null, 1)}\n`),
       save("laptop.jsonl", `${laptop.join("\n")}\n`),
       save("counters.json", `${JSON.stringify({ before: Object.fromEntries(countersBefore), last: Object.fromEntries(countersLast) }, null, 1)}\n`),
-      kubectl(["logs", "-n", namespace, nameOf(databaseNow)]).then((text) => save("database.txt", text)),
+      ...helpers.map((helper, i) => kubectl(["logs", "-n", namespace, nameOf(helper), "--all-containers"]).then((text) => save(project.isShop ? "database.txt" : `helper-${i + 1}.txt`, text), () => {})),
     ]);
 
     // Stop following, then replace the logs of living containers with complete copies.
@@ -364,9 +387,9 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
     const logs = new Map<string, string>();
     for (const file of logFiles.keys()) logs.set(file, await readFile(path.join(folder, file), "utf8"));
     for (const pod of pods.filter(isApp)) {
-      for (const [start, args] of [[restartsOf(pod), []], [restartsOf(pod) - 1, ["--previous"]]] as const) {
+      for (const [start, args] of [[startsOf(pod), []], [startsOf(pod) - 1, ["--previous"]]] as const) {
         if (start < 0) continue;
-        const text = await kubectl(["logs", "-n", namespace, nameOf(pod), ...args]).catch(() => null);
+        const text = await kubectl(["logs", "-n", namespace, nameOf(pod), "-c", facts.container, ...args]).catch(() => null);
         if (text === null) continue;
         const file = `app-${nameOf(pod)}-start${start}.txt`;
         logs.set(file, text);
@@ -374,30 +397,38 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
       }
     }
     const appLogs = [...logs.values()].join("");
-    // One "Created" is normal: the first start of this fresh install.
-    record.tablesCreated = appLogs.split("Created new, empty database tables").length - 1;
-    record.dataLossWarnings = appLogs.split("WARNING: DATA LOSS").length - 1;
+    if (project.isShop) {
+      // One "Created" is normal: the first start of this fresh install.
+      record.tablesCreated = appLogs.split("Created new, empty database tables").length - 1;
+      record.dataLossWarnings = appLogs.split("WARNING: DATA LOSS").length - 1;
+    }
+    const internet = /^INTERNET (blocked|open)$/m.exec(k6Text)?.[1];
+    record.internet = internet === "blocked" ? "blocked" : internet === "open" ? "open" : null;
+    if (record.internet !== "blocked") problem(internet ? "the test copies could reach the internet" : "it is not known whether the test copies could reach the internet");
 
     const summary = /^SUMMARY (.*)$/m.exec(k6Text)?.[1];
     const k6 = JSON.parse(summary ?? "{}");
     await save("k6-summary.json", `${JSON.stringify(k6, null, 2)}\n`);
     const requests = parseRequests(k6Text);
     // k6 counts its own requests, so a lost log line shows up here.
-    const counted = k6.metrics?.http_reqs?.values?.count;
+    // One of them is its look at the internet before the load.
+    const counted = (k6.metrics?.http_reqs?.values?.count ?? 0) - 1;
     if (counted !== requests.length) problem(`k6 counted ${counted} requests but the log has ${requests.length}`);
     record.metrics = measure(requests, k6.metrics?.dropped_iterations?.values?.count ?? 0, record.failureAt);
 
     if (victim) {
-      const victimLog = logs.get(`app-${victim.pod}-start0.txt`) ?? "";
-      record.victimShutDownCleanly = victimLog.includes("Shutdown complete");
+      // Only the shop's own messages are known.
+      const before = restartsBefore.get(victim.uid) ?? 0;
+      const victimLog = project.isShop ? (logs.get(`app-${victim.pod}-start${before}.txt`) ?? "") : "";
+      record.victimShutDownCleanly = project.isShop ? victimLog.includes("Shutdown complete") : null;
       const now = pods.find((pod) => nameOf(pod) === victim.pod);
       if (failure === "freeze") {
         await save("frozen.json", `${JSON.stringify(frozen, null, 1)}\n`);
-        record.freeze = freezeProof(frozen, record.failureAt!, now, victim, leftServiceAt);
+        record.freeze = freezeProof(frozen, record.failureAt!, now && containerOf(now), before, victim, leftServiceAt);
         freezeProblems(frozen).forEach(problem);
         if (!now) problem("the frozen pod was replaced");
       } else if (failure === "crash") {
-        record.crash = crashProof(now, victim, victimLog);
+        record.crash = crashProof(now && containerOf(now), before, victim, victimLog);
         crashProblems(record.crash).forEach(problem);
       } else if (now) problem("the deleted pod still exists");
     }
@@ -406,8 +437,8 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
       connections: connections.text(), timeline, events, copyLost: failure === "gentle" || failure === "crash", appLogs,
       frozen: failure === "freeze" ? { pod: victim!.pod, leftServiceAt } : null, stall: record.stall ?? null,
     };
-    record.usage = judgeAll(input.settings, setting, evidence);
-    record.situations = situations(input.settings, setting, evidence);
+    record.usage = judgeAll(facts.settings, setting, evidence);
+    record.situations = situations(facts.settings, setting, evidence);
     record.noisy = noise(laptop.map((line) => JSON.parse(line)), loadStart, loadEnd);
   } finally {
     stops.forEach((stop) => stop());
@@ -418,18 +449,17 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
 export async function doRun(input: RunInput, batchFolder: string, stop: AbortSignal): Promise<RunRecord> {
   const place = String(input.position).padStart(2, "0");
   const suffix = input.attempt > 1 ? `-try${input.attempt}` : "";
-  const name = `${place}-${input.failure}-${input.setting?.name ?? "normal"}${suffix}`;
+  const name = `${place}-${input.failure}-${input.setting?.name ?? "normal"}${input.second ? "-2" : ""}${suffix}`;
   const folder = path.join(batchFolder, name);
-  const replicas = Number(input.settings.find((s) => s.kind === "replicas")?.value ?? input.normalFields.get("Deployment/sample-app.spec.replicas"));
   const record: RunRecord = {
-    id: `${input.batch}/${name}`, batch: input.batch, position: input.position, setting: input.setting?.name ?? null,
+    id: `${input.batch}/${name}`, batch: input.batch, position: input.position, setting: input.setting?.name ?? null, ...(input.second && { second: true as const }), project: input.project.name,
     failure: input.failure, status: "running", reasons: [],
     namespace: `configjury-run-${input.batch.toLowerCase()}-${place}${suffix}`,
     imageTag: input.imageTag, inputs: input.inputs, repeat: input.repeat, round: input.round, attempt: input.attempt,
     interrupted: false, plannedMomentMs: input.failure === "none" ? null : input.momentMs, actualMomentMs: null, victimReadyAt: null, noisy: [], situations: null,
     timingSensitive: input.failure === "gentle",
     startedAt: new Date().toISOString(), finishedAt: null,
-    expectedCopies: input.setting?.kind === "replicas" ? 1 : replicas, // Kubernetes uses 1 when the field is missing.
+    expectedCopies: input.setting?.kind === "replicas" ? 1 : input.facts.copies, // Kubernetes uses 1 when the field is missing.
     loadStartedAt: null, failureAt: null, victim: null, victimShutDownCleanly: null, crash: null, readyAgainSeconds: null, recovered: null, freeze: null, stall: null,
     markerSurvived: null, tablesCreated: null, dataLossWarnings: null, metrics: null, usage: null,
   };
@@ -437,9 +467,10 @@ export async function doRun(input: RunInput, batchFolder: string, stop: AbortSig
   const file = path.join(folder, "run.json");
   await saveJson(file, record); // Says "running", so a killed runner can be recognised later.
 
-  const signal = AbortSignal.any([stop, AbortSignal.timeout(RUN_TIMEOUT_MS)]);
+  const timeout = loadSeconds(input.failure, { ...input.facts, readyMs: input.readyMs }) * 1000 + MORE_TIME_MS;
+  const signal = AbortSignal.any([stop, AbortSignal.timeout(timeout)]);
   const stopped = new Promise<never>((_, reject) => {
-    const give = () => reject(stop.aborted ? stop.reason : new Error(`the run took longer than ${RUN_TIMEOUT_MS / 60_000} minutes`));
+    const give = () => reject(stop.aborted ? stop.reason : new Error(`the run took longer than ${Math.round(timeout / 60_000)} minutes`));
     if (signal.aborted) give();
     signal.addEventListener("abort", give, { once: true });
   });
@@ -448,6 +479,7 @@ export async function doRun(input: RunInput, batchFolder: string, stop: AbortSig
   let work: Promise<void> = Promise.resolve();
   try {
     await createNamespace(record.namespace, input.batch);
+    await blockInternet(record.namespace); // Before anything is installed.
     signal.throwIfAborted();
     work = perform(input, folder, record, signal);
     await Promise.race([work, stopped]);

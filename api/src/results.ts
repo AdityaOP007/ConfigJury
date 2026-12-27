@@ -1,15 +1,20 @@
 // Reads saved results and puts them in the shape the website needs.
 // It never works out a verdict: every verdict comes from the "verdicts" table.
+import path from "node:path";
+import { linesOf } from "./choices.ts";
 import type { Query } from "./database.ts";
-import { notes, readSettingsFile, VALUES_FILE, type SettingInFile } from "./files.ts";
+import type { Info } from "./projects.ts";
+import { problemOf } from "./tests.ts";
+import { notes, readSettingsFile, ROOT, VALUES_FILE, type SettingInFile } from "./files.ts";
 import type {
-  BatchesAnswer, BatchSummary, Failure, FailureTest, LaterTest, Round, RunAnswer, RunSide, SavedOverall,
+  BatchesAnswer, BatchSummary, Failure, FailureTest, LaterTest, ProjectAnswer, ProjectResult, ProjectTest, Round, RunAnswer, RunSide, SavedOverall,
   SettingAnswer, SettingsAnswer, SettingSummary, Shown, Verdict,
 } from "./types.ts";
 
-/** Tests from the website are kept apart, so they never change what the original batches say. */
-const ORIGINAL = "batch_id NOT LIKE 'web-%'";
-const isWebTest = (batch: string) => /^web-(\d+)-/.exec(batch);
+/** Later tests, from the website or the terminal, are kept apart, so they never change what the original batches say. */
+const ORIGINAL = "batch_id NOT LIKE 'web-%' AND batch_id NOT LIKE 'hand-%'";
+const isLater = (batch: string) => /^(web|hand)-/.test(batch);
+const testNumber = (batch: string) => Number(/^web-(\d+)-/.exec(batch)?.[1]) || null;
 const FAILURES: Failure[] = ["gentle", "crash", "freeze", "stall"];
 
 /** One verdict if all batches saved the same one. It never picks a winner. */
@@ -46,17 +51,16 @@ export async function allSettings(query: Query, withLater = false): Promise<Sett
   };
 }
 
-/** Full tests from the website, each beside the original verdict for the same failure. */
-export async function laterTests(query: Query, setting: string | null = null): Promise<(LaterTest & { setting: string })[]> {
-  const rows = await query<{ batch_id: string; setting: string; failure: Failure; verdict: Verdict; reason: string; started_at: Date; inputs: string | null }>(
-    `SELECT v.batch_id, v.setting, v.failure, v.verdict, v.reason, b.started_at, b.plan->>'inputs' AS inputs
+/** Full tests from the website and the terminal, each beside the original verdict for the same failure. */
+export async function laterTests(query: Query, setting: string | null = null): Promise<(LaterTest & { setting: string; rulesVersion: number })[]> {
+  const rows = await query<{ batch_id: string; setting: string; failure: Failure; verdict: Verdict; reason: string; rules_version: number; started_at: Date; inputs: string | null }>(
+    `SELECT v.batch_id, v.setting, v.failure, v.verdict, v.reason, v.rules_version, b.started_at, b.plan->>'inputs' AS inputs
      FROM verdicts v JOIN batches b ON b.id = v.batch_id WHERE v.failure <> 'overall' AND ($1::text IS NULL OR v.setting = $1) ORDER BY b.started_at`, [setting]);
   return rows.flatMap((r) => {
-    const id = isWebTest(r.batch_id)?.[1];
-    if (!id) return [];
-    const originals = rows.filter((o) => !isWebTest(o.batch_id) && o.setting === r.setting && o.failure === r.failure);
+    if (!isLater(r.batch_id)) return [];
+    const originals = rows.filter((o) => !isLater(o.batch_id) && o.setting === r.setting && o.failure === r.failure);
     return [{
-      id: Number(id), batch: r.batch_id, setting: r.setting, startedAt: r.started_at.toISOString(), failure: r.failure, verdict: r.verdict, reason: r.reason,
+      id: testNumber(r.batch_id), rulesVersion: r.rules_version, batch: r.batch_id, setting: r.setting, startedAt: r.started_at.toISOString(), failure: r.failure, verdict: r.verdict, reason: r.reason,
       original: originals.length > 0 ? agreed(originals.map((o) => o.verdict)) : null,
       sameCode: originals.some((o) => o.inputs === r.inputs),
     }];
@@ -66,10 +70,11 @@ export async function laterTests(query: Query, setting: string | null = null): P
 interface SavedPair {
   round: number; momentMs: number; normal: number; changed: number; extra: number; tested: boolean;
   normalRun: string; changedRun: string; normalRecovered?: boolean | null; changedRecovered?: boolean | null;
+  second?: number | null; secondRun?: string | null; secondExtra?: number | null; secondNoisy?: boolean;
 }
 interface VerdictRow {
-  batch_id: string; failure: Failure | "overall"; verdict: Verdict; reason: string; rules_version: number; started_at: Date;
-  evidence: { pairs?: SavedPair[]; tested?: number; worse?: number; lost?: number };
+  batch_id: string; failure: Failure | "overall"; verdict: Verdict; reason: string; rules_version: number; started_at: Date; limits: Partial<Record<Failure, number>> | null;
+  evidence: { pairs?: SavedPair[]; tested?: number; worse?: number; lost?: number; tooNoisy?: number };
 }
 interface RunRow { id: string; ready_again_seconds: number | null; noisy: string | null; used: string | null; evidence: string | null }
 
@@ -79,15 +84,15 @@ async function savedTests(query: Query, name: string, batch: string | null): Pro
   const values = batch === null ? [name] : [name, batch];
   const [rows, runRows] = await Promise.all([
     query<VerdictRow>(
-      `SELECT v.batch_id, v.failure, v.verdict, v.reason, v.rules_version, v.evidence, b.started_at
-       FROM verdicts v JOIN batches b ON b.id = v.batch_id WHERE v.setting = $1 AND v.${which} ORDER BY b.started_at`, values),
+      `SELECT v.batch_id, v.failure, v.verdict, v.reason, v.rules_version, v.evidence, b.started_at, b.plan->'limits' AS limits
+       FROM verdicts v JOIN batches b ON b.id = v.batch_id WHERE v.setting = $1 AND ${which.replaceAll("batch_id", "v.batch_id")} ORDER BY b.started_at`, values),
     query<RunRow>(
       `SELECT r.id, r.ready_again_seconds, r.noisy, u.used, u.evidence FROM runs r
        LEFT JOIN setting_usage u ON u.run_id = r.id AND u.setting = $1
        WHERE r.batch_id IN (SELECT batch_id FROM verdicts WHERE setting = $1 AND ${which}) AND (r.removed_setting IS NULL OR r.removed_setting = $1)`, values),
   ]);
   const runs = new Map(runRows.map((r) => [r.id, r]));
-  const note = notes.settings[name]!;
+  const note = notes.settings[name]; // Other projects have none.
 
   const side = (run: string, affected: number, recovered: boolean | null | undefined): RunSide => ({
     run, affected, recovered: recovered ?? null,
@@ -100,24 +105,26 @@ async function savedTests(query: Query, name: string, batch: string | null): Pro
     const saved = rows.filter((r) => r.failure === failure);
     const [first] = saved;
     if (!first) return [];
-    const limits = saved.map((r) => notes.limits[r.rules_version]?.[failure]);
+    const limits = saved.map((r) => r.limits?.[failure] ?? notes.limits[r.rules_version]?.[failure]);
     const [limit] = limits;
     if (limit === undefined || limits.some((l) => l !== limit)) throw new Error(`no single limit for ${failure}`);
     return [{
       failure, limit, limitSource: notes.limits[first.rules_version]!.source,
       verdict: agreed(saved.map((r) => r.verdict)),
       ...notes.failures[failure],
-      proof: note.proof ?? "",
+      proof: note?.proof ?? "",
       batches: saved.map((r) => {
         const pairs = [...(r.evidence.pairs ?? [])].sort((a, b) => a.round - b.round);
         return {
           batch: r.batch_id, verdict: r.verdict, reason: r.reason,
           tested: r.evidence.tested ?? 0, worse: r.evidence.worse ?? 0, lostRecovery: r.evidence.lost ?? null,
           proofExample: runs.get(pairs[0]?.normalRun ?? "")?.evidence ?? "",
-          rounds: pairs.map((p): Round => ({
+          ...(r.evidence.tooNoisy !== undefined && { tooNoisy: r.evidence.tooNoisy }),
+          rounds: pairs.filter((p) => p.normalRun !== null && p.changedRun !== null).map((p): Round => ({
             round: p.round, momentMs: p.momentMs, extra: p.extra, tested: p.tested,
             normal: side(p.normalRun, p.normal, p.normalRecovered),
             changed: side(p.changedRun, p.changed, p.changedRecovered),
+            ...(typeof p.second === "number" && { second: { run: p.secondRun!, affected: p.second, extra: p.secondExtra!, noisy: p.secondNoisy === true } }),
           })),
         };
       }),
@@ -149,8 +156,30 @@ export async function oneSetting(query: Query, name: string, withLater = false):
     })),
     tests,
     notShown: note.notShown,
-    ...(withLater && { later: later.map(({ setting: _, ...rest }) => rest) }),
+    ...(withLater && { later: later.map(({ setting: _, rulesVersion: _v, ...rest }) => rest) }),
   };
+}
+
+/** The page of a project that is not the sample shop. */
+export async function oneProject(query: Query, info: Info): Promise<ProjectAnswer> {
+  const { project, facts, checked } = info;
+  return {
+    name: info.name, title: project?.title ?? info.name, checkedAt: checked?.passedAt ?? null, problem: problemOf(info.problem, info.name),
+    chart: !project ? "" : "oci" in project.chart ? `${project.chart.oci} ${project.chart.version}` : path.relative(ROOT, project.chart.path), copies: facts?.copies ?? null,
+    lines: (project?.settings ?? []).map((s) => ({ name: s.name, key: s.value ?? s.line!, fromFinalYaml: s.line !== null, failures: s.failures })),
+    tests: await projectTests(query, info),
+  };
+}
+async function projectTests(query: Query, info: Info): Promise<ProjectTest[]> {
+  const keys = new Map(linesOf(info).map((l) => [l.name, l.key]));
+  return (await laterTests(query)).map((t) => ({
+    batch: t.batch, test: t.id, startedAt: t.startedAt, setting: t.setting, key: keys.get(t.setting) ?? t.setting, failure: t.failure, verdict: t.verdict, reason: t.reason, rulesVersion: t.rulesVersion,
+  }));
+}
+export async function oneProjectResult(query: Query, info: Info, batch: string): Promise<ProjectResult | null> {
+  const test = (await projectTests(query, info)).find((t) => t.batch === batch);
+  const result = test && (await oneTestResult(query, test.setting, batch));
+  return result ? { ...test, result } : null;
 }
 
 export async function allBatches(query: Query): Promise<BatchesAnswer> {
@@ -167,7 +196,7 @@ export async function allBatches(query: Query): Promise<BatchesAnswer> {
       count(*) FILTER (WHERE r.noisy IS NOT NULL)::int AS noisy,
       count(*) FILTER (WHERE r.marker_survived)::int AS markers
     FROM batches b LEFT JOIN runs r ON r.batch_id = b.id
-    WHERE b.id NOT LIKE 'web-%' GROUP BY b.id ORDER BY b.started_at DESC, b.id`);
+    WHERE b.id NOT LIKE 'web-%' AND b.id NOT LIKE 'hand-%' GROUP BY b.id ORDER BY b.started_at DESC, b.id`);
   return {
     batches: rows.map((b): BatchSummary => ({
       id: b.id, kind: b.judged ? "verdict" : b.practice ? "practice" : "other",

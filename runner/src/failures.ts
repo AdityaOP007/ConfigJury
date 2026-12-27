@@ -1,33 +1,39 @@
 // The failure types. They act only on pods that this run created.
 import { setTimeout as sleep } from "node:timers/promises";
 import { CLUSTER, kubectl, run } from "../../scripts/lib.mjs";
-import type { Setting } from "./config.ts";
+import type { Probe } from "./chart.ts";
 
 export const FAILURES = ["none", "gentle", "crash", "freeze", "stall"] as const;
 export type Failure = (typeof FAILURES)[number];
 
 /** The failure comes at the first planned moment after this much load. */
 export const FAILURE_AFTER_MS = 30_000;
-/** Moments are counted in this beat. For a freeze it is the slowest probe's period. */
-export const BEAT_MS: Record<Failure, number> = { none: 1000, gentle: 1000, crash: 1000, freeze: 10_000, stall: 1000 };
-/** Kubernetes' own default. The chart does not set another one. */
-export const GRACE_SECONDS = 30;
+/** Moments are counted in this beat. Only for a freeze it is another one: the slowest probe's period. */
+export const BEAT_MS = 1000;
 /** How long the orders table stays locked: three times the app's time limit. */
 export const STALL_SECONDS = 15;
 
+/** What decides how long a run lasts. */
+export interface Timing {
+  readiness: Probe | null;
+  liveness: Probe | null;
+  graceSeconds: number;
+  /** Usual time from a container's start until it is ready, as measured by "app check". */
+  readyMs?: number | null;
+}
+
 /** How long the load must last, so that there is time to recover. The same for all versions of a failure. */
-export function loadSeconds(failure: Failure, settings: Setting[]): number {
-  const valueOf = (kind: Setting["kind"]): any => settings.find((s) => s.kind === kind)?.value;
+export function loadSeconds(failure: Failure, { readiness, liveness, graceSeconds, readyMs }: Timing): number {
   const start = FAILURE_AFTER_MS / 1000;
   if (failure === "freeze") {
-    const [live, ready] = [valueOf("livenessProbe"), valueOf("readinessProbe")];
-    const latest = start + BEAT_MS.freeze / 1000;
+    const latest = start + Math.max(readiness?.periodSeconds ?? 0, liveness?.periodSeconds ?? 0);
     // The first failed check starts up to one period later, and the last one still has to time out.
-    const noticed = live.periodSeconds * live.failureThreshold + live.timeoutSeconds;
-    const startAgain = 3 + ready.periodSeconds;
-    return latest + noticed + GRACE_SECONDS + startAgain + 10;
+    const noticed = (p: Probe) => p.periodSeconds * p.failureThreshold + p.timeoutSeconds;
+    if (!liveness) return latest + noticed(readiness!) + 10; // Nothing restarts it, so there is no recovery to wait for.
+    const startAgain = Math.max(3 + (readiness?.periodSeconds ?? 0), Math.ceil((readyMs ?? 0) / 1000) + 1);
+    return latest + Math.max(noticed(liveness), readiness ? noticed(readiness) : 0) + graceSeconds + startAgain + 10;
   }
-  if (failure === "stall") return start + 1 + STALL_SECONDS + valueOf("requestTimeout") / 1000 + 9;
+  if (failure === "stall") return start + 1 + STALL_SECONDS + 5 + 9; // The shop's own time limit is 5 seconds.
   return 90;
 }
 
@@ -40,22 +46,28 @@ export interface Victim {
   containerId: string;
   /** The app's process number on the node. */
   pid: string;
+  /** When the process began and what it is, to be sure later that the number was not reused. */
+  identity: string;
 }
+
+// Its start time and a checksum of its command. A reused number would have another start time.
+const IDENTITY = `echo "$(sed 's/.*) //' "/proc/$1/stat" | cut -d' ' -f20) $(sha256sum < "/proc/$1/cmdline" | cut -c1-16)"`;
 
 /**
  * Finds the app process on the kind node. Inside its own container the app is
  * process 1, which Linux protects from SIGKILL sent from inside. From the node it
  * is an ordinary process.
  */
-export async function findVictim(namespace: string, pod: any): Promise<Victim> {
-  const isApp = pod.metadata.labels["app.kubernetes.io/name"] === "sample-app";
+export async function findVictim(namespace: string, pod: any, isApp: boolean, container: string): Promise<Victim> {
   if (pod.metadata.namespace !== namespace || !namespace.startsWith("configjury-run-") || !isApp) {
     throw new Error(`refusing to harm ${pod.metadata.namespace}/${pod.metadata.name}`);
   }
-  const containerId = String(pod.status.containerStatuses[0].containerID).replace("containerd://", "");
+  const containerId = String(pod.status.containerStatuses.find((c: any) => c.name === container).containerID).replace("containerd://", "");
   const pid = (await node(`crictl inspect -o go-template --template '{{.info.pid}}' "$1"`, containerId)).trim();
   if (!/^[1-9]\d+$/.test(pid)) throw new Error(`no process found for ${pod.metadata.name}`);
-  return { pod: pod.metadata.name, uid: pod.metadata.uid, containerId, pid };
+  const identity = (await node(IDENTITY, pid)).trim();
+  if (!identity) throw new Error(`no process found for ${pod.metadata.name}`);
+  return { pod: pod.metadata.name, uid: pod.metadata.uid, containerId, pid, identity };
 }
 
 /**
@@ -71,23 +83,23 @@ export async function readyMoment(uid: string): Promise<number> {
 }
 
 /**
- * Without a readiness probe, "ready" only means "started", about 5 seconds earlier than in the
- * other copies. The liveness checks repeat from the pod's start. So for that copy, count from
- * its start plus the time the other copies usually need to become ready (the median of 75 pods
- * measured before the first real run). Then all copies freeze at the same point of the
- * liveness checks.
+ * When a container was started. Without a readiness probe, "ready" only means "started". The
+ * liveness checks repeat from that start. So such a copy is counted from its start plus the time
+ * the app usually needs to become ready. Then all copies freeze at the same point of those checks.
  */
-const USUAL_READY_MS = 5460;
-export async function usualReadyMoment(uid: string): Promise<number> {
-  const line = await node(`journalctl -u containerd --since "-10min" --no-pager -o short-unix | grep "RunPodSandbox for name" | grep "$1" | head -1`, uid);
+export async function containerStart(containerId: string): Promise<number> {
+  const line = await node(`journalctl -u containerd --since "-10min" --no-pager -o short-unix | grep "StartContainer for" | grep "$1" | grep "returns successfully" | head -1`, containerId);
   const seconds = Number(line.split(" ")[0]);
-  if (!(seconds > 0)) throw new Error("the node's log does not say when the pod was started");
-  return Math.round(seconds * 1000) + USUAL_READY_MS;
+  if (!(seconds > 0)) throw new Error("the node's log does not say when the container was started");
+  return Math.round(seconds * 1000);
 }
 
 // From starting kubectl until the app is told to stop, as measured in Phase 2.
 const KUBECTL_MS = 36;
 const EARLY_MS = 1500;
+
+// Stops every process of the container, the first one first. Twice, in case one was just being made.
+const STOP_ALL = `kill -STOP "$1"; for i in 1 2; do for p in $(cat "/sys/fs/cgroup$(cut -d: -f3 "/proc/$1/cgroup")/cgroup.procs"); do kill -STOP "$p" 2>/dev/null; done; done; true`;
 
 /** Causes the failure at the target moment and returns the moment it really happened. */
 export async function causeFailure(failure: Failure, namespace: string, victim: Victim, target: number, signal: AbortSignal): Promise<number> {
@@ -111,9 +123,9 @@ export async function causeFailure(failure: Failure, namespace: string, victim: 
   const output = await node(
     `sleep "$(awk -v now="$(date +%s%3N)" -v at="$4" 'BEGIN { d = (at - now) / 1000; print (d > 0 ? d : 0) }')"
      grep -q "$2" "/proc/$1/cgroup" && grep -q "$3" "/proc/$1/cgroup" &&
-     [ "$(tr '\\0' ' ' < "/proc/$1/cmdline")" = "node dist/index.js " ] &&
-     date +%s%3N && kill "$5" "$1"`,
-    victim.pid, victim.containerId, victim.uid.replaceAll("-", "_"), String(target), failure === "freeze" ? "-STOP" : "-KILL",
+     [ "$(${IDENTITY})" = "$6" ] &&
+     date +%s%3N && if [ "$5" = -STOP ]; then ${STOP_ALL}; else kill "$5" "$1"; fi`,
+    victim.pid, victim.containerId, victim.uid.replaceAll("-", "_"), String(target), failure === "freeze" ? "-STOP" : "-KILL", victim.identity,
   );
   return Number(output.trim());
 }
@@ -151,9 +163,9 @@ export interface FreezeProof {
   leftServiceAfter: number | null;
 }
 
-export function freezeProof(samples: FrozenSample[], frozenAt: number, pod: any, victim: Victim, leftServiceAt: number | null): FreezeProof {
+export function freezeProof(samples: FrozenSample[], frozenAt: number, container: any, before: number, victim: Victim, leftServiceAt: number | null): FreezeProof {
   const gone = samples.find((s) => s.state === "gone");
-  const { exitCode, restarts } = crashProof(pod, victim, "");
+  const { exitCode, restarts } = crashProof(container, before, victim, "");
   const after = (t: number | null | undefined) => (t ? (t - frozenAt) / 1000 : null);
   return { stoppedSamples: samples.filter((s) => s.state === "T").length, goneAfter: after(gone?.t), restarts, exitCode, leftServiceAfter: after(leftServiceAt) };
 }
@@ -202,16 +214,15 @@ export interface CrashProof {
   shutdownMessage: boolean;
 }
 
-/** Collects the evidence that the app was really killed. */
-export function crashProof(pod: any, victim: Victim, victimLog: string): CrashProof {
-  const status = pod?.status.containerStatuses?.[0];
+/** Collects the evidence that the app was really killed. `before`: how often its container had restarted already. */
+export function crashProof(status: any, before: number, victim: Victim, victimLog: string): CrashProof {
   const ended = [status?.lastState?.terminated, status?.state?.terminated].find(
     (state) => state?.containerID === `containerd://${victim.containerId}`,
   );
   return {
     exitCode: ended?.exitCode ?? null,
     reason: ended?.reason ?? null,
-    restarts: status?.restartCount ?? 0,
+    restarts: (status?.restartCount ?? 0) - before,
     shutdownMessage: /SIGTERM received|Shutdown complete/.test(victimLog),
   };
 }

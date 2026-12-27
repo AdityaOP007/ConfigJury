@@ -1,0 +1,40 @@
+# The app that comes with ConfigJury, described like any other app.
+name: sample-shop
+title: Sample shop
+chart: { path: ../../sample-app/chart, values: ./values.yaml }
+image: { build: ../.., dockerfile: ../../sample-app/Dockerfile, name: configjury/sample-app }
+app: { deployment: sample-app, service: sample-app, port: 8080, ready: /readyz, release: sample-app }
+secrets:
+  sample-app-db:
+    password: random # A new one for each run, never saved.
+
+# Pretend visitors: always 20 requests a second, in this order, again and again.
+visitors:
+  - { name: products, get: /api/products, expect: { status: 200, json: { length: 4 } } }
+  - { name: newOrder, post: /api/orders, json: { customerName: k6, productId: 1, quantity: 1 }, expect: { status: 201, has: [id] } }
+  - { name: readOrder, get: "/api/orders/{marker}", expect: { status: 200, json: { customerName: "marker {run}" } } }
+  - { name: home, get: /, expect: { status: 200, contains: Coffee mug } }
+  - { name: orderPage, get: /order, expect: { status: 200, contains: 'action="/order"' } }
+  - { name: formOrder, post: /order, form: { customerName: k6, productId: "1", quantity: "1" }, expect: { status: 303, header: { Location: "placed=" } } }
+order: [products, newOrder, home, readOrder, products, orderPage, newOrder, products, readOrder, formOrder]
+
+# Written straight into this copy's own database, because without CONTROL_ORDERS_ENABLED the app
+# refuses new orders. It is read back through the app, like a user would.
+marker:
+  save:
+    in: deployment/sample-app-postgres
+    command: [psql, -U, shop, -d, shop, -qAtc, "INSERT INTO orders (customer_name, product_id, quantity) VALUES ('marker {run}', 3, 7) RETURNING id"]
+  read: { get: "/api/orders/{marker}", expect: { status: 200, json: { customerName: "marker {run}", quantity: 7 } } }
+
+settings:
+  - { name: memory-limit, value: app.memoryLimit }
+  - { name: cpu-limit, value: app.cpuLimit }
+  - { name: liveness-probe, value: app.livenessProbe, failures: [freeze] }
+  - { name: readiness-probe, value: app.readinessProbe, failures: [freeze] }
+  - { name: replicas, value: app.replicas, failures: [gentle, crash] }
+  # "shopKind" and "stall" exist only here. "appDefault" is what the app uses without the value (sample-app/src/config.ts).
+  - { name: db-pool-size, value: app.dbPoolSize, failures: [stall], shopKind: poolSize, appDefault: 10 }
+  - { name: request-timeout, value: app.requestTimeoutMs, failures: [stall], shopKind: requestTimeout, appDefault: 5000 }
+  # Controls with a known answer. They test ConfigJury itself. The code does not treat them specially.
+  - { name: control-orders-enabled, value: app.controlOrdersEnabled, failures: [gentle, crash], testedWhen: { sent: [newOrder, formOrder] } }
+  - { name: control-unused, value: app.controlUnused, failures: [gentle, crash, freeze, stall], testedWhen: { correct: [products, newOrder, readOrder, home, orderPage, formOrder] } }

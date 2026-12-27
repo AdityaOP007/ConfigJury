@@ -37,6 +37,12 @@ for (const colorScheme of ["light", "dark"] as const) for (const width of [390, 
     await page.goto(`${PRETEND}/#/run/20261226T105414/51-freeze-normal`);
     await expect(page.locator('[data-table="usage"]')).toBeVisible();
     await look("run");
+    await page.goto(`${PRETEND}/#/project/forgeflow-items`);
+    await expect(page.locator('[data-table="lines"]')).toBeVisible();
+    await look("project");
+    await page.goto(`${PRETEND}/#/project/podinfo/tests`);
+    await expect(page.locator("[data-problem]")).toBeVisible();
+    await look("project not checked");
     expect(errors).toEqual([]);
   });
 }

@@ -42,6 +42,31 @@ test("a full test shows the saved verdict, beside the original one, and replaces
   assert.ok(!(await (await fetch(`${base}/api/batches`)).json()).batches.some((b: { id: string }) => b.id.startsWith("web-")));
 });
 
+test("another project: its results stay in tables of its own, and the shop does not change", async () => {
+  const all = async () => Promise.all(["/api/settings", "/api/batches", "/api/settings/replicas"].map(async (where) => (await fetch(base + where)).text()));
+  const shop = await all();
+  set(w.folder, "worse", "yes");
+  set(w.folder, "speed", "5");
+  worker();
+  const id = await start("full", "replicas", "crash", undefined, "forgeflow-items");
+  const t = await until(id, (x) => x.state === "finished", 30_000);
+  assert.deepEqual([t.project, t.projectTitle, t.verdict, t.original, t.runsPlanned, t.rounds.length], ["forgeflow-items", "ForgeFlow service (items)", "NEEDED", null, 30, 10]);
+  assert.ok(t.rounds.every((r) => r.second && r.normal && r.second.run !== r.normal.run));
+  assert.deepEqual(await results.query("SELECT 1 FROM batches WHERE id = $1", [t.batch]), []); // Not among the shop's.
+  assert.deepEqual(await all(), shop);
+  const get = async (where: string) => { const r = await fetch(`${base}/api/projects${where}`); return { status: r.status, body: await r.json() }; };
+  const page = (await get("/forgeflow-items")).body;
+  assert.deepEqual(page.tests.map((x: { batch: string }) => x.batch), [t.batch]);
+  const { body } = await get(`/forgeflow-items/results/${t.batch}`);
+  assert.deepEqual([body.verdict, body.rulesVersion, body.result.limit, body.result.limitSource, body.result.batches[0].tooNoisy], ["NEEDED", 3, 10, "runner/VERDICT-RULES-V3.md", 0]);
+  assert.equal((await get(`/forgeflow-items/runs/${t.rounds[0]!.second!.run}`)).status, 200);
+  assert.equal((await get(`/sample-shop/results/${t.batch}`)).status, 404);
+  assert.equal((await fetch(`${base}/api/runs/${t.rounds[0]!.normal!.run}`)).status, 404);
+  const history = async (project: string) => (await (await fetch(`${base}/api/tests?project=${project}`)).json()).tests.map((x: { id: number }) => x.id);
+  assert.ok((await history("forgeflow-items")).includes(id) && !(await history("sample-shop")).includes(id));
+  for (const [where, status] of [["/nothing", 404], ["/..%2Fapi", 404], ["/podinfo/results/x", 400]] as const) assert.equal((await get(where)).status, status, where);
+});
+
 test("a double click gives one test, and two tests at once both wait their turn", async () => {
   const same = order();
   const answers = await Promise.all([1, 2, 3, 4].map(async () => (await (await post("/api/tests", same)).json()).id));

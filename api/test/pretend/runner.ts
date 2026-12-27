@@ -6,7 +6,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import pg from "pg";
-import { storePlan, storeRuns, storeVerdicts } from "../../../runner/src/database.ts";
+import { prepareTables, schemaOf, storePlan, storeRuns, storeVerdicts } from "../../../runner/src/database.ts";
 import { FULL_ROUNDS, nextAttempt, planRuns, type Plan } from "../../../runner/src/plan.ts";
 import { judgePlan } from "../../../runner/src/rounds.ts";
 import type { RunRecord } from "../../../runner/src/run.ts";
@@ -16,7 +16,7 @@ const folder = process.argv[2]!;
 const port = Number(process.env.RESULTS_DB_PORT);
 if (port === 55432) throw new Error("this is not a test database");
 const { values, positionals: [command] } = parseArgs({ args: process.argv.slice(3), allowPositionals: true, options: {
-  setting: { type: "string" }, failure: { type: "string" }, rounds: { type: "string" }, batch: { type: "string" }, resume: { type: "string" }, watched: { type: "boolean" } } });
+  project: { type: "string" }, setting: { type: "string" }, failure: { type: "string" }, rounds: { type: "string" }, batch: { type: "string" }, resume: { type: "string" }, watched: { type: "boolean" } } });
 const results = path.join(folder, "results"), lock = path.join(results, ".lock"), spaces = path.join(folder, "namespaces");
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const holder = Number(read(folder, "results/.lock"));
@@ -32,7 +32,8 @@ process.on("SIGTERM", stop);
 process.stdin.on("error", () => {}).on("close", stop).resume();
 const speed = () => Number(read(folder, "speed") ?? 20);
 const wait = async (ms: number) => { for (const until = Date.now() + ms; Date.now() < until && !stopped; ) await sleep(Math.min(20, Math.max(1, until - Date.now()))); };
-const pool = new pg.Pool({ host: "127.0.0.1", port, user: "configjury", database: "configjury", password: /=(.+)/.exec(readFileSync(process.env.OWNER_FILE!, "utf8"))![1], connectionTimeoutMillis: 1000 });
+const project = values.project ?? /"project":"([a-z0-9-]+)"/.exec(read(folder, `results/${values.resume}/plan.json`) ?? "")?.[1] ?? "sample-shop";
+const pool = new pg.Pool({ options: `-c search_path=${schemaOf(project)}`, host: "127.0.0.1", port, user: "configjury", database: "configjury", password: /=(.+)/.exec(readFileSync(process.env.OWNER_FILE!, "utf8"))![1], connectionTimeoutMillis: 1000 });
 pool.on("error", () => {});
 // The real runner starts the database again if it is off. Here a missing row stands for that failure.
 const store = (work: () => Promise<void>) => work().catch(() => console.log("WARNING: not stored in the results database"));
@@ -51,17 +52,17 @@ if (values.resume) {
 } else {
   const tests = { [values.failure!]: [values.setting!] };
   const quick = values.rounds === "1";
-  const runs = planRuns(batch, tests, FULL_ROUNDS);
-  plan = { batch, practice: quick, seed: batch, rulesVersion: 2, rulesChecksum: "pretend", inputs: "pretend", imageTag: "pretend", settings: [values.setting!], tests, stopIfNeeded: null, rounds: Number(values.rounds), runs: quick ? runs.slice(0, 2) : runs };
+  const runs = planRuns(batch, tests, FULL_ROUNDS, { second: !quick });
+  plan = { batch, practice: quick, seed: batch, project, limits: { gentle: 10, crash: 10, freeze: 40, stall: 40 }, rulesVersion: 3, rulesChecksum: "pretend", inputs: "pretend", imageTag: "pretend", settings: [values.setting!], tests, stopIfNeeded: null, rounds: Number(values.rounds), runs: quick ? runs.slice(0, 2) : runs };
   mkdirSync(home);
   save(planFile, plan);
 }
 if (read(folder, "fail") === "always") { console.error("\nERROR: /home/secret/path kubectl failed"); leave(1); }
-await store(() => storePlan(pool, plan));
+await store(async () => { if (project !== "sample-shop") await prepareTables(pool, project); await storePlan(pool, plan); });
 
 for (const place of plan.runs) {
   for (let next = nextAttempt(records.filter((r) => r.position === place.position)); next && !stopped; next = nextAttempt(records.filter((r) => r.position === place.position))) {
-    const name = `${String(place.position).padStart(2, "0")}-${place.failure}-${place.setting ?? "normal"}${next.attempt > 1 ? `-try${next.attempt}` : ""}`;
+    const name = `${String(place.position).padStart(2, "0")}-${place.failure}-${place.setting ?? "normal"}${place.second ? "-2" : ""}${next.attempt > 1 ? `-try${next.attempt}` : ""}`;
     const space = path.join(spaces, `${batch}-${place.position}`), startedAt = new Date().toISOString();
     const step = (s: string) => save(path.join(home, "progress.json"), { position: place.position, attempt: next!.attempt, step: s, stepStartedAt: new Date().toISOString() });
     step("install");
@@ -74,7 +75,7 @@ for (const place of plan.runs) {
     rmSync(space);
     const failed = place.setting && read(folder, "worse") ? 100 : 20 + place.round;
     records.push({
-      id: `${batch}/${name}`, batch, position: place.position, setting: place.setting, failure: place.failure, status: cut ? "failed" : "valid", reasons: cut ? ["stopped by SIGTERM"] : [],
+      id: `${batch}/${name}`, batch, position: place.position, setting: place.setting, ...(place.second && { second: true as const }), project, failure: place.failure, status: cut ? "failed" : "valid", reasons: cut ? ["stopped by SIGTERM"] : [],
       namespace: "", imageTag: "pretend", inputs: "pretend", repeat: next.repeat, attempt: next.attempt, interrupted: cut, round: place.round, plannedMomentMs: place.momentMs, actualMomentMs: place.momentMs,
       timingSensitive: false, startedAt, finishedAt: new Date().toISOString(), expectedCopies: 3, loadStartedAt: 1, failureAt: 2, victim: null, victimShutDownCleanly: null, crash: null, readyAgainSeconds: 5, recovered: true,
       markerSurvived: true, tablesCreated: 1, dataLossWarnings: 0, noisy: [],

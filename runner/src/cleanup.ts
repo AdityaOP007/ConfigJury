@@ -14,7 +14,11 @@ const PREFIX = "configjury-run-";
 const LOCK = path.join(RESULTS, ".lock");
 
 export async function createNamespace(name: string, batch: string): Promise<void> {
-  const labels = { [LABEL]: LABEL_VALUE, "configjury.dev/batch": batch };
+  const labels = {
+    [LABEL]: LABEL_VALUE, "configjury.dev/batch": batch,
+    // Kubernetes itself then refuses privileged pods, host files and the host's network. A second guard after safety.ts.
+    "pod-security.kubernetes.io/enforce": "baseline",
+  };
   // The label is part of the creation, so an unlabelled leftover is impossible.
   await kubectl(["create", "-f", "-"], {
     input: JSON.stringify({ apiVersion: "v1", kind: "Namespace", metadata: { name, labels } }),

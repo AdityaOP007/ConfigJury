@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import pg from "pg";
+import { schemaOf } from "../../runner/src/database.ts";
 import { ROOT } from "./files.ts";
 
 export const READER = "configjury_reader";
@@ -41,11 +42,11 @@ const optionsFor = (user: User, port: number): pg.ClientConfig => {
   return { host: HOST, port, user, database: "configjury", password, connectionTimeoutMillis: 2000 };
 };
 
-export function connect(port = PORT, user: User = READER): Database {
+export function connect(port = PORT, user: User = READER, schema = "public"): Database {
   let pool: pg.Pool | null = null;
   const open = () => {
     if (!pool) {
-      pool = new pg.Pool({ ...optionsFor(user, port), max: 4 });
+      pool = new pg.Pool({ ...optionsFor(user, port), max: 4, options: `-c search_path=${schema}` });
       pool.on("error", () => {}); // The next query reports it.
     }
     return pool;
@@ -69,6 +70,22 @@ export function connect(port = PORT, user: User = READER): Database {
     close: async () => { await pool?.end(); },
   };
 }
+
+/** Each project has tables of its own. This gives the reader's view of them. */
+const readers = new Map<string, Database>();
+export function resultsOf(project: string, port = PORT): Query {
+  const key = `${port} ${project}`;
+  if (!readers.has(key)) readers.set(key, connect(port, READER, schemaOf(project)));
+  return async (sql, values) => {
+    try {
+      return await readers.get(key)!.query(sql, values);
+    } catch (error) {
+      if ((error as { code?: string }).code === "42P01") return []; // No tables yet: nothing was tested.
+      throw error;
+    }
+  };
+}
+export const closeReaders = async () => { for (const r of readers.values()) await r.close(); readers.clear(); };
 
 /** One connection of its own, for a lock that must end when its owner does. */
 export async function connectOnce(user: User, port = PORT): Promise<pg.Client> {

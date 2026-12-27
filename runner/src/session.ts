@@ -1,30 +1,30 @@
-// What every experiment needs: the deployed image, a lock, cleanup and the database.
+// What every experiment needs: a lock, cleanup, the internet block, the images and the database.
 import { readFile } from "node:fs/promises";
-import path from "node:path";
 import type pg from "pg";
 import { parse } from "yaml";
-import { CHART, NAMESPACE, ensureInDocker, getJson, loadImage, requireCluster } from "../../scripts/lib.mjs";
+import { ensureInDocker, loadImage } from "../../scripts/lib.mjs";
 import { stayAwake } from "./awake.ts";
-import { proveRemovals } from "./chart.ts";
 import { closeKilledRuns, removeLeftovers, takeLock } from "./cleanup.ts";
-import type { Setting } from "./config.ts";
 import { openDatabase, storeRuns } from "./database.ts";
-import { GRACE_SECONDS, loadSeconds, type Failure } from "./failures.ts";
-import { fingerprint, type Inputs } from "./inputs.ts";
+import { loadSeconds, type Failure, type Timing } from "./failures.ts";
+import { closeFirewall, openFirewall } from "./network.ts";
+import { SHOP } from "./project.ts";
 import { LOAD_JOB, type RunRecord } from "./run.ts";
 
-// Measured in Phase 3A: what a run needs besides its load. A copy that stays frozen also
-// uses its whole grace period when its namespace is deleted.
+// Measured in Phase 3A with the sample shop: what a run needs besides its load. For other apps, the
+// check measures it. A copy that stays frozen also uses its whole grace period when its namespace is deleted.
 const EXTRA_SECONDS = 22;
 type Planned = { failure: Failure; setting: string | null }[];
-export const estimateSeconds = (runs: Planned, settings: Setting[]): number =>
-  runs.reduce((sum, r) => sum + loadSeconds(r.failure, settings) + EXTRA_SECONDS + (r.failure === "freeze" && r.setting === "liveness-probe" ? GRACE_SECONDS : 0), 0);
-export const estimate = (runs: Planned, settings: Setting[]) => `${runs.length} runs, about ${Math.ceil(estimateSeconds(runs, settings) / 60)} minutes`;
+export type Estimated = Timing & { extraSeconds?: number; settings: { name: string; kind: string }[] };
+export const estimateSeconds = (runs: Planned, app: Estimated): number =>
+  runs.reduce((sum, r) => sum + loadSeconds(r.failure, app) + (app.extraSeconds ?? EXTRA_SECONDS)
+    + (r.failure === "freeze" && app.settings.find((s) => s.name === r.setting)?.kind === "livenessProbe" ? app.graceSeconds : 0), 0);
+export const estimate = (runs: Planned, app: Estimated) => `${runs.length} runs, about ${Math.ceil(estimateSeconds(runs, app) / 60)} minutes`;
 
-export async function withDatabase(work: (pool: pg.Pool) => Promise<void>): Promise<boolean> {
+export async function withDatabase(project: string, work: (pool: pg.Pool) => Promise<void>): Promise<boolean> {
   let pool: pg.Pool | undefined;
   try {
-    pool = await openDatabase();
+    pool = await openDatabase(project);
     await work(pool);
     return true;
   } catch (error) {
@@ -37,38 +37,22 @@ export async function withDatabase(work: (pool: pg.Pool) => Promise<void>): Prom
 }
 
 export async function recover(): Promise<void> {
+  await openFirewall();
   const removed = await removeLeftovers();
   const closed = await closeKilledRuns();
-  if (closed.length > 0) await withDatabase((pool) => storeRuns(pool, closed));
+  for (const project of new Set(closed.map((r) => r.project ?? SHOP))) await withDatabase(project, (pool) => storeRuns(pool, closed.filter((r) => (r.project ?? SHOP) === project)));
   if (removed.length + closed.length === 0) console.log("No leftovers found.");
 }
 
-/** Finds the deployed image and proves that each setting can be removed. Changes nothing. */
-export async function prepare(settings: Setting[]): Promise<{ imageTag: string; normalFields: Map<string, unknown> }> {
-  await requireCluster();
-  // Test the image that is deployed now. This only reads that deployment.
-  const deployed = await getJson(["get", "deployment", "sample-app", "-n", NAMESPACE]).catch(() => {
-    throw new Error("The sample app is not deployed. Run: pnpm run deploy");
-  });
-  const imageTag: string = deployed.spec.template.spec.containers[0].image.split(":").pop();
-  const normalFields = await proveRemovals(imageTag, settings);
-  console.log(`Config check: ${settings.length} settings match the chart, and removing each one changes nothing else.`);
-  return { imageTag, normalFields };
-}
-
-export interface Session {
-  signal: AbortSignal;
-  /** The checksum of everything that could change a result, as it is now. */
-  readInputs: () => Promise<Inputs>;
-}
+export interface Session { signal: AbortSignal; loadImage: string }
 
 export const CHANGED = "The runner, rules, load test, chart, config or an image changed since this batch started";
 
 /**
- * Runs an experiment with a lock, a cleanup, a stop signal, the images and an awake laptop.
+ * Works with a lock, a cleanup, a stop signal, no internet for the copies, and an awake laptop.
  * With `watched`, the website's worker started it: when the worker dies, it stops like after Ctrl+C.
  */
-export async function withSession(imageTag: string, work: (session: Session) => Promise<void>, watched = false): Promise<void> {
+export async function withSession(work: (session: Session) => Promise<void>, { watched = false, database = null as string | null } = {}): Promise<void> {
   const releaseLock = await takeLock();
   const stop = new AbortController();
   const halt = (what: string, reason: string) => {
@@ -84,14 +68,15 @@ export async function withSession(imageTag: string, work: (session: Session) => 
   try {
     allowSleep = await stayAwake();
     await recover();
-    const k6 = parse(await readFile(LOAD_JOB, "utf8")).spec.template.spec.containers[0].image;
+    const k6: string = parse(await readFile(LOAD_JOB, "utf8")).spec.template.spec.containers[0].image;
     await ensureInDocker(k6, "k6", "experiments/phase-1/job.yaml");
     await loadImage(k6);
-    await withDatabase(async () => {}); // Start it now, so its start does not disturb a run.
-    const postgres = parse(await readFile(path.join(CHART, "values.yaml"), "utf8")).database.image;
-    await work({ signal: stop.signal, readInputs: () => fingerprint(imageTag, [k6, postgres]) });
+    await closeFirewall();
+    if (database) await withDatabase(database, async () => {}); // Start it now, so its start does not disturb a run.
+    await work({ signal: stop.signal, loadImage: k6 });
   } finally {
     if (watched) process.stdin.removeAllListeners("close").destroy();
+    await openFirewall().catch((error) => console.log(`WARNING: the cluster's pods still have no internet: ${error.message}\nTo open it: pnpm run experiment cleanup`));
     allowSleep();
     await releaseLock();
   }

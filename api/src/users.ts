@@ -27,6 +27,8 @@ const QUEUE = `
   );
   -- Made while this website was being built, for example to try out cancelling.
   ALTER TABLE queue.tests ADD COLUMN IF NOT EXISTS development boolean NOT NULL DEFAULT false;
+  -- Before Phase 5A, the sample shop was the only project.
+  ALTER TABLE queue.tests ADD COLUMN IF NOT EXISTS project text NOT NULL DEFAULT 'sample-shop';
   -- PostgreSQL itself refuses a second running test.
   CREATE UNIQUE INDEX IF NOT EXISTS one_running_test ON queue.tests ((true)) WHERE state = 'running';
 `;
@@ -36,7 +38,7 @@ const USERS: { user: User; works: string; rights: string[] }[] = [
     `GRANT SELECT ON batches, runs, setting_usage, verdicts TO ${READER}`,
   ] },
   // No DELETE: the history stays.
-  { user: QUEUER, works: "SELECT development FROM queue.tests LIMIT 1", rights: [
+  { user: QUEUER, works: "SELECT development, project FROM queue.tests LIMIT 1", rights: [
     QUEUE,
     `GRANT USAGE ON SCHEMA queue TO ${QUEUER}`,
     `GRANT SELECT, INSERT, UPDATE ON queue.tests TO ${QUEUER}`,

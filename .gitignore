@@ -8,3 +8,6 @@ dist-demo/
 *.key
 # Raw results of the runner, about 6 MB for each full experiment
 runner/results/
+# Made by "pnpm run app check": facts about this computer, and downloaded charts
+runner/checks/
+runner/downloads/

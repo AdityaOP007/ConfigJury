@@ -1,7 +1,8 @@
 # Website
 
 Shows the real settings file with a verdict on each tested line. Click a line to see why.
-On the page "Tests" you can start a test yourself and watch it.
+On the page "Tests" you can start a test yourself and watch it. With the picker at the top you choose the
+project. The sample shop has its original pages, and [every other app](../projects/README.md) has a page with its lines and its tests.
 
 ```
 pnpm run site        # live, with the API, the worker and the results database
@@ -22,7 +23,7 @@ After new results, run `pnpm run export`. A test fails if the saved files are ol
 ## Starting tests
 
 - **Quick look:** one round, 3 to 5 minutes. It shows a difference and never a verdict.
-- **Full test:** ten rounds, about 28 to 53 minutes, with a verdict by the same rules as before.
+- **Full test:** ten rounds with three copies each, about 40 to 80 minutes, with a verdict by [rules version 3](../runner/VERDICT-RULES-V3.md).
 
 The demo has neither. Its build leaves out the folder `src/tests`, so there is no button and no code
 for it, and its file server has no such address.

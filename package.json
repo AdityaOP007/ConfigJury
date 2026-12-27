@@ -14,6 +14,7 @@
     "check": "node scripts/check.mjs",
     "teardown": "node scripts/teardown.mjs",
     "experiment": "node runner/src/cli.ts",
+    "app": "node runner/src/app-cli.ts",
     "site": "node scripts/site.mjs",
     "site:demo": "node scripts/site.mjs --demo",
     "site:test": "node scripts/site-test.mjs",

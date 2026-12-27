@@ -11,6 +11,9 @@ const HERE = import.meta.dirname;
 export const RUNNER = path.join(HERE, "runner.ts");
 const docker = (args: string[], input?: string) => execFileSync("docker", args, { encoding: "utf8", input, stdio: ["pipe", "pipe", "pipe"], maxBuffer: 1e8 });
 
+/** Its chart is in this repository, so the tests download nothing. */
+export const OTHER = "forgeflow-items";
+
 export interface World { folder: string; port: number; container: string; env: Record<string, string> }
 
 /** Call this before importing anything that connects to the database: it sets where that is. */
@@ -28,12 +31,17 @@ export async function makeWorld(folder: string, port: number): Promise<World> {
   }
   // A copy of the real results database, read by pg_dump. Tests from the website are left out of it.
   const copy = docker(["exec", "configjury-results-db", "pg_dump", "-U", "configjury", "--schema=public", "--no-privileges", "configjury"]).replace(/^CREATE SCHEMA public;$/m, "").replace(/^\\(un)?restrict.*$/gm, "");
-  docker(["exec", "-i", container, "psql", "-q", "-v", "ON_ERROR_STOP=1", "-U", "configjury"], `${copy}\nDELETE FROM public.runs WHERE batch_id LIKE 'web-%'; DELETE FROM public.batches WHERE id LIKE 'web-%';`);
-  const env = { RESULTS_DB_PORT: String(port), API_ENV_FILE: path.join(folder, "api.env"), OWNER_FILE: path.join(folder, "owner.env") };
+  docker(["exec", "-i", container, "psql", "-q", "-v", "ON_ERROR_STOP=1", "-U", "configjury"], `${copy}\nDELETE FROM public.runs WHERE batch_id ~ '^(web|hand)-'; DELETE FROM public.batches WHERE id ~ '^(web|hand)-';`);
+  const env = { RESULTS_DB_PORT: String(port), API_ENV_FILE: path.join(folder, "api.env"), OWNER_FILE: path.join(folder, "owner.env"), CONFIGJURY_ACTIONS: path.join(folder, "actions.log"), CONFIGJURY_CHECKS: path.join(folder, "checks") };
   writeFileSync(env.OWNER_FILE, `POSTGRES_PASSWORD=${password}\n`);
   Object.assign(process.env, env);
   const { ensureUsers } = await import("../../src/users.ts");
   await ensureUsers(port, env.OWNER_FILE);
+  // One other project counts as checked, so that the website can offer its tests.
+  const [{ checksumFor }, { loadProject }] = await Promise.all([import("../../../runner/src/check.ts"), import("../../../runner/src/project.ts")]);
+  const checked = { project: OTHER, passedAt: "2026-12-26T12:00:00.000Z", checksum: await checksumFor(await loadProject(OTHER), "pretend"), imageTag: "pretend", readyMs: 3000, extraSeconds: 30, internet: "pretend" };
+  mkdirSync(env.CONFIGJURY_CHECKS, { recursive: true });
+  writeFileSync(path.join(env.CONFIGJURY_CHECKS, `${OTHER}.json`), JSON.stringify(checked));
   return { folder, port, container, env };
 }
 export const endWorld = (w: World) => {
@@ -58,6 +66,7 @@ export function pretendRunners(folder: string): number[] {
 export const pretendMachine = (folder: string): Machine => ({
   runner: [process.execPath, RUNNER, folder],
   results: path.join(folder, "results"),
+  needsCheck: false, // Nothing real is started, so nothing must be checked first.
   problem: async () => read(folder, "problem") as never,
   onBattery: async () => existsSync(path.join(folder, "battery")),
   runners: async () => pretendRunners(folder),

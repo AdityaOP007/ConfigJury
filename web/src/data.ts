@@ -30,7 +30,8 @@ export function useData<T>(name: string): { loaded: Loaded<T>; retry: () => void
 }
 
 /** "20261226T105414/51-freeze-normal" has a page of its own, but not in the demo. */
-export const runLink = (id: string) => (DEMO ? undefined : `#/run/${id}`);
+export const runLink = (id: string, project: string | null = null) => (DEMO ? undefined : project && project !== SHOP ? `#/project/${project}/run/${id}` : `#/run/${id}`);
+export const SHOP = "sample-shop";
 export const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 export const moment = (iso: string) => `${day(iso)}, ${iso.slice(11, 16)} UTC`;
 export const minutes = (s: number) => (s < 60 ? "less than a minute" : `about ${Math.round(s / 60)} ${Math.round(s / 60) === 1 ? "minute" : "minutes"}`);

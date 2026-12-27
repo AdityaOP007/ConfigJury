@@ -2,15 +2,19 @@
 import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { loadImage } from "../../scripts/lib.mjs";
+import { imageOf, ready } from "./check.ts";
 import { RESULTS, readRuns, saveJson } from "./cleanup.ts";
-import { RUNNER, loadExperiment, loadSettings, type Setting } from "./config.ts";
+import { RUNNER, loadExperiment, type Setting } from "./config.ts";
 import { storePlan, storeRuns, storeVerdicts } from "./database.ts";
-import { FULL_ROUNDS, PRACTICE_ROUNDS, VERDICT_FAILURES, nextAttempt, planRuns, testsOf, type Plan, type Tests, type VerdictFailure } from "./plan.ts";
+import { FULL_ROUNDS, PRACTICE_ROUNDS, VERDICT_FAILURES, beatOf, nextAttempt, planRuns, testsOf, type Plan, type Tests, type VerdictFailure } from "./plan.ts";
+import { fingerprint } from "./inputs.ts";
 import { report, reportTo } from "./progress.ts";
+import { SHOP } from "./project.ts";
 import { alreadyNeeded, judgePlan } from "./rounds.ts";
 import { doRun, type RunRecord } from "./run.ts";
-import { CHANGED, estimate, prepare, printResult, withDatabase, withSession } from "./session.ts";
-import { LATEST_RULES } from "./verdict.ts";
+import { CHANGED, estimate, printResult, withDatabase, withSession } from "./session.ts";
+import { LATEST_RULES, limitFor } from "./verdict.ts";
 import { attemptsAt, isFinished, toCsv, verdictReport } from "./verdict-report.ts";
 
 const rulesFile = (version: number) => path.join(RUNNER, version === 1 ? "VERDICT-RULES.md" : `VERDICT-RULES-V${version}.md`);
@@ -34,8 +38,9 @@ export async function readPlan(batch: string): Promise<Plan> {
 const readBatch = async (batch: string): Promise<RunRecord[]> =>
   (await readRuns()).map(({ record }) => record).filter((r) => r.batch === batch);
 
-/** One setting in one failure, started from the website. */
+/** One setting in one failure, started from the website or by hand. */
 export interface OneTest {
+  project: string;
   setting: string;
   failure: string;
   /** 10 rounds give a verdict. 1 round is a quick look and never does. */
@@ -45,12 +50,15 @@ export interface OneTest {
 }
 /** These batches are kept apart from the original ones, which are behind the reports. */
 export const isWeb = (batch: string) => batch.startsWith("web-");
+export const isByHand = (batch: string) => batch.startsWith("hand-");
+export const nameByHand = (project: string) => `hand-${project}-${new Date().toISOString().slice(0, 19).replaceAll(/[-:]/g, "")}`;
 
 function testsOfOne({ setting, failure, rounds, batch }: OneTest, settings: Setting[]): Tests {
-  if (!settings.some((s) => s.name === setting)) throw new Error(`Unknown setting "${setting}"`);
-  if (!VERDICT_FAILURES.includes(failure as VerdictFailure)) throw new Error(`Unknown failure "${failure}"`);
+  const found = settings.find((s) => s.name === setting);
+  if (!found) throw new Error(`Unknown setting "${setting}". Use one of: ${settings.filter((s) => s.failures.length > 0).map((s) => s.name).join(", ")}`);
+  if (!(found.failures as string[]).includes(failure)) throw new Error(found.failures.length === 0 ? `"${setting}" cannot be tested` : `"${setting}" is not tested with "${failure}". Use: ${found.failures.join(", ")}`);
   if (rounds !== 1 && rounds !== FULL_ROUNDS) throw new Error(`--rounds must be 1 or ${FULL_ROUNDS}`);
-  if (!/^web-\d{1,9}-\d{8}T\d{6}$/.test(batch)) throw new Error(`"${batch}" is not a name for a website batch`);
+  if (!/^(web-\d{1,9}|hand-[a-z0-9-]{1,30})-\d{8}T\d{6}$/.test(batch)) throw new Error(`"${batch}" is not a name for such a batch`);
   return { [failure]: [setting] };
 }
 
@@ -66,26 +74,34 @@ export interface BatchOptions {
 }
 
 export async function verdictExperiment(options: BatchOptions): Promise<void> {
-  const settings = await loadSettings();
   const resumed = options.resume === undefined ? null : await readPlan(options.resume);
   const { one, watched = false } = options;
+  if (resumed && resumed.rulesVersion !== LATEST_RULES) throw new Error(`${CHANGED}, so it cannot be resumed. Start a new batch.`);
+  const { project, facts, imageTag, checked } = await ready(resumed?.project ?? one?.project ?? SHOP);
+  const { settings } = facts;
+  const app = { ...facts, readyMs: checked.readyMs, extraSeconds: checked.extraSeconds };
   const chosen = resumed || one ? null : await loadExperiment(options.experiment, settings, VERDICT_FAILURES);
   const tests = resumed ? testsOf(resumed) : one ? testsOfOne(one, settings) : (chosen!.tests as Tests);
-  const { imageTag, normalFields } = await prepare(settings);
 
   const practice = resumed?.practice ?? (one ? one.rounds === 1 : options.practice);
   const rounds = one ? one.rounds : practice ? PRACTICE_ROUNDS : FULL_ROUNDS;
   const seed = resumed?.seed ?? options.seed ?? randomBytes(4).toString("hex");
   // A quick look is the first round of a full plan, so it uses one of the ten usual moments.
-  const runs = resumed?.runs ?? (one?.rounds === 1 ? planRuns(seed, tests, FULL_ROUNDS).slice(0, 2) : planRuns(seed, tests, rounds));
-  console.log(`Plan: ${estimate(runs, settings)}${practice ? ", PRACTICE" : ""}, seed ${seed}, image ${imageTag}`);
+  const beat = beatOf(facts);
+  const runs = resumed?.runs ?? (one?.rounds === 1 ? planRuns(seed, tests, FULL_ROUNDS, { beat }).slice(0, 2) : planRuns(seed, tests, rounds, { second: true, beat }));
+  // Calculated before the first run, and saved with the plan.
+  const limits = resumed?.limits ?? Object.fromEntries(Object.keys(tests).map((f) => [f, limitFor(facts, f)]));
+  console.log(`Plan: ${estimate(runs, app)}${practice ? ", PRACTICE" : ""}, seed ${seed}, image ${imageTag}. "Clearly worse" means at least: ${Object.entries(limits).map(([f, l]) => `${l} (${f})`).join(", ")}`);
   if (options.dryRun) {
-    for (const r of runs) console.log(`  ${String(r.position).padStart(2)}. ${r.failure.padEnd(6)} round ${String(r.round).padStart(2)}  moment ${String(r.momentMs).padStart(3)} ms  removed: ${r.setting ?? "nothing (normal)"}`);
+    for (const r of runs) console.log(`  ${String(r.position).padStart(2)}. ${r.failure.padEnd(6)} round ${String(r.round).padStart(2)}  moment ${String(r.momentMs).padStart(3)} ms  removed: ${r.setting ?? (r.second ? "nothing (second normal)" : "nothing (normal)")}`);
     console.log("Dry run: nothing was changed.");
     return;
   }
 
-  await withSession(imageTag, async ({ signal, readInputs }) => {
+  await withSession(async ({ signal, loadImage: k6 }) => {
+    const own = imageOf(project, imageTag);
+    for (const image of [own, ...facts.otherImages]) await loadImage(image);
+    const readInputs = () => fingerprint(project, [own, k6, ...facts.otherImages]);
     const inputs = await readInputs();
     let plan: Plan;
     if (resumed) {
@@ -94,7 +110,7 @@ export async function verdictExperiment(options: BatchOptions): Promise<void> {
     } else {
       const batch = one?.batch ?? `${practice ? "practice-" : ""}${new Date().toISOString().slice(0, 19).replaceAll(/[-:]/g, "")}`;
       plan = { batch, practice, seed, ...(await readRules(LATEST_RULES)), inputs: inputs.checksum, imageTag,
-        settings: [...new Set(Object.values(tests).flat())], tests, stopIfNeeded: chosen?.stopIfNeeded ?? null, rounds, runs };
+        settings: [...new Set(Object.values(tests).flat())], tests, stopIfNeeded: chosen?.stopIfNeeded ?? null, rounds, runs, project: project.name, limits, lines: Object.fromEntries(settings.map((s) => [s.name, s.path])) };
       await mkdir(path.join(RESULTS, batch));
       await saveJson(path.join(RESULTS, batch, "inputs.json"), inputs);
       // The complete order is saved before the first run.
@@ -105,21 +121,21 @@ export async function verdictExperiment(options: BatchOptions): Promise<void> {
     const records = await readBatch(plan.batch);
     console.log(`Batch ${plan.batch}. Rules version ${plan.rulesVersion}. Checksum of everything: ${plan.inputs}`);
     if (resumed) console.log(`Resuming: ${plan.runs.filter((r) => nextAttempt(attemptsAt(records, r.position)) === null).length} of ${plan.runs.length} places are finished.`);
-    await withDatabase((pool) => storePlan(pool, plan));
+    await withDatabase(project.name, (pool) => storePlan(pool, plan));
 
     for (const run of plan.runs) {
       for (let next = nextAttempt(attemptsAt(records, run.position)); next && !signal.aborted; next = nextAttempt(attemptsAt(records, run.position))) {
         if ((await readInputs()).checksum !== plan.inputs) throw new Error(`${CHANGED}, so it was stopped.`);
-        console.log(`\nRun ${run.position} of ${plan.runs.length}: ${run.failure} round ${run.round}, moment ${run.momentMs} ms, removed ${run.setting ?? "nothing (normal)"}${next.attempt > 1 ? ` (attempt ${next.attempt})` : ""}`);
+        console.log(`\nRun ${run.position} of ${plan.runs.length}: ${run.failure} round ${run.round}, moment ${run.momentMs} ms, removed ${run.setting ?? (run.second ? "nothing (second normal)" : "nothing (normal)")}${next.attempt > 1 ? ` (attempt ${next.attempt})` : ""}`);
         report({ position: run.position, attempt: next.attempt, step: "install" });
         const record = await doRun({
-          batch: plan.batch, position: run.position, setting: settings.find((s) => s.name === run.setting) ?? null,
-          failure: run.failure, settings, normalFields, imageTag, inputs: plan.inputs, repeat: next.repeat,
+          batch: plan.batch, position: run.position, setting: settings.find((s) => s.name === run.setting) ?? null, second: run.second,
+          failure: run.failure, project, facts, readyMs: checked.readyMs, imageTag, inputs: plan.inputs, repeat: next.repeat,
           attempt: next.attempt, round: run.round, momentMs: run.momentMs,
         }, folder, signal);
         records.push(record);
         printResult(record);
-        await withDatabase((pool) => storeRuns(pool, [record]));
+        await withDatabase(project.name, (pool) => storeRuns(pool, [record]));
         const control = plan.stopIfNeeded;
         if (control && alreadyNeeded(plan, records, control)) {
           console.log(`\n${verdictReport(plan, records)}\n`);
@@ -133,7 +149,7 @@ export async function verdictExperiment(options: BatchOptions): Promise<void> {
       return;
     }
     await concludeBatch(plan.batch);
-  }, watched);
+  }, { watched, database: project.name });
 }
 
 /** Judges a batch from its raw files, saves the verdicts and the CSV, and prints both. */
@@ -142,17 +158,17 @@ export async function concludeBatch(batch: string): Promise<void> {
   const records = await readBatch(batch);
   console.log(`\n${verdictReport(plan, records)}\n`);
   if (!isFinished(plan, records)) return;
-  if (plan.practice && !isWeb(batch)) {
+  if (plan.practice && !isWeb(batch) && !isByHand(batch)) {
     await writeFile(path.join(RESULTS, batch, "runs.csv"), toCsv(records));
     return;
   }
   const rules = await readRules(plan.rulesVersion);
   if (!plan.practice && rules.rulesChecksum !== plan.rulesChecksum) throw new Error("The rules changed after this batch started, so no verdict is given.");
-  const csv = isWeb(batch) ? path.join(RESULTS, batch, "runs.csv") : path.join(EVIDENCE, `${batch}.csv`);
+  const csv = isWeb(batch) || plan.practice ? path.join(RESULTS, batch, "runs.csv") : isByHand(batch) ? path.join(EVIDENCE, "apps", `${batch}.csv`) : path.join(EVIDENCE, `${batch}.csv`);
   await mkdir(path.dirname(csv), { recursive: true });
   await writeFile(csv, toCsv(records));
   console.log(`Every run: ${path.relative(path.dirname(RUNNER), csv)}`);
-  const stored = await withDatabase(async (pool) => {
+  const stored = await withDatabase(plan.project ?? SHOP, async (pool) => {
     await storePlan(pool, plan);
     await storeRuns(pool, records);
     if (!plan.practice) await storeVerdicts(pool, plan, judgePlan(plan, records));
@@ -161,9 +177,10 @@ export async function concludeBatch(batch: string): Promise<void> {
 }
 
 /** Judges a finished batch by another version of the rules. Prints the result and saves nothing. */
-export async function rejudge(batch: string, version: number): Promise<void> {
+export async function rejudge(batch: string, version: number, standIn: string | null = null): Promise<void> {
   const [plan, records] = [await readPlan(batch), await readBatch(batch)];
   await readRules(version);
   console.log(`Batch ${batch}, made with rules version ${plan.rulesVersion}, judged by version ${version}. Nothing is saved.\n`);
-  console.log(verdictReport(plan, records, version));
+  if (standIn) console.log(`The copy without "${standIn}" stands in for the second normal copy, which this batch does not have.\n`);
+  console.log(verdictReport(plan, records, version, standIn));
 }

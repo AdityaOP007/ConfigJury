@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import type { Choice, Failure, TestKind, TestsAnswer, TestSummary } from "../../../api/src/types.ts";
-import { minutes, moment } from "../data.ts";
+import { minutes, moment, SHOP } from "../data.ts";
 import { Show } from "../states.tsx";
 import { ControlLabel, VerdictMark } from "../verdict.tsx";
 import { send, useLive } from "./live.ts";
@@ -13,7 +13,7 @@ const Option = ({ name, value, checked, onChoose, children }: { name: string; va
   </label>
 );
 
-function StartForm({ choices, full }: { choices: Choice[]; full: boolean }) {
+function StartForm({ choices, full, project }: { choices: Choice[]; full: boolean; project: string }) {
   const [setting, setSetting] = useState<string | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [kind, setKind] = useState<TestKind>("quick");
@@ -29,7 +29,7 @@ function StartForm({ choices, full }: { choices: Choice[]; full: boolean }) {
     event.preventDefault();
     if (!line || !chosen || busy) return;
     setBusy(true);
-    const answer = await send("tests", { requestId, kind, setting: line.setting, failure: chosen.failure });
+    const answer = await send("tests", { requestId, project, kind, setting: line.setting, failure: chosen.failure });
     setBusy(false);
     if ("problem" in answer) return setProblem(answer.problem);
     location.hash = `#/test/${answer.id}`;
@@ -67,7 +67,7 @@ function StartForm({ choices, full }: { choices: Choice[]; full: boolean }) {
             <strong>Quick look, {minutes(chosen.quickSeconds)}</strong><span className="block text-soft">One round. You see a difference, but never a verdict, because one round can be luck.</span>
           </Option>
           <Option name="kind" value="full" checked={kind === "full"} onChoose={() => changed(() => setKind("full"))}>
-            <strong>Full test, {minutes(chosen.fullSeconds)}</strong><span className="block text-soft">Ten rounds and a verdict, by the same rules as the original batches. Keep the laptop plugged in and quiet.</span>
+            <strong>Full test, {minutes(chosen.fullSeconds)}</strong><span className="block text-soft">Ten rounds and a verdict. Each round has two copies with the line and one without it. Keep the laptop plugged in and quiet.</span>
           </Option>
         </fieldset>
       )}
@@ -88,19 +88,21 @@ export function outcome(t: TestSummary): ReactNode {
   return { waiting: "Waiting", running: t.cancelling ? "Being cancelled" : "Running", finished: "Finished, no verdict", cancelled: "Cancelled", interrupted: "Interrupted", failed: "Failed" }[t.state];
 }
 
-export function TestsPage() {
-  const { loaded, lost, retry } = useLive<TestsAnswer>("tests", 2000);
+export function TestsPage({ project = SHOP }: { project?: string }) {
+  const { loaded, lost, retry } = useLive<TestsAnswer>(`tests?project=${project}`, 2000);
+  const isShop = project === SHOP;
   return (
     <Show loaded={loaded} retry={retry}>
-      {({ choices, tests, workerOn, maxOpen }) => {
+      {({ project: about, problem, choices, tests, workerOn, maxOpen }) => {
         const open = tests.filter((t) => t.state === "waiting" || t.state === "running").sort((a, b) => a.id - b.id);
         const past = tests.filter((t) => !open.includes(t)).sort((a, b) => b.id - a.id);
         return (
           <article className="bg-sheet px-4 py-8 sm:px-10 sm:py-12">
             <LostBox lost={lost} />
             <h1 tabIndex={-1} className="mb-5 text-4xl sm:text-5xl">Test a line yourself</h1>
-            <p className="mb-10 max-w-[44rem]">Each test runs in temporary copies of the shop on this laptop, which are deleted afterwards. The original verdicts stay as they are.</p>
-            <StartForm choices={choices} full={open.length >= maxOpen} />
+            <p className="mb-10 max-w-[44rem]">Each test runs in temporary copies of {isShop ? "the shop" : about.title} on this laptop, which are deleted afterwards. {isShop ? "The original verdicts stay as they are." : "They cannot reach the internet."}</p>
+            {problem && <div className="mb-10"><ProblemBox problem={problem} /></div>}
+            <StartForm project={project} choices={choices} full={open.length >= maxOpen} />
             <section className="mb-14">
               <h2 className="mb-3 text-2xl">Queue</h2>
               {!workerOn && <div className="mb-4"><WorkerOff /></div>}
@@ -109,7 +111,7 @@ export function TestsPage() {
                   {open.map((t) => (
                     <li key={t.id} className="border-t border-line py-4" data-id={t.id}>
                       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-                        <div><Name t={t} /><span className="block text-soft">{KIND[t.kind]}, {minutes(t.estimatedSeconds)}. {outcome(t)}.</span></div>
+                        <div><Name t={t} /><span className="block text-soft">{KIND[t.kind]}, {minutes(t.estimatedSeconds)}. {outcome(t)}.{t.project !== project && ` Project: ${t.projectTitle}.`}</span></div>
                         {!t.cancelling && <CancelButton test={t} onDone={retry}>{t.state === "running" ? "Cancel test" : "Remove"}</CancelButton>}
                       </div>
                       {t.problem && <div className="mt-3"><ProblemBox problem={t.problem} /></div>}

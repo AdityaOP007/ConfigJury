@@ -1,0 +1,12 @@
+# The values that ForgeFlow's own code (buildChartValues) makes for a service in "development".
+# Only two are different: 3 copies instead of 1, because with one copy there is nothing to
+# compare, and the image, which ConfigJury puts in itself.
+name: demo-items
+environment: development
+image: { repository: configjury/forgeflow-items, tag: set-by-configjury, pullPolicy: IfNotPresent }
+port: 8000
+nodePort: 30090
+replicas: 3
+commitSha: "0"
+metrics: { enabled: true, path: /metrics }
+database: { enabled: true, existingSecret: demo-items-db, storage: 1Gi }

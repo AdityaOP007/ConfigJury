@@ -25,7 +25,7 @@ export const ended = (p: ChildProcess) => p.exitCode !== null || p.signalCode !=
 
 export const post = (where: string, body: unknown = {}, headers: Record<string, string> = {}) =>
   fetch(base + where, { method: "POST", headers: { "Content-Type": "application/json", "X-ConfigJury": "1", Origin: base, ...headers }, body: typeof body === "string" ? body : JSON.stringify(body) });
-export const order = (kind = "quick", setting = "control-unused", failure = "stall", requestId: string = randomUUID()) => ({ requestId, kind, setting, failure });
+export const order = (kind = "quick", setting = "control-unused", failure = "stall", requestId: string = randomUUID(), project?: string) => ({ requestId, ...(project && { project }), kind, setting, failure });
 export const start = async (...args: Parameters<typeof order>): Promise<number> => { const r = await post("/api/tests", order(...args)); assert.equal(r.status, 201); return (await r.json()).id; };
 export const see = async (id: number): Promise<TestAnswer> => (await fetch(`${base}/api/tests/${id}`)).json();
 export const until = async (id: number, what: (t: TestAnswer) => boolean, ms = 15_000): Promise<TestAnswer> => {

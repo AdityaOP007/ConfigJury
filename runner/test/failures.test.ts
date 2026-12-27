@@ -1,15 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadExperiment, loadSettings } from "../src/config.ts";
+import { readFacts } from "../src/chart.ts";
+import { loadExperiment } from "../src/config.ts";
 import { freezeProblems, loadSeconds, stallProblems, type FrozenSample } from "../src/failures.ts";
 import { VERDICT_FAILURES } from "../src/plan.ts";
+import { loadProject } from "../src/project.ts";
+
+const shop = await readFacts(await loadProject("sample-shop"));
 
 const seen = (state: string, switches = 7, cpu = 3): FrozenSample => ({ t: 1, state, switches, cpu });
 const stopped = Array.from({ length: 10 }, () => seen("T"));
 
 test("the load lasts as long as the rules say", async () => {
-  const settings = await loadSettings();
-  assert.deepEqual(["none", "gentle", "crash", "freeze", "stall"].map((f) => loadSeconds(f as "none", settings)), [90, 90, 90, 120, 60]);
+  assert.deepEqual(["none", "gentle", "crash", "freeze", "stall"].map((f) => loadSeconds(f as "none", shop)), [90, 90, 90, 120, 60]);
 });
 test("a freeze is proven only if the process was stopped and idle all the time", () => {
   assert.deepEqual(freezeProblems(stopped), []);
@@ -26,7 +29,7 @@ test("the lock must last 15 seconds", () => {
   assert.equal(stallProblems({ lockedAt: 0, releasedAt: 17_000 }).length, 1);
 });
 test("the experiments in settings.yaml are valid, and an unknown one is refused", async () => {
-  const settings = await loadSettings();
+  const { settings } = shop;
   assert.deepEqual((await loadExperiment("phase-3b", settings, VERDICT_FAILURES)).tests, {
     freeze: ["liveness-probe", "readiness-probe", "control-unused"], stall: ["db-pool-size", "request-timeout", "control-unused"],
   });

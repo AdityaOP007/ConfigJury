@@ -18,7 +18,8 @@
   },
   "limits": {
     "1": { "gentle": 10, "crash": 10, "source": "runner/VERDICT-RULES.md" },
-    "2": { "gentle": 10, "crash": 10, "freeze": 40, "stall": 40, "source": "runner/VERDICT-RULES-V2.md" }
+    "2": { "gentle": 10, "crash": 10, "freeze": 40, "stall": 40, "source": "runner/VERDICT-RULES-V2.md" },
+    "3": { "source": "runner/VERDICT-RULES-V3.md" }
   },
   "failures": {
     "gentle": {

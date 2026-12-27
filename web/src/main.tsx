@@ -1,16 +1,22 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { TESTS_LINK, testsPage } from "#tests";
+import { ProjectPicker, TESTS_LINK, testsPage } from "#tests";
 import type { SettingsAnswer } from "../../api/src/types.ts";
 import { BatchesPage } from "./BatchesPage.tsx";
-import { day, DEMO, useData } from "./data.ts";
+import { day, DEMO, SHOP, useData } from "./data.ts";
 import { HowPage } from "./HowPage.tsx";
 import { SettingPage } from "./SettingPage.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
 import { Message } from "./states.tsx";
 import "./style.css";
 
-const LINKS = [["#/", "Settings"], ["#/how", "How it works"], ["#/batches", "Batches"], ...TESTS_LINK];
+const LINKS: [string, string][] = [["#/", "Settings"], ["#/how", "How it works"], ["#/batches", "Batches"], ...TESTS_LINK];
+
+/** The other projects have pages of their own. The sample shop keeps its links. */
+function linksFor(route: string): [string, string][] {
+  const project = /^\/project\/([a-z0-9-]+)/.exec(route)?.[1];
+  return !project || project === SHOP ? LINKS : [[`#/project/${project}`, "Results"], [`#/project/${project}/tests`, "Tests"], ["#/how", "How it works"]];
+}
 
 function DemoBanner() {
   const { loaded } = useData<SettingsAnswer>("settings");
@@ -27,7 +33,7 @@ function App() {
     return () => removeEventListener("hashchange", change);
   }, []);
 
-  const setting = /^\/setting\/([a-z-]+)$/.exec(route)?.[1];
+  const setting = /^\/setting\/([a-z0-9-]+)$/.exec(route)?.[1];
   const tests = testsPage(route);
   const title = setting ?? tests?.title ?? LINKS.find(([href]) => href === `#${route}`)?.[1] ?? "Not found";
   const [first, setFirst] = useState(true);
@@ -52,12 +58,13 @@ function App() {
         <a href="#/" className="text-xl font-bold no-underline">ConfigJury</a>
         <nav aria-label="Main">
           <ul className="flex flex-wrap gap-x-6 gap-y-1">
-            {LINKS.map(([href, name]) => {
-              const here = href === `#${route}` || (href === "#/" && setting !== undefined) || (href === "#/tests" && tests !== null);
+            {linksFor(route).map(([href, name]) => {
+              const here = href === `#${route}` || (href === "#/" && setting !== undefined) || (href === "#/tests" && tests !== null && !/^\/project\//.test(route)) || (href.startsWith("#/project/") && !href.endsWith("/tests") && /\/(run|result)\//.test(route) && !route.startsWith("/project/sample-shop"));
               return <li key={href}><a href={href} aria-current={here ? "page" : undefined} className={here ? "font-bold decoration-[3px]" : "no-underline hover:underline"}>{name}</a></li>;
             })}
           </ul>
         </nav>
+        <ProjectPicker route={route} />
       </header>
       <main id="main" tabIndex={-1} className="mx-auto max-w-[72rem] px-0 pt-4 pb-16 outline-none sm:px-8">
         {route === "/" ? <div className="px-4 sm:px-0"><SettingsPage /></div>

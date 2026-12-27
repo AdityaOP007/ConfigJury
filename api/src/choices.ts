@@ -1,42 +1,45 @@
-// What can be started from the website: only the pairs of setting and failure that
-// runner/settings.yaml already uses for verdicts.
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { parse } from "yaml";
-import { loadSettings } from "../../runner/src/config.ts";
-import { FULL_ROUNDS, planRuns, type VerdictFailure } from "../../runner/src/plan.ts";
+// What can be started from the website: only the pairs of setting and failure that the
+// project's configjury.yaml names.
+import { beatOf, FULL_ROUNDS, planRuns, type VerdictFailure } from "../../runner/src/plan.ts";
 import { estimateSeconds } from "../../runner/src/session.ts";
-import { notes, readSettingsFile, ROOT } from "./files.ts";
+import { notes, readSettingsFile } from "./files.ts";
+import { projectInfo, SHOP, type Info } from "./projects.ts";
 import type { Choice, Failure, TestKind } from "./types.ts";
 
-const FAILURES: Failure[] = ["gentle", "crash", "freeze", "stall"];
 /** Checking the images and settings before the first run. */
 const START_SECONDS = 15;
+/** Runs of a full test: ten rounds with two normal copies and one without the line. */
+export const FULL_RUNS = FULL_ROUNDS * 3;
+type Runs = { failure: string; setting: string | null }[];
 
-const experiments: Record<string, Record<string, unknown>> = parse(readFileSync(path.join(ROOT, "runner/settings.yaml"), "utf8")).verdictExperiments;
-const settings = await loadSettings();
+export const failuresFor = (info: Info | null, setting: string): Failure[] => info?.project?.settings.find((s) => s.name === setting)?.failures ?? [];
+export const isAllowed = async (project: string, setting: string, failure: string): Promise<boolean> =>
+  (failuresFor(await projectInfo(project), setting) as string[]).includes(failure);
 
-export const failuresFor = (setting: string): Failure[] =>
-  FAILURES.filter((failure) => Object.values(experiments).some((e) => Array.isArray(e[failure]) && (e[failure] as string[]).includes(setting)));
+export const secondsFor = ({ facts, checked }: Info, runs: Runs): number =>
+  facts === null ? 0 : estimateSeconds(runs as { failure: VerdictFailure; setting: string | null }[], { ...facts, readyMs: checked?.readyMs, extraSeconds: checked?.extraSeconds });
 
-export const isAllowed = (setting: string, failure: string): boolean => (failuresFor(setting) as string[]).includes(failure);
-
-export const secondsFor = (runs: { failure: string; setting: string | null }[]): number =>
-  estimateSeconds(runs as { failure: VerdictFailure; setting: string | null }[], settings);
-
-export function estimateFor(kind: TestKind, setting: string, failure: Failure): number {
-  const runs = planRuns("estimate", { [failure]: [setting] }, FULL_ROUNDS);
-  return START_SECONDS + secondsFor(kind === "quick" ? runs.slice(0, 2) : runs);
+export function estimateFor(info: Info, kind: TestKind, setting: string, failure: Failure): number {
+  if (!info.facts) return 0;
+  const tests = { [failure]: [setting] }, beat = beatOf(info.facts);
+  return START_SECONDS + secondsFor(info, kind === "quick" ? planRuns("estimate", tests, FULL_ROUNDS, { beat }).slice(0, 2) : planRuns("estimate", tests, FULL_ROUNDS, { second: true, beat }));
 }
 
-export function choices(): Choice[] {
-  return readSettingsFile().settings.map(({ name, key, control }) => {
-    const failures = failuresFor(name).map((failure) => ({
+/** The name of each line: for the shop as in its settings file, for others as in configjury.yaml. */
+export function linesOf(info: Info): { name: string; key: string; control: boolean }[] {
+  if (info.name === SHOP) return readSettingsFile().settings;
+  return (info.project?.settings ?? []).map((s) => ({ name: s.name, key: s.value ?? s.line!, control: false }));
+}
+
+export function choices(info: Info): Choice[] {
+  if (!info.facts) return [];
+  return linesOf(info).map(({ name, key, control }) => {
+    const failures = failuresFor(info, name).map((failure) => ({
       failure, title: notes.failures[failure].title, whatHappens: notes.failures[failure].whatHappened,
-      quickSeconds: estimateFor("quick", name, failure), fullSeconds: estimateFor("full", name, failure),
+      quickSeconds: estimateFor(info, "quick", name, failure), fullSeconds: estimateFor(info, "full", name, failure),
     }));
-    const reason = notes.settings[name]?.cannotStart ?? null;
+    const reason = info.name === SHOP ? notes.settings[name]?.cannotStart : "Its configjury.yaml names no failure for it.";
     if (failures.length === 0 && !reason) throw new Error(`notes.json does not say why ${name} cannot be tested`);
-    return { setting: name, key, control, failures, cannotStart: failures.length === 0 ? reason : null };
+    return { setting: name, key, control, failures, cannotStart: failures.length === 0 ? reason! : null };
   });
 }

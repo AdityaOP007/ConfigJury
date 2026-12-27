@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
+import { statSync } from "node:fs";
+import path from "node:path";
 import { test } from "node:test";
 import type { TestsAnswer } from "../src/types.ts";
-import { pretendMachine } from "./pretend/world.ts";
+import { pretendMachine, read } from "./pretend/world.ts";
 
 process.env.WORLD_PORT = "55436";
 const { base, order, post, queue, results, see, start, until, w, worker } = await import("./pretend/harness.ts");
@@ -39,7 +41,7 @@ test("only known names are accepted", async () => {
   const before = await count();
   const bad: unknown[] = [
     order("quick", "memory-limit", "crash"), order("quick", "cpu-limit", "freeze"), order("quick", "replicas", "freeze"), order("quick", "--resume", "crash"), order("quick", "replicas; rm -rf /", "crash"),
-    order("quick", "replicas", "none"), order("practice"), order("quick", "replicas", "crash", "1"), { ...order(), extra: 1 }, { ...order(), setting: ["replicas"] }, { ...order(), setting: "constructor" }, [], null, "x", "{", `{"a":"${"x".repeat(2000)}"}`,
+    order("quick", "replicas", "none"), order("practice"), order("quick", "replicas", "crash", undefined, "nothing-here"), order("quick", "replicas", "crash", undefined, "../sample-app"), order("quick", "control-unused", "stall", undefined, "forgeflow-items"), { ...order(), project: ["sample-shop"] }, order("quick", "replicas", "crash", "1"), { ...order(), extra: 1 }, { ...order(), setting: ["replicas"] }, { ...order(), setting: "constructor" }, [], null, "x", "{", `{"a":"${"x".repeat(2000)}"}`,
   ];
   for (const body of bad) assert.equal((await post("/api/tests", body)).status, 400, JSON.stringify(body));
   for (const id of ["0", "01", "99999999999"]) assert.equal((await post(`/api/tests/${id}/cancel`)).status, 400, id);
@@ -61,6 +63,24 @@ test("each database user can only do its own work", async () => {
   assert.notEqual(readPassword(QUEUER), readPassword(READER));
 });
 
+test("every start and cancel is written down, also refused ones, and nothing else from the request", async () => {
+  const lines = () => (read(w.folder, "actions.log") ?? "").trim().split("\n").map((l) => JSON.parse(l));
+  const before = lines().length;
+  const id = await start("quick", "replicas", "crash", undefined, "forgeflow-items");
+  await post(`/api/tests/${id}/cancel`);
+  await post(`/api/tests/${id}/cancel`);
+  await post("/api/tests", { ...order(), setting: "my-secret-password" });
+  await post("/api/tests", order(), { Origin: "https://evil.example", Cookie: "session=my-secret-password" });
+  await post("/api/tests/12345678/cancel");
+  const mine = lines().slice(before);
+  const about = { test: id, project: "forgeflow-items", setting: "replicas", failure: "crash", kind: "quick" };
+  assert.deepEqual(mine.map(({ time, ...rest }) => (assert.ok(Math.abs(Date.parse(time) - Date.now()) < 10_000), rest)), [
+    { action: "start", result: "queued", ...about }, { action: "cancel", result: "accepted", ...about }, { action: "cancel", result: "already_over", ...about },
+    { action: "start", result: "bad_input" }, { action: "start", result: "not_from_here" }, { action: "cancel", result: "not_found", test: 12345678 }]);
+  assert.doesNotMatch(read(w.folder, "actions.log")!, /my-secret-password|evil/);
+  assert.equal(statSync(path.join(w.folder, "actions.log")).mode & 0o777, 0o600);
+});
+
 test("without a queue there is no route to start anything", async () => {
   const s = createApp(results.query).listen(0, "127.0.0.1");
   await new Promise((r) => s.once("listening", r));
@@ -76,7 +96,7 @@ test("the list of choices leaves out the memory and CPU limits, with a reason", 
     "memory-limit": [], "cpu-limit": [], "liveness-probe": ["freeze"], "readiness-probe": ["freeze"], "replicas": ["gentle", "crash"], "db-pool-size": ["stall"], "request-timeout": ["stall"],
     "control-orders-enabled": ["gentle", "crash"], "control-unused": ["gentle", "crash", "freeze", "stall"] });
   for (const c of choices) assert.equal(c.cannotStart !== null, c.failures.length === 0);
-  for (const f of choices.flatMap((c) => c.failures)) assert.ok(f.quickSeconds > 120 && f.quickSeconds < 360 && f.fullSeconds > 1500 && f.fullSeconds < 3300, JSON.stringify(f));
+  for (const f of choices.flatMap((c) => c.failures)) assert.ok(f.quickSeconds > 120 && f.quickSeconds < 360 && f.fullSeconds > 1500 && f.fullSeconds < 5200, JSON.stringify(f));
 });
 
 test("the pretend computer describes the same things as the real one", async () => {
@@ -86,5 +106,7 @@ test("the pretend computer describes the same things as the real one", async () 
   assert.ok(Array.isArray(await thisComputer.leftovers())); // A real test may be running now.
   assert.equal(isWorkingRunner(["node", "runner/src/cli.ts", "judge"]), true);
   assert.equal(isWorkingRunner(["node", "runner/src/cli.ts", "report"]), false);
+  assert.equal(isWorkingRunner(["node", "runner/src/app-cli.ts", "check", "podinfo"]), true); // It uses the cluster too.
+  assert.equal(isWorkingRunner(["node", "runner/src/app-cli.ts", "list"]), false);
   assert.equal(isWorkingRunner(["sh", "-c", "node runner/src/cli.ts judge"]), false);
 });

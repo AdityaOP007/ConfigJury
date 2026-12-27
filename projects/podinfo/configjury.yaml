@@ -1,0 +1,18 @@
+# podinfo: a small open-source web app with its own Helm chart. https://github.com/stefanprodan/podinfo
+name: podinfo
+title: podinfo
+chart: { oci: oci://ghcr.io/stefanprodan/charts/podinfo, version: 7.1.0, sha256: e913ef422df6b76bc8085724aea305f2c1e097dab3a130ac8cb8bb43c988ba83, values: ./values.yaml }
+image: { pull: "ghcr.io/stefanprodan/podinfo:7.1.0@sha256:74e709ee61beea900601e7ac55e3c5fc3e864ba11b853c4264aa4cbb6087429e" }
+app: { deployment: podinfo, service: podinfo, port: 9898, ready: /readyz }
+
+# Its copies share no storage, so there is no marker: nothing could be read back from another copy.
+visitors:
+  - { name: home, share: 40, get: /, expect: { status: 200, json: { message: greetings from podinfo, version: 7.1.0 } } }
+  - { name: version, share: 30, get: /version, expect: { status: 200, json: { version: 7.1.0 } } }
+  - { name: echo, share: 30, post: /echo, json: { hello: configjury }, expect: { status: 202, json: { hello: configjury } } }
+
+settings:
+  - { name: replicas, value: replicaCount, failures: [gentle, crash] }
+  # Both probes are built into the chart, so they are removed from the final YAML.
+  - { name: readiness-probe, line: readinessProbe, failures: [freeze] }
+  - { name: liveness-probe, line: livenessProbe, failures: [freeze] }

@@ -28,7 +28,7 @@ export function readSettingsFile() {
   const counter = new LineCounter();
   const document = parseDocument(text, { lineCounter: counter });
   const lines = text.replace(/\n$/, "").split("\n");
-  const list: { name: string; path: string }[] = parse(read("runner/settings.yaml")).settings;
+  const list: { name: string; path: string }[] = parse(read("projects/sample-shop/configjury.yaml")).settings.map((s: { name: string; value: string }) => ({ name: s.name, path: s.value }));
   const settings = list.map(({ name, path: where }): SettingInFile => {
     let map: unknown = document.contents;
     const keys = where.split(".");

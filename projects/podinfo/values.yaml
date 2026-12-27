@@ -1,0 +1,2 @@
+# The chart starts 1 copy. With one copy there is nothing to compare.
+replicaCount: 3
