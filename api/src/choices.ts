@@ -12,7 +12,8 @@ const START_SECONDS = 15;
 export const FULL_RUNS = FULL_ROUNDS * 3;
 type Runs = { failure: string; setting: string | null }[];
 
-export const failuresFor = (info: Info | null, setting: string): Failure[] => info?.project?.settings.find((s) => s.name === setting)?.failures ?? [];
+/** Nothing can be tested once the line is gone from the values. */
+export const failuresFor = (info: Info | null, setting: string): Failure[] => info?.facts?.gone.includes(setting) ? [] : info?.project?.settings.find((s) => s.name === setting)?.failures ?? [];
 export const isAllowed = async (project: string, setting: string, failure: string): Promise<boolean> =>
   (failuresFor(await projectInfo(project), setting) as string[]).includes(failure);
 
@@ -28,7 +29,7 @@ export function estimateFor(info: Info, kind: TestKind, setting: string, failure
 /** The name of each line: for the shop as in its settings file, for others as in configjury.yaml. */
 export function linesOf(info: Info): { name: string; key: string; control: boolean }[] {
   if (info.name === SHOP) return readSettingsFile().settings;
-  return (info.project?.settings ?? []).map((s) => ({ name: s.name, key: s.value ?? s.line!, control: false }));
+  return (info.project?.settings ?? []).map((s) => ({ name: s.name, key: s.value ?? s.line!, control: s.name.startsWith("control-") }));
 }
 
 export function choices(info: Info): Choice[] {
@@ -38,7 +39,7 @@ export function choices(info: Info): Choice[] {
       failure, title: notes.failures[failure].title, whatHappens: notes.failures[failure].whatHappened,
       quickSeconds: estimateFor(info, "quick", name, failure), fullSeconds: estimateFor(info, "full", name, failure),
     }));
-    const reason = info.name === SHOP ? notes.settings[name]?.cannotStart : "Its configjury.yaml names no failure for it.";
+    const reason = info.facts!.gone.includes(name) ? "It was already removed from the settings file." : info.name === SHOP ? notes.settings[name]?.cannotStart : "Its configjury.yaml names no failure for it.";
     if (failures.length === 0 && !reason) throw new Error(`notes.json does not say why ${name} cannot be tested`);
     return { setting: name, key, control, failures, cannotStart: failures.length === 0 ? reason! : null };
   });

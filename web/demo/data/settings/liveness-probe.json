@@ -4,8 +4,14 @@
  "control": false,
  "firstLine": 11,
  "lastLine": 17,
+ "gone": false,
  "verdict": "NEEDED",
  "summary": "Without it, a frozen copy never came back.",
+ "outdated": [
+  "the app’s image",
+  "the file with the tested settings, which is a new one now",
+  "the rules (version 2, now 3)"
+ ],
  "removed": [
   "  livenessProbe:",
   "    httpGet:",
@@ -23,6 +29,11 @@
    "startedAt": "2026-12-26T08:20:15.861Z",
    "rulesVersion": 2,
    "verdict": "NEEDED",
+   "outdated": [
+    "the app’s image",
+    "the file with the tested settings, which is a new one now",
+    "the rules (version 2, now 3)"
+   ],
    "phase": "Phase 3B",
    "report": "runner/REPORT-3B.md",
    "failures": [
@@ -38,6 +49,11 @@
    "startedAt": "2026-12-26T10:54:14.391Z",
    "rulesVersion": 2,
    "verdict": "NEEDED",
+   "outdated": [
+    "the app’s image",
+    "the file with the tested settings, which is a new one now",
+    "the rules (version 2, now 3)"
+   ],
    "phase": "Phase 3B",
    "report": "runner/REPORT-3B.md",
    "failures": [
@@ -528,5 +544,25 @@
   "We compared having the probe with not having it. We did not test its numbers, such as a check every 10 seconds.",
   "A probe can also do harm, for example by restarting a copy that is only busy. We did not test that.",
   "One copy of three was frozen, on one laptop, with 20 requests per second."
+ ],
+ "laterDiffers": [],
+ "current": [
+  {
+   "failure": "freeze",
+   "verdict": "NEEDED"
+  }
+ ],
+ "later": [
+  {
+   "id": null,
+   "batch": "hand-sample-shop-20261227T111615",
+   "startedAt": "2026-12-27T11:16:16.516Z",
+   "failure": "freeze",
+   "verdict": "NEEDED",
+   "reason": "clearly worse in 0 and no recovery in 10 of 10 rounds",
+   "original": "NEEDED",
+   "sameCode": false,
+   "outdated": []
+  }
  ]
 }

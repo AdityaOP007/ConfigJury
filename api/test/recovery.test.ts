@@ -5,6 +5,7 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
+import { CLUSTER } from "../../scripts/lib.mjs";
 import { database, pretendRunners, read, RUNNER, set } from "./pretend/world.ts";
 
 process.env.WORLD_PORT = "55435";
@@ -93,7 +94,7 @@ test("the cluster is off: the test waits, says why, and starts by itself", async
   worker();
   const id = await start();
   const t = await until(id, (x) => x.problem !== null);
-  assert.deepEqual([t.state, t.problem!.command], ["waiting", "docker start configjury-control-plane"]);
+  assert.deepEqual([t.state, t.problem!.command], ["waiting", `docker start ${CLUSTER}-control-plane`]);
   set(w.folder, "problem", null);
   await until(id, (x) => x.state === "finished");
 });

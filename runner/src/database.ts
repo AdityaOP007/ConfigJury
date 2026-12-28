@@ -6,16 +6,14 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import pg from "pg";
 import { parse } from "yaml";
-import { CHART, ensureInDocker, run } from "../../scripts/lib.mjs";
+import { CHART, ensureInDocker, RESULTS_DB, RESULTS_PORT, RESULTS_VOLUME, run } from "../../scripts/lib.mjs";
 import { RUNNER } from "./config.ts";
 import type { Plan } from "./plan.ts";
 import { SHOP } from "./project.ts";
 import type { SettingResult } from "./rounds.ts";
 import type { RunRecord } from "./run.ts";
 
-const CONTAINER = "configjury-results-db";
-const VOLUME = "configjury-results-data";
-const PORT = 55432;
+const [CONTAINER, VOLUME, PORT] = [RESULTS_DB, RESULTS_VOLUME, RESULTS_PORT];
 const LABEL = "configjury.dev/managed-by=runner";
 const ENV_FILE = path.join(RUNNER, ".env"); // Ignored by Git.
 

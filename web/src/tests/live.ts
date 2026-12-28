@@ -27,12 +27,13 @@ export function useLive<T>(name: string, everyMs: number, isOver: (data: T) => b
 }
 
 /** Another website cannot send this header, so the server knows that the request comes from this page. */
-export async function send(where: string, body: object = {}): Promise<{ id: number } | { problem: string }> {
+export async function post<T extends object>(where: string, body: object = {}): Promise<T | { problem: string }> {
   try {
     const response = await fetch(`./api/${where}`, { method: "POST", headers: { "Content-Type": "application/json", "X-ConfigJury": "1" }, body: JSON.stringify(body) });
-    const answer: { id: number } | ErrorAnswer = await response.json();
-    return "id" in answer ? answer : { problem: answer.message };
+    const answer: T | ErrorAnswer = await response.json();
+    return response.ok ? (answer as T) : { problem: (answer as ErrorAnswer).message };
   } catch {
     return { problem: "The website’s server does not answer. Nothing was changed. Please try again." };
   }
 }
+export const send = (where: string, body: object = {}) => post<{ id: number }>(where, body);

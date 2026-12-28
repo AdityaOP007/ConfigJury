@@ -16,8 +16,14 @@ export interface SettingSummary {
   verdict: Shown;
   summary: string;
   control: boolean;
-  /** Failures in which a later test disagrees with the verdict. Missing in the demo. */
+  /** Failures in which a later test disagrees with the verdict. */
   laterDiffers?: Failure[];
+  /** What changed since the tests behind this verdict, in words. Empty: the verdict is up to date. */
+  outdated: string[];
+  /** The verdicts of later tests that are up to date, the newest for each failure. */
+  current?: { failure: Failure; verdict: Verdict }[];
+  /** The line was removed from the settings file since the tests. */
+  gone: boolean;
 }
 
 export interface SettingsAnswer {
@@ -25,6 +31,8 @@ export interface SettingsAnswer {
   settings: SettingSummary[];
   testedFrom: string;
   testedTo: string;
+  /** Only in the demo: the day of the newest saved test of any project. */
+  savedTo?: string;
 }
 
 export interface RunSide {
@@ -83,6 +91,7 @@ export interface SavedOverall {
   startedAt: string;
   rulesVersion: number;
   verdict: Verdict;
+  outdated: string[];
   failures: { failure: Failure; verdict: Verdict; reason: string }[];
 }
 
@@ -94,7 +103,7 @@ export interface SettingAnswer extends SettingSummary {
   overall: SavedOverall[];
   tests: FailureTest[];
   notShown: string[];
-  /** Full tests started from the website. Missing in the demo. */
+  /** Full tests that were made after the original batches. */
   later?: LaterTest[];
 }
 
@@ -146,17 +155,17 @@ export interface RunAnswer {
 
 export interface ProjectSummary { name: string; title: string; checkedAt: string | null }
 /** One full test, from the website or from the terminal. */
-export interface ProjectTest { batch: string; test: number | null; startedAt: string; setting: string; key: string; failure: Failure; verdict: Verdict; reason: string; rulesVersion: number }
+export interface ProjectTest { batch: string; test: number | null; startedAt: string; setting: string; key: string; failure: Failure; verdict: Verdict; reason: string; rulesVersion: number; outdated: string[] }
 export interface ProjectAnswer extends ProjectSummary {
   problem: Problem | null;
   chart: string;
   copies: number | null;
-  lines: { name: string; key: string; fromFinalYaml: boolean; failures: Failure[] }[];
+  lines: { name: string; key: string; fromFinalYaml: boolean; failures: Failure[]; gone: boolean }[];
   tests: ProjectTest[];
 }
 export interface ProjectResult extends ProjectTest { result: FailureTest }
 
-export type ErrorCode = "database_off" | "not_set_up" | "not_found" | "bad_input" | "internal" | "not_from_here" | "queue_full" | "already_over";
+export type ErrorCode = "database_off" | "not_set_up" | "not_found" | "bad_input" | "internal" | "not_from_here" | "queue_full" | "already_over" | "not_possible";
 export interface ErrorAnswer { error: ErrorCode; message: string }
 
 // ---- Tests that are started from the website. The demo has none of this. ----
@@ -198,6 +207,7 @@ export interface TestSummary {
   development: boolean;
   /** Only for a finished full test, exactly as saved. */
   verdict: Verdict | null;
+  outdated: string[];
 }
 /** The history of one project, and everything that is open, because all projects share one queue. */
 export interface TestsAnswer { project: ProjectSummary; problem: Problem | null; choices: Choice[]; tests: TestSummary[]; workerOn: boolean; maxOpen: number }
@@ -233,5 +243,21 @@ export interface TestAnswer extends TestSummary {
 /** A full test from the website or the terminal, shown beside the original verdict. */
 export interface LaterTest {
   /** null: it was started in a terminal. */
-  id: number | null; batch: string; startedAt: string; failure: Failure; verdict: Verdict; reason: string; original: Shown | null; sameCode: boolean;
+  id: number | null; batch: string; startedAt: string; failure: Failure; verdict: Verdict; reason: string; original: Shown | null; sameCode: boolean; outdated: string[];
 }
+
+// ---- Suggesting a change on GitHub. The demo has none of this. ----
+/** Exactly what would be created. The id is a checksum of all of it. */
+export interface Suggestion {
+  id: string;
+  repository: string;
+  base: string;
+  branch: string;
+  file: string;
+  /** The change as a short diff. */
+  diff: { sign: " " | "-"; line: number; text: string }[];
+  title: string;
+  body: string;
+}
+export interface SuggestionCheck { possible: boolean; reasons: string[] }
+export type SuggestionAnswer = { possible: true; suggestion: Suggestion } | { possible: false; reasons: string[] };

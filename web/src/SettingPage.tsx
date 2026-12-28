@@ -1,9 +1,10 @@
+import { SuggestPart } from "#tests";
 import type { FailureTest, LaterTest, Round, SettingAnswer, Shown } from "../../api/src/types.ts";
-import { day, runLink, seconds, signed, useData } from "./data.ts";
+import { day, DEMO, runLink, SHOP, seconds, signed, useData } from "./data.ts";
 import { batchNames, isNoisy, RecoveryChart, RoundsChart, slipOf } from "./charts.tsx";
-import { CodeLine } from "./SettingsPage.tsx";
+import { CodeLine, newest } from "./SettingsPage.tsx";
 import { Show } from "./states.tsx";
-import { ControlLabel, FAILURE_WORDS, VerdictMark, WORDS } from "./verdict.tsx";
+import { ControlLabel, FAILURE_WORDS, OutOfDate, VerdictMark, WORDS } from "./verdict.tsx";
 
 /** The rule in words. The verdict itself is the saved one. */
 function rule(s: SettingAnswer): string {
@@ -38,6 +39,7 @@ function Reached({ s }: { s: SettingAnswer }) {
                   <span className="flex flex-wrap items-center gap-x-4">
                     <span>{o.phase}, batch {s.overall.filter((x) => x.phase === o.phase && x.startedAt <= o.startedAt).length} <span className="font-normal text-soft">{day(o.startedAt)}</span></span>
                     <span className="flex items-center gap-2 font-normal" data-overall>Overall: <VerdictMark verdict={o.verdict} /></span>
+                    <span className="font-normal"><OutOfDate changes={o.outdated} short newer={newest(s)} /></span>
                   </span>
                 </th>
               </tr>
@@ -64,15 +66,16 @@ function Later({ tests }: { tests: LaterTest[] }) {
   return (
     <section className="mb-14" data-later>
       <h2 className="mb-3 text-2xl">Later tests</h2>
-      <p className="mb-4 max-w-[42rem]">These were started later, from this website or in a terminal. They do not change the verdict above, which comes from the original batches.</p>
+      <p className="mb-4 max-w-[42rem]">{DEMO ? "These were made later." : "These were started later, from this website or in a terminal."} They do not change the verdict above, which comes from the original batches.</p>
       <ul className="space-y-4">
         {tests.map((t) => (
-          <li key={t.id} className="flex flex-wrap items-baseline gap-x-5 gap-y-1" data-test-id={t.id}>
+          <li key={t.batch} className="flex flex-wrap items-baseline gap-x-5 gap-y-1" data-test-id={t.id}>
             <a href={t.id === null ? `#/project/sample-shop/result/${t.batch}` : `#/test/${t.id}`}>{FAILURE_WORDS[t.failure]}, {day(t.startedAt)}</a>
             <VerdictMark verdict={t.verdict} />
             <span className={t.original !== null && t.verdict !== t.original ? "font-bold" : "text-soft"}>
               {t.original === null ? "not tested before" : t.verdict === t.original ? "the same as in the original batches" : `the original batches say: ${WORDS[t.original].word}`}
             </span>
+            <OutOfDate changes={t.outdated} short />
           </li>
         ))}
       </ul>
@@ -187,6 +190,8 @@ export function SettingPage({ name }: { name: string }) {
           <header className="mb-10 max-w-[46rem]">
             <h1 tabIndex={-1} className="mb-4 font-mono text-3xl font-bold break-words sm:text-5xl">{s.key}</h1>
             <p className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2"><VerdictMark verdict={s.verdict} big />{s.control && <ControlLabel />}</p>
+            {s.gone && <p className="mb-5" data-gone><strong>Already removed.</strong> This line is no longer in the settings file. The results below are from before.</p>}
+            {s.outdated.length > 0 && <div className="mb-5"><OutOfDate changes={s.outdated} newer={newest(s) && `${newest(s)}. See “Later tests” below.`} /></div>}
             <p className="mb-3 text-xl font-bold">{s.summary}</p>
             <p>{s.explanation}</p>
           </header>
@@ -203,6 +208,7 @@ export function SettingPage({ name }: { name: string }) {
             </section>
           ) : <Reached s={s} />}
           {s.later && s.later.length > 0 && <Later tests={s.later} />}
+          {(s.verdict === "NO EFFECT FOUND" || s.current?.some((c) => c.verdict === "NO EFFECT FOUND")) && <SuggestPart project={SHOP} setting={s.name} />}
           {s.tests.map((t) => <Test key={t.failure} test={t} />)}
           <section className="border-t border-line pt-8">
             <h2 className="mb-3 text-2xl">What this does not show</h2>

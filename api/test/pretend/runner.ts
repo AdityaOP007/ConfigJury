@@ -1,6 +1,7 @@
 // Behaves like the real runner towards the worker: the same options, files, lock, exit codes and
 // database rows, stored by the runner's own code. But it measures nothing. All its numbers are made up,
 // and it can only write into the throwaway database of the tests.
+import { createHash } from "node:crypto";
 import { mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -9,6 +10,7 @@ import pg from "pg";
 import { prepareTables, schemaOf, storePlan, storeRuns, storeVerdicts } from "../../../runner/src/database.ts";
 import { FULL_ROUNDS, nextAttempt, planRuns, type Plan } from "../../../runner/src/plan.ts";
 import { judgePlan } from "../../../runner/src/rounds.ts";
+import { loadProject, projectFiles } from "../../../runner/src/project.ts";
 import type { RunRecord } from "../../../runner/src/run.ts";
 import { read } from "./world.ts";
 
@@ -53,9 +55,11 @@ if (values.resume) {
   const tests = { [values.failure!]: [values.setting!] };
   const quick = values.rounds === "1";
   const runs = planRuns(batch, tests, FULL_ROUNDS, { second: !quick });
-  plan = { batch, practice: quick, seed: batch, project, limits: { gentle: 10, crash: 10, freeze: 40, stall: 40 }, rulesVersion: 3, rulesChecksum: "pretend", inputs: "pretend", imageTag: "pretend", settings: [values.setting!], tests, stopIfNeeded: null, rounds: Number(values.rounds), runs: quick ? runs.slice(0, 2) : runs };
+  plan = { batch, practice: quick, seed: batch, project, limits: { gentle: 10, crash: 10, freeze: 40, stall: 40 }, rulesVersion: 3, rulesChecksum: createHash("sha256").update(readFileSync(path.join(import.meta.dirname, "../../../runner/VERDICT-RULES-V3.md"))).digest("hex"), inputs: "pretend", imageTag: "pretend", settings: [values.setting!], tests, stopIfNeeded: null, rounds: Number(values.rounds), runs: quick ? runs.slice(0, 2) : runs };
   mkdirSync(home);
   save(planFile, plan);
+  // Real checksums, so that a pretend verdict is up to date until a file changes.
+  save(path.join(home, "inputs.json"), { files: await projectFiles(await loadProject(project)) });
 }
 if (read(folder, "fail") === "always") { console.error("\nERROR: /home/secret/path kubectl failed"); leave(1); }
 await store(async () => { if (project !== "sample-shop") await prepareTables(pool, project); await storePlan(pool, plan); });

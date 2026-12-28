@@ -1,0 +1,315 @@
+{
+ "batch": "hand-sample-shop-20261227T134226",
+ "test": null,
+ "startedAt": "2026-12-27T13:42:28.054Z",
+ "setting": "control-unused",
+ "key": "controlUnused",
+ "failure": "crash",
+ "verdict": "UNPROVEN",
+ "reason": "clearly worse in 1 and no recovery in 0 of 10 rounds; mixed results",
+ "rulesVersion": 3,
+ "outdated": [],
+ "result": {
+  "failure": "crash",
+  "limit": 10,
+  "limitSource": "runner/VERDICT-RULES-V3.md",
+  "verdict": "UNPROVEN",
+  "title": "A copy crashes",
+  "whatHappened": "One running copy of the app was killed at once, with no chance to finish anything.",
+  "proof": "Every page and every part of the app that users can reach gave correct answers.",
+  "batches": [
+   {
+    "batch": "hand-sample-shop-20261227T134226",
+    "verdict": "UNPROVEN",
+    "reason": "clearly worse in 1 and no recovery in 0 of 10 rounds; mixed results",
+    "tested": 10,
+    "worse": 1,
+    "lostRecovery": 0,
+    "proofExample": "correct answers: products 540, newOrder 359, readOrder 360, home 180, orderPage 180, formOrder 180",
+    "tooNoisy": 0,
+    "rounds": [
+     {
+      "round": 1,
+      "momentMs": 0,
+      "extra": -1,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T134226/14-crash-normal",
+       "affected": 1,
+       "recovered": true,
+       "readyAgainSeconds": 1.305,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T134226/15-crash-control-unused",
+       "affected": 0,
+       "recovered": true,
+       "readyAgainSeconds": 1.29,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T134226/13-crash-normal-2",
+       "affected": 0,
+       "extra": -1,
+       "noisy": false
+      }
+     },
+     {
+      "round": 2,
+      "momentMs": 100,
+      "extra": 72,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T134226/11-crash-normal",
+       "affected": 7,
+       "recovered": true,
+       "readyAgainSeconds": 2.201,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T134226/12-crash-control-unused",
+       "affected": 79,
+       "recovered": true,
+       "readyAgainSeconds": 11.125,
+       "noisy": "programs waited 100 ms or more for the disk in 19 of the seconds",
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T134226/10-crash-normal-2",
+       "affected": 5,
+       "extra": -2,
+       "noisy": false
+      }
+     },
+     {
+      "round": 3,
+      "momentMs": 200,
+      "extra": 1,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T134226/08-crash-normal",
+       "affected": 6,
+       "recovered": true,
+       "readyAgainSeconds": 2.103,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T134226/09-crash-control-unused",
+       "affected": 7,
+       "recovered": true,
+       "readyAgainSeconds": 2.098,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T134226/07-crash-normal-2",
+       "affected": 6,
+       "extra": 0,
+       "noisy": false
+      }
+     },
+     {
+      "round": 4,
+      "momentMs": 300,
+      "extra": 1,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T134226/04-crash-normal",
+       "affected": 4,
+       "recovered": true,
+       "readyAgainSeconds": 1.972,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T134226/05-crash-control-unused",
+       "affected": 5,
+       "recovered": true,
+       "readyAgainSeconds": 1.994,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T134226/06-crash-normal-2",
+       "affected": 7,
+       "extra": 3,
+       "noisy": false
+      }
+     },
+     {
+      "round": 5,
+      "momentMs": 400,
+      "extra": -2,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T134226/17-crash-normal",
+       "affected": 7,
+       "recovered": true,
+       "readyAgainSeconds": 1.903,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T134226/16-crash-control-unused",
+       "affected": 5,
+       "recovered": true,
+       "readyAgainSeconds": 1.913,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T134226/18-crash-normal-2",
+       "affected": 6,
+       "extra": -1,
+       "noisy": false
+      }
+     },
+     {
+      "round": 6,
+      "momentMs": 500,
+      "extra": -1,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T134226/26-crash-normal",
+       "affected": 5,
+       "recovered": true,
+       "readyAgainSeconds": 1.819,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T134226/25-crash-control-unused",
+       "affected": 4,
+       "recovered": true,
+       "readyAgainSeconds": 1.819,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T134226/27-crash-normal-2",
+       "affected": 2,
+       "extra": -3,
+       "noisy": false
+      }
+     },
+     {
+      "round": 7,
+      "momentMs": 600,
+      "extra": -1,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T134226/20-crash-normal",
+       "affected": 3,
+       "recovered": true,
+       "readyAgainSeconds": 1.698,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T134226/21-crash-control-unused",
+       "affected": 2,
+       "recovered": true,
+       "readyAgainSeconds": 1.701,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T134226/19-crash-normal-2",
+       "affected": 4,
+       "extra": 1,
+       "noisy": false
+      }
+     },
+     {
+      "round": 8,
+      "momentMs": 700,
+      "extra": -2,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T134226/23-crash-normal",
+       "affected": 2,
+       "recovered": true,
+       "readyAgainSeconds": 1.577,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T134226/22-crash-control-unused",
+       "affected": 0,
+       "recovered": true,
+       "readyAgainSeconds": 1.608,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T134226/24-crash-normal-2",
+       "affected": 1,
+       "extra": -1,
+       "noisy": false
+      }
+     },
+     {
+      "round": 9,
+      "momentMs": 800,
+      "extra": 0,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T134226/03-crash-normal",
+       "affected": 2,
+       "recovered": true,
+       "readyAgainSeconds": 1.5,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T134226/01-crash-control-unused",
+       "affected": 2,
+       "recovered": true,
+       "readyAgainSeconds": 1.512,
+       "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T134226/02-crash-normal-2",
+       "affected": 0,
+       "extra": -2,
+       "noisy": false
+      }
+     },
+     {
+      "round": 10,
+      "momentMs": 900,
+      "extra": 0,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T134226/29-crash-normal",
+       "affected": 1,
+       "recovered": true,
+       "readyAgainSeconds": 1.417,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T134226/30-crash-control-unused",
+       "affected": 1,
+       "recovered": true,
+       "readyAgainSeconds": 1.422,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T134226/28-crash-normal-2",
+       "affected": 4,
+       "extra": 3,
+       "noisy": true
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

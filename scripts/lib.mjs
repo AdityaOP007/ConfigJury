@@ -9,7 +9,14 @@ import { fileURLToPath } from "node:url";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const CHART = path.join(ROOT, "sample-app", "chart");
-export const CLUSTER = "configjury";
+/** With CONFIGJURY_COPY=<name>, a second clone uses a cluster and a results database of its own. */
+const COPY = process.env.CONFIGJURY_COPY ? `-${process.env.CONFIGJURY_COPY}` : "";
+if (!/^(-[a-z0-9]{1,20})?$/.test(COPY)) throw new Error("CONFIGJURY_COPY may only have a-z and 0-9, up to 20 letters");
+export const CLUSTER = `configjury${COPY}`;
+export const RESULTS_DB = `configjury-results-db${COPY}`;
+export const RESULTS_VOLUME = `configjury-results-data${COPY}`;
+export const RESULTS_PORT = Number(process.env.CONFIGJURY_DB_PORT ?? 55432);
+export const OPEN_PORT = Number(process.env.CONFIGJURY_OPEN_PORT ?? 18080);
 export const CONTEXT = `kind-${CLUSTER}`;
 export const NAMESPACE = "configjury-sample";
 export const RELEASE = "sample-app";
@@ -19,6 +26,9 @@ const PASSWORD_OBJECT = "sample-app-db";
 /**
  * Runs a program. With `show`, its output goes to the screen; otherwise it is returned.
  * With `detached`, Ctrl+C in the terminal does not reach it, so a cleanup can finish.
+ * @param {string} command
+ * @param {string[]} args
+ * @param {{ input?: string, show?: boolean, detached?: boolean }} [options]
  * @returns {Promise<string>}
  */
 export function run(command, args, { input = undefined, show = false, detached = false } = {}) {

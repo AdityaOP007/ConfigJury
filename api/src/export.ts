@@ -4,9 +4,9 @@ import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promise
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { createApp } from "./app.ts";
-import { connect, readerPassword } from "./database.ts";
+import { closeReaders, connect, readerPassword } from "./database.ts";
 import { ROOT } from "./files.ts";
-import type { SettingsAnswer } from "./types.ts";
+import type { ProjectAnswer, ProjectSummary, SettingsAnswer } from "./types.ts";
 
 export const DEMO = path.join(ROOT, "web/demo/data");
 const SUSPICIOUS = /password|passwd|secret_|api_?key|token|BEGIN [A-Z ]*PRIVATE KEY|postgres(ql)?:\/\/|\/home\/|configjury-run-/i;
@@ -27,7 +27,7 @@ export function checkForSecrets(name: string, text: string, known: string[]): vo
 
 export async function exportDemo(target = DEMO): Promise<string[]> {
   const database = connect();
-  const server = createApp(database.query, { later: false }).listen(0, "127.0.0.1");
+  const server = createApp(database.query, { saved: true }).listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   try {
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/`;
@@ -38,7 +38,11 @@ export async function exportDemo(target = DEMO): Promise<string[]> {
       return body;
     };
     const settings: SettingsAnswer = await get("settings");
-    const names = ["settings", "batches", ...settings.settings.map((s) => `settings/${s.name}`)];
+    const { projects }: { projects: ProjectSummary[] } = await get("projects");
+    const tests = (await Promise.all(projects.map(async (p) => ((await get(`projects/${p.name}`)) as ProjectAnswer).tests.map((t) => ({ ...t, project: p.name }))))).flat();
+    const results = tests.map((t) => `projects/${t.project}/results/${t.batch}`);
+    settings.savedTo = [settings.testedTo, ...tests.map((t) => t.startedAt)].sort().at(-1)!;
+    const names = ["settings", "batches", "projects", ...settings.settings.map((s) => `settings/${s.name}`), ...projects.map((p) => `projects/${p.name}`), ...results];
     const known = await passwords();
     const files = await Promise.all(names.map(async (name) => {
       const text = JSON.stringify(name === "settings" ? settings : await get(name), null, 1) + "\n";
@@ -58,6 +62,7 @@ export async function exportDemo(target = DEMO): Promise<string[]> {
   } finally {
     server.close();
     await database.close();
+    await closeReaders();
   }
 }
 

@@ -30,6 +30,11 @@ export function HowPage() {
           <div key={v}><dt className="mb-1"><VerdictMark verdict={v} /></dt><dd>{WORDS[v].meaning}{v === "NO EFFECT FOUND" && " It does not mean that the line can be deleted. Another failure might still need it."}</dd></div>
         ))}
       </dl>
+      <h2 className="mb-3 text-2xl">How much is only luck?</h2>
+      <p className="mb-14 max-w-[42rem]">
+        Even two identical copies never behave exactly the same. So in every newer test, each round has a second copy with the line. If those
+        two identical copies clearly differ, even once, the test was too noisy and the verdict is Unproven. We keep that answer, also when it is not the one we hoped for.
+      </p>
       <h2 className="mb-3 text-2xl">Who tests the tester?</h2>
       <p className="mb-14 max-w-[42rem]">
         Two lines were added on purpose. One is known to matter, and the other is known to do nothing. The code that gives the verdicts

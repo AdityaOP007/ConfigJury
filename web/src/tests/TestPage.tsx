@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import type { Failure, TestAnswer } from "../../../api/src/types.ts";
-import { minutes, moment, runLink, SHOP, signed } from "../data.ts";
-import { Show } from "../states.tsx";
+import { minutes, moment, runLink, SHOP, signed, testsLink } from "../data.ts";
+import { ProblemBox, Show } from "../states.tsx";
 import { Test } from "../SettingPage.tsx";
-import { VerdictMark, WORDS } from "../verdict.tsx";
+import { FAILURE_NAMES, OutOfDate, VerdictMark, WORDS } from "../verdict.tsx";
 import { useLive } from "./live.ts";
-import { CancelButton, FAILURE_NAMES, KIND, LostBox, ProblemBox, testsLink, WorkerOff } from "./parts.tsx";
+import { CancelButton, KIND, LostBox, WorkerOff } from "./parts.tsx";
 
 const isOver = (t: TestAnswer) => t.state !== "waiting" && t.state !== "running";
 const STEPS = ["install", "load", "failure", "cleanup"] as const;
@@ -98,6 +98,7 @@ function Outcome({ t }: { t: TestAnswer }) {
     return (
       <div className="mb-10 space-y-4" data-outcome="verdict">
         <p><VerdictMark verdict={t.verdict} big /></p>
+        <OutOfDate changes={t.outdated} />
         <p className="max-w-[44rem]">{b && `Without the line, things got clearly worse in ${b.worse} of ${b.rounds.length} rounds${b.lostRecovery === null ? "" : `, and only the copy without it failed to recover in ${b.lostRecovery} of ${b.rounds.length}`}.`} {WORDS[t.verdict].meaning}</p>
         {t.original !== null && (
           <div className={differs ? "max-w-[44rem] border-l-4 border-ink pl-4" : "max-w-[44rem]"} data-compare={differs ? "differs" : "same"}>

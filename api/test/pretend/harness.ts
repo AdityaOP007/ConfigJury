@@ -14,9 +14,9 @@ import type { TestAnswer } from "../../src/types.ts";
 // Each test file has its own world, so the files can run at the same time.
 const port = Number(process.env.WORLD_PORT);
 export const w = await makeWorld(path.join(ROOT, `node_modules/.cache/world-${port}`), port);
-const [{ createApp }, { connect, QUEUER, READER }, { cancel, listTests }] = await Promise.all([import("../../src/app.ts"), import("../../src/database.ts"), import("../../src/queue.ts")]);
+const [{ suggester }, { pretendGitHub }, { createApp }, { connect, QUEUER, READER }, { cancel, listTests }] = await Promise.all([import("../../src/suggest.ts"), import("./github.ts"), import("../../src/app.ts"), import("../../src/database.ts"), import("../../src/queue.ts")]);
 export const queue = connect(w.port, QUEUER), results = connect(w.port, READER);
-const server = createApp(results.query, { queue }).listen(0, "127.0.0.1");
+const server = createApp(results.query, { queue, suggest: suggester({ gh: pretendGitHub(w.folder), imageTag: async () => "pretend" }) }).listen(0, "127.0.0.1");
 await new Promise((r) => server.once("listening", r));
 export const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 const workers: ChildProcess[] = [];
@@ -41,7 +41,7 @@ export const nothingLeft = () => {
   assert.deepEqual(pretendRunners(w.folder), []);
 };
 
-beforeEach(() => { for (const name of ["problem", "battery", "fail", "worse"] as const) set(w.folder, name, null); set(w.folder, "speed", "20"); });
+beforeEach(() => { for (const name of ["problem", "battery", "fail", "worse", "github"] as const) set(w.folder, name, null); set(w.folder, "speed", "20"); });
 afterEach(async () => {
   for (const { id } of await listTests(queue.query)) await cancel(queue.query, id);
   workers.push(startWorker(w)); // Someone must be there to finish the cancelling.

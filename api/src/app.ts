@@ -1,11 +1,12 @@
 // The web server: the API and the built website. Results can only be read. The only things that
-// can be changed are in the queue: start a test, and cancel one.
+// can be changed are the queue (start a test, and cancel one) and, after a preview, a draft on GitHub.
 import express, { type NextFunction, type Request, type Response } from "express";
 import { isOff, NotSetUp, resultsOf, type Database, type Query } from "./database.ts";
 import { logAction } from "./log.ts";
 import { allProjects, projectInfo, SHOP } from "./projects.ts";
 import { cancel, findTest, QueueFull, readStart, start } from "./queue.ts";
 import { allBatches, allSettings, oneProject, oneProjectResult, oneRun, oneSetting } from "./results.ts";
+import type { Suggester } from "./suggest.ts";
 import { allTests, oneTest } from "./tests.ts";
 import type { ErrorCode } from "./types.ts";
 
@@ -17,6 +18,7 @@ const MESSAGES: Record<ErrorCode, [status: number, message: string]> = {
   not_from_here: [403, "Tests can only be started and cancelled from ConfigJury's own page."],
   queue_full: [409, "The queue is full. Wait for a test to end, or remove one."],
   already_over: [409, "This test is already over."],
+  not_possible: [409, "This change cannot be suggested."],
   internal: [500, "Something went wrong while reading the results."],
 };
 const fail = (res: Response, error: ErrorCode) => {
@@ -35,8 +37,10 @@ export interface AppOptions {
   website?: string;
   /** Without a queue nothing can be started, and there is no route for it. */
   queue?: Database;
-  /** Show tests from the website beside the original results. The export for the demo does not. */
-  later?: boolean;
+  /** For the demo's saved copy: only results whose files are in Git, and nothing about this computer. */
+  saved?: boolean;
+  /** Suggesting a change on GitHub. Without it, there is no route for it. */
+  suggest?: Suggester;
   /** Where the results of other projects are read. */
   resultsFor?: (project: string) => Query;
   log?: typeof logAction;
@@ -52,7 +56,8 @@ function isFromOwnPage(req: Request): boolean {
     && req.headers["x-configjury"] === "1" && /^application\/json(;|$)/i.test(req.headers["content-type"] ?? "");
 }
 
-export function createApp(query: Query, { website, queue, later = true, resultsFor = (p) => (p === SHOP ? query : resultsOf(p)), log = logAction }: AppOptions = {}) {
+export function createApp(query: Query, { website, queue, saved = false, suggest, resultsFor = (p) => (p === SHOP ? query : resultsOf(p)), log = logAction }: AppOptions = {}) {
+  const which = saved ? "saved" : "all";
   const app = express();
   app.disable("x-powered-by");
 
@@ -65,10 +70,11 @@ export function createApp(query: Query, { website, queue, later = true, resultsF
       "Referrer-Policy": "no-referrer",
     });
     if (req.method === "GET" || req.method === "HEAD") return next();
-    if (!queue || req.method !== "POST" || !/^\/api\/tests(\/\d+\/cancel)?$/.test(req.path)) return void res.set("Allow", "GET, HEAD").status(405).end();
+    const known = (queue && /^\/api\/tests(\/\d+\/cancel)?$/.test(req.path)) || (suggest && /^\/api\/suggestions\/(preview|create)$/.test(req.path));
+    if (!known || req.method !== "POST") return void res.set("Allow", "GET, HEAD").status(405).end();
     // Refused requests are written down too.
     res.on("finish", () => {
-      const action = /\/cancel$/.test(req.path) ? "cancel" as const : "start" as const;
+      const action = req.path.startsWith("/api/suggestions/") ? (req.path.endsWith("/create") ? "suggest" as const : "preview" as const) : req.path.endsWith("/cancel") ? "cancel" as const : "start" as const;
       log({ action, result: res.locals.result ?? "internal", ...res.locals.about });
     });
     if (!isFromOwnPage(req)) return fail(res, "not_from_here");
@@ -80,10 +86,10 @@ export function createApp(query: Query, { website, queue, later = true, resultsF
     if (found === null) return fail(res, "not_found");
     res.set("Cache-Control", "no-store").json(found);
   };
-  app.get("/api/settings", (_req, res) => send(res, allSettings(query, later)));
+  app.get("/api/settings", (_req, res) => send(res, allSettings(query, which)));
   app.get("/api/settings/:name", (req, res) => {
     if (!SETTING.test(req.params.name)) return fail(res, "bad_input");
-    return send(res, oneSetting(query, req.params.name, later));
+    return send(res, oneSetting(query, req.params.name, which));
   });
   app.get("/api/batches", (_req, res) => send(res, allBatches(query)));
   app.get("/api/runs/:batch/:run", (req, res) => {
@@ -91,17 +97,16 @@ export function createApp(query: Query, { website, queue, later = true, resultsF
     if (!BATCH.test(batch) || !RUN.test(run)) return fail(res, "bad_input");
     return send(res, oneRun(query, `${batch}/${run}`));
   });
-  // The other projects. Without "later", as in the export for the demo, there are none.
-  if (later) {
+  {
     const about = async (res: Response, name: string, answer: (info: NonNullable<Awaited<ReturnType<typeof projectInfo>>>) => Promise<unknown>) => {
       const info = await projectInfo(name); // Knows only real folders, so no other name gets any further.
       return info ? send(res, answer(info)) : fail(res, "not_found");
     };
-    app.get("/api/projects", (_req, res) => send(res, allProjects().then((projects) => ({ projects }))));
-    app.get("/api/projects/:project", (req, res) => about(res, req.params.project, (info) => oneProject(resultsFor(info.name), info)));
+    app.get("/api/projects", (_req, res) => send(res, allProjects().then((projects) => ({ projects: saved ? projects.map((p) => ({ ...p, checkedAt: null })) : projects }))));
+    app.get("/api/projects/:project", (req, res) => about(res, req.params.project, (info) => oneProject(resultsFor(info.name), info, which)));
     app.get("/api/projects/:project/results/:batch", (req, res) => {
       if (!BATCH.test(req.params.batch)) return fail(res, "bad_input");
-      return about(res, req.params.project, (info) => oneProjectResult(resultsFor(info.name), info, req.params.batch));
+      return about(res, req.params.project, (info) => oneProjectResult(resultsFor(info.name), info, req.params.batch, which));
     });
     app.get("/api/projects/:project/runs/:batch/:run", (req, res) => {
       const { project, batch, run } = req.params;
@@ -137,6 +142,40 @@ export function createApp(query: Query, { website, queue, later = true, resultsF
       if (!done) return fail(res, done === null ? "not_found" : "already_over");
       res.locals.result = "accepted";
       res.status(202).json({ id: Number(req.params.id) });
+    });
+  }
+  if (suggest) {
+    // Only names of real projects and lines get any further.
+    const about = async (project: unknown, setting: unknown) => {
+      if (typeof project !== "string" || typeof setting !== "string" || !SETTING.test(setting)) return null;
+      const info = await projectInfo(project);
+      return info?.project?.settings.some((s) => s.name === setting) ? { info, setting } : null;
+    };
+    app.get("/api/suggestions/:project/:setting", async (req, res) => {
+      const wanted = await about(req.params.project, req.params.setting);
+      if (!wanted) return fail(res, "not_found");
+      return send(res, suggest.check(resultsFor(wanted.info.name), wanted.info, wanted.setting));
+    });
+    // The preview asks GitHub and changes nothing. It is a POST so that no other website can cause it.
+    app.post("/api/suggestions/preview", express.json({ limit: "1kb" }), async (req, res) => {
+      const wanted = await about(req.body?.project, req.body?.setting);
+      if (!wanted) return fail(res, "bad_input");
+      const answer = await suggest.preview(resultsFor(wanted.info.name), wanted.info, wanted.setting);
+      res.locals.about = { project: wanted.info.name, setting: wanted.setting };
+      res.locals.result = answer.possible ? "shown" : "not_possible";
+      res.json(answer);
+    });
+    app.post("/api/suggestions/create", express.json({ limit: "1kb" }), async (req, res) => {
+      const wanted = await about(req.body?.project, req.body?.setting);
+      if (!wanted || typeof req.body.id !== "string" || !/^[0-9a-f]{64}$/.test(req.body.id)) return fail(res, "bad_input");
+      res.locals.about = { project: wanted.info.name, setting: wanted.setting };
+      const answer = await suggest.create(resultsFor(wanted.info.name), wanted.info, wanted.setting, req.body.id);
+      if ("reasons" in answer) {
+        res.locals.result = "not_possible";
+        return void res.status(409).json({ error: "not_possible", message: answer.reasons.join(" ") });
+      }
+      res.locals.result = "created";
+      res.status(201).json(answer);
     });
   }
   app.use("/api", (_req, res) => fail(res, "not_found"));

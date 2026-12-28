@@ -39,9 +39,9 @@ export function BatchesPage() {
           <article className="bg-sheet px-4 py-8 sm:px-10 sm:py-12">
             <h1 tabIndex={-1} className="mb-5 text-4xl sm:text-5xl">Batches</h1>
             <p className="mb-8 max-w-[44rem]">
-              Every verdict comes from one of these experiments. The seed decides the random order of the runs. The checksums are fingerprints:
+              The original verdicts come from these experiments. The seed decides the random order of the runs. The checksums are fingerprints:
               if the rules, the shop or the test had changed by a single letter, they would be different.
-              {!DEMO && <> Tests that were started from this website are on the page <a href="#/tests">Tests</a>.</>}
+              {DEMO ? " Later tests are on the page of their line or project." : <> Tests that were started from this website are on the page <a href="#/tests">Tests</a>.</>}
             </p>
             <ol>{real.map((b) => <Batch key={b.id} b={b} n={real.filter((o) => o.phase === b.phase && o.startedAt <= b.startedAt).length} />)}</ol>
             <details className="border-t border-line pt-6">

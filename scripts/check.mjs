@@ -1,6 +1,7 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { parse } from "yaml";
 import { assertOnlyRemoved, flattenYaml } from "./chart.mjs";
 import {
   CHART, NAMESPACE, RELEASE, ROOT, ensurePassword, getJson, helm, installApp, kubectl, main, portForward,
@@ -98,10 +99,13 @@ async function render(tag, removed) {
 }
 
 async function settingsRemovable(tag) {
-  const names = Object.keys(SETTINGS);
+  // A line that was removed for good, for example by a merged pull request, cannot be removed again.
+  const { app } = parse(await readFile(path.join(CHART, "values.yaml"), "utf8"));
+  const names = Object.keys(SETTINGS).filter((name) => app[name] !== undefined && app[name] !== null);
+  const gone = Object.keys(SETTINGS).filter((name) => !names.includes(name));
   const [normal, ...variants] = await Promise.all([render(tag, []), ...names.map((name) => render(tag, [name]))]);
   names.forEach((name, i) => assertOnlyRemoved(name, SETTINGS[name], normal, variants[i]));
-  return `${names.length} settings removed one at a time: ${names.join(", ")}`;
+  return `${names.length} settings removed one at a time: ${names.join(", ")}${gone.length ? `. Already gone from the values: ${gone.join(", ")}` : ""}`;
 }
 
 // ---- 5 ----
@@ -136,6 +140,12 @@ const SECRET_PATTERNS = [
   /postgres(ql)?:\/\/[^:\s/]+:[^@\s$]+@/i,
 ];
 
+// Read by a person: only placeholders such as "change_me_in_local_env". Allowed with exactly this content (SHA-256), so any
+// change is reported again. It is part of a tested project, so it cannot be edited to please this check.
+const READ_AND_HARMLESS = {
+  "projects/forgeflow-items/service/.env.example": "2af3d749e1865cd7de8c3e0085ee295382ddf45cf1bb0e3aa8a3a2aaef190fd5",
+};
+
 async function noSecrets() {
   const password = await readPassword(NAMESPACE);
   const list = async (args) => (await run("git", ["ls-files", "-z", ...args])).split("\0").filter(Boolean);
@@ -144,12 +154,13 @@ async function noSecrets() {
   const problems = [];
   await Promise.all(
     [...tracked, ...untracked].map(async (file) => {
-      if (/(^|\/)\.env(\.|$)|\.(pem|key|p12)$/.test(file)) problems.push(`${file} (secret file type)`);
       const text = await readFile(path.join(ROOT, file), "utf8").catch((error) => {
         if (error.code === "ENOENT") return ""; // Deleted, but still listed by Git.
         throw error;
       });
       if (text.includes(password)) problems.push(`${file} (contains the live database password)`);
+      if (file in READ_AND_HARMLESS && createHash("sha256").update(text).digest("hex") === READ_AND_HARMLESS[file]) return;
+      if (/(^|\/)\.env(\.|$)|\.(pem|key|p12)$/.test(file)) problems.push(`${file} (secret file type)`);
       text.split(/\r?\n/).forEach((line, i) => {
         if (SECRET_PATTERNS.some((pattern) => pattern.test(line))) problems.push(`${file}:${i + 1}`);
       });

@@ -4,8 +4,10 @@
  "control": false,
  "firstLine": 10,
  "lastLine": 10,
+ "gone": false,
  "verdict": "UNPROVEN",
  "summary": "We have not tested this line yet.",
+ "outdated": [],
  "removed": [
   "  cpuLimit: 500m"
  ],
@@ -19,5 +21,8 @@
  "notShown": [
   "That the limit acts does not mean that it is needed.",
   "A test for this line would have to compare copies with and without it under heavy load."
- ]
+ ],
+ "laterDiffers": [],
+ "current": [],
+ "later": []
 }

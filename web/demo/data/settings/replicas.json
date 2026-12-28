@@ -4,8 +4,14 @@
  "control": false,
  "firstLine": 25,
  "lastLine": 25,
+ "gone": false,
  "verdict": "NEEDED",
  "summary": "With one copy instead of three, every crash hurt more users.",
+ "outdated": [
+  "the app’s image",
+  "the file with the tested settings, which is a new one now",
+  "the rules (version 1, now 3)"
+ ],
  "removed": [
   "  replicas: 3"
  ],
@@ -17,6 +23,11 @@
    "startedAt": "2026-12-25T15:50:03.760Z",
    "rulesVersion": 1,
    "verdict": "NEEDED",
+   "outdated": [
+    "the app’s image",
+    "the file with the tested settings, which is a new one now",
+    "the rules (version 1, now 3)"
+   ],
    "phase": "Phase 3A",
    "report": "runner/REPORT-3A.md",
    "failures": [
@@ -37,6 +48,11 @@
    "startedAt": "2026-12-25T18:17:35.332Z",
    "rulesVersion": 1,
    "verdict": "NEEDED",
+   "outdated": [
+    "the app’s image",
+    "the file with the tested settings, which is a new one now",
+    "the rules (version 1, now 3)"
+   ],
    "phase": "Phase 3A",
    "report": "runner/REPORT-3A.md",
    "failures": [
@@ -1005,5 +1021,27 @@
   "The test compared three copies with one. It shows that one is too few, not that three is right. Two copies were not tested.",
   "For a gentle removal the same 4 of 10 moments did harm in both batches. More rounds would probably not change Unproven, because the answer is: it depends on the moment.",
   "The load was light: 20 requests per second on one laptop."
+ ],
+ "laterDiffers": [
+  "crash"
+ ],
+ "current": [
+  {
+   "failure": "crash",
+   "verdict": "UNPROVEN"
+  }
+ ],
+ "later": [
+  {
+   "id": null,
+   "batch": "hand-sample-shop-20261226T212024",
+   "startedAt": "2026-12-26T21:20:25.859Z",
+   "failure": "crash",
+   "verdict": "UNPROVEN",
+   "reason": "the test was too noisy: the two normal copies clearly differed in 1 of 10 rounds",
+   "original": "NEEDED",
+   "sameCode": false,
+   "outdated": []
+  }
  ]
 }

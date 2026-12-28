@@ -4,6 +4,8 @@ dist-demo/
 *.log
 .env
 .env.*
+# Examples hold no real value. This one is part of a tested project.
+!.env.example
 *.pem
 *.key
 # Raw results of the runner, about 6 MB for each full experiment

@@ -68,7 +68,7 @@ export async function ensureUsers(port = PORT, ownerFile = path.join(ROOT, "runn
   if (missing.length === 0) return "The two database users of the website are ready.";
 
   const ownerPassword = /^POSTGRES_PASSWORD=(.+)$/m.exec(await readFile(ownerFile, "utf8").catch(() => ""))?.[1];
-  if (!ownerPassword) return "There is no results database yet (runner/.env is missing). Try: pnpm run site:demo";
+  if (!ownerPassword) return "There is no results database yet. To make one with the saved results: node scripts/saved-results.mjs load\nOr look at them without a database: pnpm run site:demo";
   const client = new pg.Client({ host: HOST, port, user: "configjury", database: "configjury", password: ownerPassword, connectionTimeoutMillis: 2000 });
   try {
     await client.connect();

@@ -3,7 +3,8 @@
 import path from "node:path";
 import { linesOf } from "./choices.ts";
 import type { Query } from "./database.ts";
-import type { Info } from "./projects.ts";
+import { changedSince } from "./freshness.ts";
+import { checkedAt, projectInfo, SHOP, type Info } from "./projects.ts";
 import { problemOf } from "./tests.ts";
 import { notes, readSettingsFile, ROOT, VALUES_FILE, type SettingInFile } from "./files.ts";
 import type {
@@ -14,6 +15,13 @@ import type {
 /** Later tests, from the website or the terminal, are kept apart, so they never change what the original batches say. */
 const ORIGINAL = "batch_id NOT LIKE 'web-%' AND batch_id NOT LIKE 'hand-%'";
 const isLater = (batch: string) => /^(web|hand)-/.test(batch);
+/** Which later tests are shown: "saved" leaves out those from the website, because their raw files are not in Git. */
+export type Later = "none" | "all" | "saved";
+/** What a batch tested, for changedSince(). */
+const TESTED = "b.plan->>'imageTag' AS image_tag, (b.plan->>'rulesVersion')::int AS made_by, b.plan->>'rulesChecksum' AS rules_checksum";
+interface TestedRow { batch_id: string; image_tag: string | null; made_by: number | null; rules_checksum: string | null }
+const outdatedOf = (r: TestedRow, info: Info) => changedSince({ batch: r.batch_id, imageTag: r.image_tag, rulesVersion: r.made_by, rulesChecksum: r.rules_checksum }, info);
+const shopInfo = async () => (await projectInfo(SHOP))!;
 const testNumber = (batch: string) => Number(/^web-(\d+)-/.exec(batch)?.[1]) || null;
 const FAILURES: Failure[] = ["gentle", "crash", "freeze", "stall"];
 
@@ -24,45 +32,56 @@ export function agreed(verdicts: Verdict[]): Shown {
   return verdicts.every((v) => v === first) ? first : "BATCHES DISAGREE";
 }
 
-function summary(setting: SettingInFile, verdicts: Verdict[]): SettingSummary {
+function summary(setting: SettingInFile, saved: { verdict: Verdict; outdated: string[] }[]): SettingSummary {
+  const verdicts = saved.map((s) => s.verdict);
   const note = notes.settings[setting.name];
   if (!note) throw new Error(`notes.json has nothing about ${setting.name}`);
   if (verdicts.length === 0 && !note.untested) throw new Error(`${setting.name} has no saved verdict and no reason for that`);
-  return { ...setting, verdict: agreed(verdicts), summary: note.summary };
+  // Out of date only if no batch behind the verdict is up to date. The newest one says why.
+  return { ...setting, verdict: agreed(verdicts), summary: note.summary, outdated: saved.some((s) => s.outdated.length === 0) ? [] : (saved.at(-1)?.outdated ?? []) };
 }
 
 // Practice rounds never get a verdict, so they are not in this table.
-export async function allSettings(query: Query, withLater = false): Promise<SettingsAnswer> {
-  const file = readSettingsFile();
+export async function allSettings(query: Query, which: Later = "none"): Promise<SettingsAnswer> {
+  const [file, info] = [readSettingsFile(), await shopInfo()];
   const [saved, [time], later] = await Promise.all([
-    query<{ setting: string; verdict: Verdict }>(`SELECT setting, verdict FROM verdicts WHERE failure = 'overall' AND ${ORIGINAL} ORDER BY batch_id`),
+    query<{ setting: string; verdict: Verdict } & TestedRow>(`SELECT v.batch_id, v.setting, v.verdict, ${TESTED} FROM verdicts v JOIN batches b ON b.id = v.batch_id WHERE v.failure = 'overall' AND ${ORIGINAL} ORDER BY v.batch_id`),
     query<{ first: Date | null; last: Date | null }>(`SELECT min(started_at) AS first, max(started_at) AS last FROM runs WHERE batch_id IN (SELECT batch_id FROM verdicts WHERE ${ORIGINAL})`),
-    withLater ? laterTests(query) : [],
+    laterTests(query, info, null, which),
   ]);
   return {
     file: { path: VALUES_FILE, lines: file.lines, sameAsTested: file.sameAsTested },
     // Without a single saved verdict there is nothing to show. The website has a screen for that.
     settings: saved.length === 0 ? [] : file.settings.map((s) => ({
-      ...summary(s, saved.filter((v) => v.setting === s.name).map((v) => v.verdict)),
-      ...(withLater && { laterDiffers: FAILURES.filter((f) => later.some((t) => t.setting === s.name && t.failure === f && t.verdict !== t.original)) }),
+      ...summary(s, saved.filter((v) => v.setting === s.name).map((v) => ({ verdict: v.verdict, outdated: outdatedOf(v, info) }))),
+      ...(which !== "none" && laterSummary(later.filter((t) => t.setting === s.name))),
     })),
     testedFrom: time?.first?.toISOString() ?? "",
     testedTo: time?.last?.toISOString() ?? "",
   };
 }
 
+/** What the main page says about later tests of one line. */
+const laterSummary = (later: LaterTest[]) => ({
+  laterDiffers: FAILURES.filter((f) => later.some((t) => t.failure === f && t.verdict !== t.original)),
+  current: FAILURES.flatMap((failure) => {
+    const newest = later.filter((t) => t.failure === failure && t.outdated.length === 0).at(-1);
+    return newest ? [{ failure, verdict: newest.verdict }] : [];
+  }),
+});
+
 /** Full tests from the website and the terminal, each beside the original verdict for the same failure. */
-export async function laterTests(query: Query, setting: string | null = null): Promise<(LaterTest & { setting: string; rulesVersion: number })[]> {
-  const rows = await query<{ batch_id: string; setting: string; failure: Failure; verdict: Verdict; reason: string; rules_version: number; started_at: Date; inputs: string | null }>(
-    `SELECT v.batch_id, v.setting, v.failure, v.verdict, v.reason, v.rules_version, b.started_at, b.plan->>'inputs' AS inputs
+export async function laterTests(query: Query, info: Info, setting: string | null = null, which: Later = "all"): Promise<(LaterTest & { setting: string; rulesVersion: number })[]> {
+  const rows = await query<{ batch_id: string; setting: string; failure: Failure; verdict: Verdict; reason: string; rules_version: number; started_at: Date; inputs: string | null } & TestedRow>(
+    `SELECT ${TESTED}, v.batch_id, v.setting, v.failure, v.verdict, v.reason, v.rules_version, b.started_at, b.plan->>'inputs' AS inputs
      FROM verdicts v JOIN batches b ON b.id = v.batch_id WHERE v.failure <> 'overall' AND ($1::text IS NULL OR v.setting = $1) ORDER BY b.started_at`, [setting]);
   return rows.flatMap((r) => {
-    if (!isLater(r.batch_id)) return [];
+    if (!isLater(r.batch_id) || which === "none" || (which === "saved" && !r.batch_id.startsWith("hand-"))) return [];
     const originals = rows.filter((o) => !isLater(o.batch_id) && o.setting === r.setting && o.failure === r.failure);
     return [{
       id: testNumber(r.batch_id), rulesVersion: r.rules_version, batch: r.batch_id, setting: r.setting, startedAt: r.started_at.toISOString(), failure: r.failure, verdict: r.verdict, reason: r.reason,
       original: originals.length > 0 ? agreed(originals.map((o) => o.verdict)) : null,
-      sameCode: originals.some((o) => o.inputs === r.inputs),
+      sameCode: originals.some((o) => o.inputs === r.inputs), outdated: outdatedOf(r, info),
     }];
   });
 }
@@ -72,8 +91,7 @@ interface SavedPair {
   normalRun: string; changedRun: string; normalRecovered?: boolean | null; changedRecovered?: boolean | null;
   second?: number | null; secondRun?: string | null; secondExtra?: number | null; secondNoisy?: boolean;
 }
-interface VerdictRow {
-  batch_id: string; failure: Failure | "overall"; verdict: Verdict; reason: string; rules_version: number; started_at: Date; limits: Partial<Record<Failure, number>> | null;
+interface VerdictRow extends TestedRow { failure: Failure | "overall"; verdict: Verdict; reason: string; rules_version: number; started_at: Date; limits: Partial<Record<Failure, number>> | null;
   evidence: { pairs?: SavedPair[]; tested?: number; worse?: number; lost?: number; tooNoisy?: number };
 }
 interface RunRow { id: string; ready_again_seconds: number | null; noisy: string | null; used: string | null; evidence: string | null }
@@ -84,7 +102,7 @@ async function savedTests(query: Query, name: string, batch: string | null): Pro
   const values = batch === null ? [name] : [name, batch];
   const [rows, runRows] = await Promise.all([
     query<VerdictRow>(
-      `SELECT v.batch_id, v.failure, v.verdict, v.reason, v.rules_version, v.evidence, b.started_at, b.plan->'limits' AS limits
+      `SELECT ${TESTED}, v.batch_id, v.failure, v.verdict, v.reason, v.rules_version, v.evidence, b.started_at, b.plan->'limits' AS limits
        FROM verdicts v JOIN batches b ON b.id = v.batch_id WHERE v.setting = $1 AND ${which.replaceAll("batch_id", "v.batch_id")} ORDER BY b.started_at`, values),
     query<RunRow>(
       `SELECT r.id, r.ready_again_seconds, r.noisy, u.used, u.evidence FROM runs r
@@ -136,48 +154,50 @@ async function savedTests(query: Query, name: string, batch: string | null): Pro
 export const oneTestResult = async (query: Query, setting: string, batch: string): Promise<FailureTest | null> =>
   (await savedTests(query, setting, batch)).tests[0] ?? null;
 
-export async function oneSetting(query: Query, name: string, withLater = false): Promise<SettingAnswer | null> {
+export async function oneSetting(query: Query, name: string, which: Later = "none"): Promise<SettingAnswer | null> {
   const file = readSettingsFile();
   const setting = file.settings.find((s) => s.name === name);
   if (!setting) return null;
-  const [{ rows, tests }, later] = await Promise.all([savedTests(query, name, null), withLater ? laterTests(query, name) : []]);
+  const info = await shopInfo();
+  const [{ rows, tests }, later] = await Promise.all([savedTests(query, name, null), laterTests(query, info, name, which)]);
   const note = notes.settings[name]!;
   const overallRows = rows.filter((r) => r.failure === "overall");
   return {
-    ...summary(setting, overallRows.map((r) => r.verdict)),
+    ...summary(setting, overallRows.map((r) => ({ verdict: r.verdict, outdated: outdatedOf(r, info) }))),
     removed: file.lines.slice(setting.firstLine - 1, setting.lastLine),
     explanation: note.explanation,
     untested: overallRows.length === 0 ? (note.untested ?? null) : null,
     overall: overallRows.map((o): SavedOverall => ({
-      batch: o.batch_id, startedAt: o.started_at.toISOString(), rulesVersion: o.rules_version, verdict: o.verdict,
+      batch: o.batch_id, startedAt: o.started_at.toISOString(), rulesVersion: o.rules_version, verdict: o.verdict, outdated: outdatedOf(o, info),
       phase: notes.batches[o.batch_id]?.phase ?? "Unknown phase", report: notes.batches[o.batch_id]?.report ?? "",
       failures: FAILURES.flatMap((failure) => rows.filter((r) => r.batch_id === o.batch_id && r.failure === failure)
         .map((r) => ({ failure, verdict: r.verdict, reason: r.reason }))),
     })),
     tests,
     notShown: note.notShown,
-    ...(withLater && { later: later.map(({ setting: _, rulesVersion: _v, ...rest }) => rest) }),
+    ...(which !== "none" && { ...laterSummary(later), later: later.map(({ setting: _, rulesVersion: _v, ...rest }) => rest) }),
   };
 }
 
 /** The page of a project that is not the sample shop. */
-export async function oneProject(query: Query, info: Info): Promise<ProjectAnswer> {
+export async function oneProject(query: Query, info: Info, which: Later = "all"): Promise<ProjectAnswer> {
   const { project, facts, checked } = info;
   return {
-    name: info.name, title: project?.title ?? info.name, checkedAt: checked?.passedAt ?? null, problem: problemOf(info.problem, info.name),
+    name: info.name, title: project?.title ?? info.name, // The saved copy says nothing about the state of this computer.
+    checkedAt: which === "saved" ? null : checkedAt(info), problem: which === "saved" ? null : problemOf(info.problem, info.name),
     chart: !project ? "" : "oci" in project.chart ? `${project.chart.oci} ${project.chart.version}` : path.relative(ROOT, project.chart.path), copies: facts?.copies ?? null,
-    lines: (project?.settings ?? []).map((s) => ({ name: s.name, key: s.value ?? s.line!, fromFinalYaml: s.line !== null, failures: s.failures })),
-    tests: await projectTests(query, info),
+    lines: (project?.settings ?? []).map((s) => ({ name: s.name, key: s.value ?? s.line!, fromFinalYaml: s.line !== null, failures: s.failures, gone: facts?.gone.includes(s.name) ?? false })),
+    tests: await projectTests(query, info, which),
   };
 }
-async function projectTests(query: Query, info: Info): Promise<ProjectTest[]> {
+async function projectTests(query: Query, info: Info, which: Later): Promise<ProjectTest[]> {
   const keys = new Map(linesOf(info).map((l) => [l.name, l.key]));
-  return (await laterTests(query)).map((t) => ({
-    batch: t.batch, test: t.id, startedAt: t.startedAt, setting: t.setting, key: keys.get(t.setting) ?? t.setting, failure: t.failure, verdict: t.verdict, reason: t.reason, rulesVersion: t.rulesVersion,
+  return (await laterTests(query, info, null, which)).map((t) => ({
+    batch: t.batch, test: t.id, startedAt: t.startedAt, setting: t.setting, key: keys.get(t.setting) ?? t.setting, failure: t.failure, verdict: t.verdict, reason: t.reason, rulesVersion: t.rulesVersion, outdated: t.outdated,
   }));
 }
-export async function oneProjectResult(query: Query, info: Info, batch: string): Promise<ProjectResult | null> {
-  const test = (await projectTests(query, info)).find((t) => t.batch === batch);
+export async function oneProjectResult(query: Query, info: Info, batch: string, which: Later = "all"): Promise<ProjectResult | null> {
+  const test = (await projectTests(query, info, which)).find((t) => t.batch === batch);
   const result = test && (await oneTestResult(query, test.setting, batch));
   return result ? { ...test, result } : null;
 }

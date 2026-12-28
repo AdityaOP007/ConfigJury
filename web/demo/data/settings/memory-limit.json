@@ -4,8 +4,10 @@
  "control": false,
  "firstLine": 9,
  "lastLine": 9,
+ "gone": false,
  "verdict": "UNPROVEN",
  "summary": "We have not tested this line yet.",
+ "outdated": [],
  "removed": [
   "  memoryLimit: 256Mi"
  ],
@@ -19,5 +21,8 @@
  "notShown": [
   "Nothing here says that the limit is unnecessary. The app simply never came near it.",
   "A test for this line would have to make the app use far more memory than it did."
- ]
+ ],
+ "laterDiffers": [],
+ "current": [],
+ "later": []
 }

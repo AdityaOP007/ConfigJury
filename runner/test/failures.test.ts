@@ -29,7 +29,7 @@ test("the lock must last 15 seconds", () => {
   assert.equal(stallProblems({ lockedAt: 0, releasedAt: 17_000 }).length, 1);
 });
 test("the experiments in settings.yaml are valid, and an unknown one is refused", async () => {
-  const { settings } = shop;
+  const { settings } = await loadProject("sample-shop");
   assert.deepEqual((await loadExperiment("phase-3b", settings, VERDICT_FAILURES)).tests, {
     freeze: ["liveness-probe", "readiness-probe", "control-unused"], stall: ["db-pool-size", "request-timeout", "control-unused"],
   });

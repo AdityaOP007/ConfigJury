@@ -46,3 +46,9 @@ export function reportVerdicts(): Map<string, string> {
   };
   return new Map(reportTable("runner/REPORT-3B.md", "## All 9 settings").map(([name, verdict]) => [names[name!]!, verdict!.replaceAll("*", "")]));
 }
+
+/** The tests of suggestions remove a line that repeats the app's default. After a merged suggestion one of these is gone. */
+const valuesLines = text("sample-app/chart/values.yaml").split("\n");
+export const REPEATS = [{ setting: "db-pool-size", key: "dbPoolSize", value: 10 }, { setting: "request-timeout", key: "requestTimeoutMs", value: 5000 }]
+  .map((r) => ({ ...r, code: `  ${r.key}: ${r.value}`, line: valuesLines.indexOf(`  ${r.key}: ${r.value}`) + 1 }));
+export const LINE = REPEATS.find((r) => r.line > 0)!;

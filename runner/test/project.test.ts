@@ -78,7 +78,7 @@ test("visitors are spread by their shares, always in the same way", () => {
 test("the sample shop, through its own file, gets the same visitors, lines and moments as before", async () => {
   const shop = await loadProject("sample-shop"), facts = await readFacts(shop);
   assert.deepEqual([facts.copies, facts.readiness, facts.liveness], [3, { periodSeconds: 5, timeoutSeconds: 3, failureThreshold: 2 }, { periodSeconds: 10, timeoutSeconds: 2, failureThreshold: 3 }]);
-  assert.equal(facts.settings.length, 9);
+  assert.equal(facts.settings.length + facts.gone.length, 9);
   const old = JSON.parse(readFileSync(path.join(ROOT, "runner/test/shop-visitors.json"), "utf8"));
   assert.deepEqual(shop.order, old.order);
   assert.deepEqual(planRuns("x", { freeze: ["readiness-probe"] }, 10), planRuns("x", { freeze: ["readiness-probe"] }, 10, { beat: beatOf(facts) }));

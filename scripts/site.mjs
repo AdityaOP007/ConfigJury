@@ -4,7 +4,7 @@ import { spawn, spawnSync } from "node:child_process";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { ROOT, main, run } from "./lib.mjs";
+import { RESULTS_DB, ROOT, main, run } from "./lib.mjs";
 
 const demo = process.argv.includes("--demo");
 const withWorker = !demo && !process.argv.includes("--no-worker");
@@ -14,7 +14,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 
 /** After a restart of the laptop the results database is off. Starts it, if it exists. */
 async function startDatabase() {
-  const name = "configjury-results-db";
+  const name = RESULTS_DB;
   const state = (await run("docker", ["inspect", "-f", "{{.State.Status}}", name]).catch(() => "")).trim();
   if (state !== "exited" && state !== "created") return;
   await run("docker", ["start", name]);
@@ -64,14 +64,14 @@ await main(async () => {
       res.writeHead(body ? 200 : 404, { "Content-Type": TYPES[path.extname(file)] ?? "text/plain" }).end(body ?? "Not found");
     };
   } else {
-    const [{ ensureUsers }, { connect, PORT: DATABASE, QUEUER }, { createApp }] = await Promise.all([
-      import("../api/src/users.ts"), import("../api/src/database.ts"), import("../api/src/app.ts"),
+    const [{ ensureUsers }, { connect, PORT: DATABASE, QUEUER }, { createApp }, { suggester }] = await Promise.all([
+      import("../api/src/users.ts"), import("../api/src/database.ts"), import("../api/src/app.ts"), import("../api/src/suggest.ts"),
     ]);
     if (withWorker) {
       await startDatabase();
       console.log(await ensureUsers());
     }
-    handler = createApp(connect().query, { website: path.join(ROOT, "web/dist"), queue: connect(DATABASE, QUEUER) });
+    handler = createApp(connect().query, { website: path.join(ROOT, "web/dist"), queue: connect(DATABASE, QUEUER), suggest: suggester() });
   }
   const server = http.createServer((req, res) => {
     Promise.resolve(handler(req, res)).catch(() => res.writeHead(400).end());

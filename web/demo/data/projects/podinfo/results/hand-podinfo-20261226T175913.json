@@ -1,0 +1,315 @@
+{
+ "batch": "hand-podinfo-20261226T175913",
+ "test": null,
+ "startedAt": "2026-12-26T17:59:14.047Z",
+ "setting": "replicas",
+ "key": "replicaCount",
+ "failure": "crash",
+ "verdict": "NEEDED",
+ "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+ "rulesVersion": 3,
+ "outdated": [],
+ "result": {
+  "failure": "crash",
+  "limit": 10,
+  "limitSource": "runner/VERDICT-RULES-V3.md",
+  "verdict": "NEEDED",
+  "title": "A copy crashes",
+  "whatHappened": "One running copy of the app was killed at once, with no chance to finish anything.",
+  "proof": "One copy was really lost while users were being served.",
+  "batches": [
+   {
+    "batch": "hand-podinfo-20261226T175913",
+    "verdict": "NEEDED",
+    "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+    "tested": 10,
+    "worse": 10,
+    "lostRecovery": 0,
+    "proofExample": "one copy was lost during the load",
+    "tooNoisy": 0,
+    "rounds": [
+     {
+      "round": 1,
+      "momentMs": 0,
+      "extra": 21,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T175913/01-crash-normal",
+       "affected": 1,
+       "recovered": true,
+       "readyAgainSeconds": 1.203,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T175913/03-crash-replicas",
+       "affected": 22,
+       "recovered": true,
+       "readyAgainSeconds": 1.301,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T175913/02-crash-normal-2",
+       "affected": 1,
+       "extra": 0,
+       "noisy": false
+      }
+     },
+     {
+      "round": 2,
+      "momentMs": 100,
+      "extra": 232,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T175913/28-crash-normal",
+       "affected": 8,
+       "recovered": true,
+       "readyAgainSeconds": 2.104,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T175913/30-crash-replicas",
+       "affected": 240,
+       "recovered": true,
+       "readyAgainSeconds": 12.211,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T175913/29-crash-normal-2",
+       "affected": 7,
+       "extra": -1,
+       "noisy": false
+      }
+     },
+     {
+      "round": 3,
+      "momentMs": 200,
+      "extra": 29,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T175913/25-crash-normal",
+       "affected": 9,
+       "recovered": true,
+       "readyAgainSeconds": 1.987,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T175913/26-crash-replicas",
+       "affected": 38,
+       "recovered": true,
+       "readyAgainSeconds": 2.137,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T175913/27-crash-normal-2",
+       "affected": 4,
+       "extra": -5,
+       "noisy": false
+      }
+     },
+     {
+      "round": 4,
+      "momentMs": 300,
+      "extra": 31,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T175913/15-crash-normal",
+       "affected": 5,
+       "recovered": true,
+       "readyAgainSeconds": 1.9,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T175913/13-crash-replicas",
+       "affected": 36,
+       "recovered": true,
+       "readyAgainSeconds": 2.025,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T175913/14-crash-normal-2",
+       "affected": 5,
+       "extra": 0,
+       "noisy": false
+      }
+     },
+     {
+      "round": 5,
+      "momentMs": 400,
+      "extra": 30,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T175913/21-crash-normal",
+       "affected": 4,
+       "recovered": true,
+       "readyAgainSeconds": 1.812,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T175913/19-crash-replicas",
+       "affected": 34,
+       "recovered": true,
+       "readyAgainSeconds": 1.935,
+       "noisy": "programs waited 100 ms or more for the disk in 4 of the seconds",
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T175913/20-crash-normal-2",
+       "affected": 5,
+       "extra": 1,
+       "noisy": false
+      }
+     },
+     {
+      "round": 6,
+      "momentMs": 500,
+      "extra": 28,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T175913/08-crash-normal",
+       "affected": 4,
+       "recovered": true,
+       "readyAgainSeconds": 1.694,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T175913/09-crash-replicas",
+       "affected": 32,
+       "recovered": true,
+       "readyAgainSeconds": 1.588,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T175913/07-crash-normal-2",
+       "affected": 5,
+       "extra": 1,
+       "noisy": false
+      }
+     },
+     {
+      "round": 7,
+      "momentMs": 600,
+      "extra": 25,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T175913/23-crash-normal",
+       "affected": 5,
+       "recovered": true,
+       "readyAgainSeconds": 1.612,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T175913/24-crash-replicas",
+       "affected": 30,
+       "recovered": true,
+       "readyAgainSeconds": 1.71,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T175913/22-crash-normal-2",
+       "affected": 5,
+       "extra": 0,
+       "noisy": false
+      }
+     },
+     {
+      "round": 8,
+      "momentMs": 700,
+      "extra": 26,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T175913/11-crash-normal",
+       "affected": 2,
+       "recovered": true,
+       "readyAgainSeconds": 1.504,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T175913/12-crash-replicas",
+       "affected": 28,
+       "recovered": true,
+       "readyAgainSeconds": 1.612,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T175913/10-crash-normal-2",
+       "affected": 4,
+       "extra": 2,
+       "noisy": false
+      }
+     },
+     {
+      "round": 9,
+      "momentMs": 800,
+      "extra": 223,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T175913/16-crash-normal",
+       "affected": 3,
+       "recovered": true,
+       "readyAgainSeconds": 1.372,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T175913/17-crash-replicas",
+       "affected": 226,
+       "recovered": true,
+       "readyAgainSeconds": 11.512,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T175913/18-crash-normal-2",
+       "affected": 0,
+       "extra": -3,
+       "noisy": false
+      }
+     },
+     {
+      "round": 10,
+      "momentMs": 900,
+      "extra": 23,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T175913/05-crash-normal",
+       "affected": 1,
+       "recovered": true,
+       "readyAgainSeconds": 1.483,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T175913/06-crash-replicas",
+       "affected": 24,
+       "recovered": true,
+       "readyAgainSeconds": 1.435,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T175913/04-crash-normal-2",
+       "affected": 2,
+       "extra": 1,
+       "noisy": false
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

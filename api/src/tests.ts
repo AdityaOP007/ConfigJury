@@ -1,5 +1,6 @@
 // Puts the queue and the saved runs together for the website. Verdicts come from the
 // "verdicts" table, as everywhere. The differences shown during a test are plain subtractions.
+import { CLUSTER } from "../../scripts/lib.mjs";
 import { nextAttempt } from "../../runner/src/plan.ts";
 import { choices, estimateFor, FULL_RUNS, linesOf, secondsFor } from "./choices.ts";
 import type { Query } from "./database.ts";
@@ -11,13 +12,13 @@ import type { LaterTest, LiveRound, LiveSide, Problem, ProblemCode, TestAnswer, 
 const PROBLEMS: Record<ProblemCode, [text: string, command?: string]> = {
   docker_off: ["Docker does not answer. Start it, and the test begins by itself.", "sudo systemctl start docker"],
   cluster_missing: ["The test cluster does not exist yet. Create it, and the test begins by itself.", "pnpm run setup"],
-  cluster_off: ["The test cluster is switched off. Start it, and the test goes on by itself.", "docker start configjury-control-plane"],
+  cluster_off: ["The test cluster is switched off. Start it, and the test goes on by itself.", `docker start ${CLUSTER}-control-plane`],
   cluster_not_ready: ["The test cluster is on, but not ready yet. This usually takes less than a minute."],
   inotify_low: ["Linux allows too few watched files for several clusters. The test could fail halfway. Raise the limit, and the test begins by itself.", "sudo sysctl fs.inotify.max_user_instances=512 fs.inotify.max_user_watches=524288"],
   disk_full: ["Less than 5 GB of disk space is free. Free some space, and the test begins by itself."],
   other_runner: ["Another test runner is working, for example one that was started in a terminal. Only one may work at a time, so this test waits for it."],
   paused: ["The website was stopped during this test. The finished runs are saved, and the test goes on from there."],
-  cleaning_waits: ["Something of this test may still be in the cluster, and the cluster does not answer. It is cleaned up as soon as the cluster is back.", "docker start configjury-control-plane"],
+  cleaning_waits: ["Something of this test may still be in the cluster, and the cluster does not answer. It is cleaned up as soon as the cluster is back.", `docker start ${CLUSTER}-control-plane`],
   code_changed: ["The code of the test changed while it was interrupted. Old and new runs would not be comparable, so it was not continued. Please start it again."],
   cannot_stay_awake: ["The laptop could not be kept awake, so nothing was started."],
   runner_error: ["The runner stopped with an error three times. Its log is in the folder api/logs."],
@@ -33,25 +34,25 @@ export const problemOf = (code: string | null, project: string): Problem | null 
 };
 
 /** A project whose folder is gone keeps its history. */
-const infoOf = async (name: string): Promise<Info> => (await projectInfo(name)) ?? { name, project: null, facts: null, checked: null, problem: "project_broken" };
-const summaryOf = (t: Row, info: Info, verdict: Verdict | null): TestSummary => ({
+const infoOf = async (name: string): Promise<Info> => (await projectInfo(name)) ?? { name, project: null, facts: null, checked: null, files: {}, problem: "project_broken" };
+const summaryOf = (t: Row, info: Info, mine: LaterTest | null): TestSummary => ({
   id: t.id, project: t.project, projectTitle: info.project?.title ?? t.project, kind: t.kind, setting: t.setting, key: linesOf(info).find((l) => l.name === t.setting)?.key ?? t.setting, failure: t.failure, state: t.state, development: t.development,
   cancelling: t.state === "running" && t.cancel_requested_at !== null, problem: problemOf(t.problem, t.project),
   createdAt: t.created_at.toISOString(), startedAt: t.started_at?.toISOString() ?? null, finishedAt: t.finished_at?.toISOString() ?? null,
   estimatedSeconds: estimateFor(info, t.kind, t.setting, t.failure),
-  verdict: t.state === "finished" && t.kind === "full" ? verdict : null,
+  verdict: t.state === "finished" && t.kind === "full" ? (mine?.verdict ?? null) : null, outdated: mine?.outdated ?? [],
 });
-const verdictOf = (t: Row, later: LaterTest[]) => later.find((l) => l.batch === t.batch)?.verdict ?? null;
+const mineOf = (t: Row, later: LaterTest[]) => later.find((l) => l.batch === t.batch) ?? null;
 
 export async function allTests(results: Query, queue: Query, project: string): Promise<TestsAnswer | null> {
   const info = await projectInfo(project);
   if (!info) return null;
-  const [rows, workerOn, later] = await Promise.all([listTests(queue), workerIsOn(queue), laterTests(results)]);
+  const [rows, workerOn, later] = await Promise.all([listTests(queue), workerIsOn(queue), laterTests(results, info)]);
   const shown = rows.filter((t) => t.project === project || t.state === "waiting" || t.state === "running");
   return {
     project: { name: project, title: info.project?.title ?? project, checkedAt: info.checked?.passedAt ?? null }, problem: problemOf(info.problem, project),
     choices: choices(info), workerOn, maxOpen: MAX_OPEN,
-    tests: await Promise.all(shown.map(async (t) => summaryOf(t, await infoOf(t.project), t.project === project ? verdictOf(t, later) : null))),
+    tests: await Promise.all(shown.map(async (t) => summaryOf(t, await infoOf(t.project), t.project === project ? mineOf(t, later) : null))),
   };
 }
 
@@ -66,11 +67,11 @@ export async function oneTest(resultsFor: (project: string) => Query, queue: Que
     listTests(queue), workerIsOn(queue),
     results<PlanRow>("SELECT plan->'runs' AS runs, plan->>'seed' AS seed, (plan->>'rulesVersion')::int AS rules_version FROM batches WHERE id = $1", [t.batch]),
     results<RunRow>("SELECT id, position, status, interrupted, failed + slow AS affected, noisy, reason FROM runs WHERE batch_id = $1 ORDER BY position, started_at", [t.batch]),
-    laterTests(results, t.setting),
+    laterTests(results, info, t.setting),
     t.state === "finished" && t.kind === "full" ? oneTestResult(results, t.setting, t.batch!) : null,
   ]);
   const mine = later.find((l) => l.batch === t.batch);
-  const summary = summaryOf(t, info, mine?.verdict ?? null);
+  const summary = summaryOf(t, info, mine ?? null);
   const places = plan?.runs ?? [];
   const isDone = (position: number) => nextAttempt(runs.filter((r) => r.position === position)) === null;
   const left = places.filter((p) => !isDone(p.position));

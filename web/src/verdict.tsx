@@ -6,6 +6,7 @@ export const WORDS: Record<Shown, { word: string; pen: string; meaning: string }
   "UNPROVEN": { word: "Unproven", pen: "pen-unproven", meaning: "We do not know. The results were mixed, or the line was not tested." },
   "BATCHES DISAGREE": { word: "Batches disagree", pen: "pen-disagree", meaning: "Two batches gave different verdicts, so we do not choose one." },
 };
+export const FAILURE_NAMES: Record<Failure, string> = { gentle: "gentle removal", crash: "crash", freeze: "freeze", stall: "database stall" };
 export const FAILURE_WORDS: Record<Failure, string> = { gentle: "Gentle removal", crash: "Crash", freeze: "Freeze", stall: "Database stall" };
 
 const SHAPES: Record<Shown, string> = {
@@ -34,3 +35,12 @@ export function VerdictMark({ verdict, big = false }: { verdict: Shown; big?: bo
 }
 
 export const ControlLabel = () => <span className="text-sm text-soft">Used to test ConfigJury itself</span>;
+
+/** A verdict is about the app as it was then. "changes" says what is different today. */
+export const OutOfDate = ({ changes, short = false, newer = null }: { changes: string[]; short?: boolean; newer?: string | null }) =>
+  changes.length === 0 ? null : short ? <span className="font-bold" data-outdated>{newer ? "Out of date" : "Out of date, test again"}</span> : (
+    <div className="max-w-[46rem] border-l-4 border-ink pl-4" data-outdated>
+      <p className="font-bold">{newer ? "Out of date" : "Out of date, test again"}</p>
+      <p>Changed since this test: {changes.join("; ")}. {newer ?? "The verdict stays here, but it is about an older version."}</p>
+    </div>
+  );

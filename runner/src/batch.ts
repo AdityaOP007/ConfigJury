@@ -1,11 +1,12 @@
 // The verdict experiment: many rounds in random order, which can be resumed.
 import { createHash, randomBytes } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { loadImage } from "../../scripts/lib.mjs";
 import { imageOf, ready } from "./check.ts";
 import { RESULTS, readRuns, saveJson } from "./cleanup.ts";
-import { RUNNER, loadExperiment, type Setting } from "./config.ts";
+import type { Facts } from "./chart.ts";
+import { RUNNER, loadExperiment } from "./config.ts";
 import { storePlan, storeRuns, storeVerdicts } from "./database.ts";
 import { FULL_ROUNDS, PRACTICE_ROUNDS, VERDICT_FAILURES, beatOf, nextAttempt, planRuns, testsOf, type Plan, type Tests, type VerdictFailure } from "./plan.ts";
 import { fingerprint } from "./inputs.ts";
@@ -19,6 +20,8 @@ import { attemptsAt, isFinished, toCsv, verdictReport } from "./verdict-report.t
 
 const rulesFile = (version: number) => path.join(RUNNER, version === 1 ? "VERDICT-RULES.md" : `VERDICT-RULES-V${version}.md`);
 export const EVIDENCE = path.join(RUNNER, "evidence");
+/** For Git: the checksums of everything a batch tested. They show later whether its verdict is out of date. */
+export const INPUTS = path.join(EVIDENCE, "inputs");
 
 async function readRules(version: number): Promise<{ rulesVersion: number; rulesChecksum: string }> {
   const file = rulesFile(version);
@@ -53,8 +56,9 @@ export const isWeb = (batch: string) => batch.startsWith("web-");
 export const isByHand = (batch: string) => batch.startsWith("hand-");
 export const nameByHand = (project: string) => `hand-${project}-${new Date().toISOString().slice(0, 19).replaceAll(/[-:]/g, "")}`;
 
-function testsOfOne({ setting, failure, rounds, batch }: OneTest, settings: Setting[]): Tests {
+function testsOfOne({ setting, failure, rounds, batch }: OneTest, { settings, gone }: Facts): Tests {
   const found = settings.find((s) => s.name === setting);
+  if (gone.includes(setting)) throw new Error(`"${setting}" was already removed from the values, so there is nothing to test`);
   if (!found) throw new Error(`Unknown setting "${setting}". Use one of: ${settings.filter((s) => s.failures.length > 0).map((s) => s.name).join(", ")}`);
   if (!(found.failures as string[]).includes(failure)) throw new Error(found.failures.length === 0 ? `"${setting}" cannot be tested` : `"${setting}" is not tested with "${failure}". Use: ${found.failures.join(", ")}`);
   if (rounds !== 1 && rounds !== FULL_ROUNDS) throw new Error(`--rounds must be 1 or ${FULL_ROUNDS}`);
@@ -81,7 +85,7 @@ export async function verdictExperiment(options: BatchOptions): Promise<void> {
   const { settings } = facts;
   const app = { ...facts, readyMs: checked.readyMs, extraSeconds: checked.extraSeconds };
   const chosen = resumed || one ? null : await loadExperiment(options.experiment, settings, VERDICT_FAILURES);
-  const tests = resumed ? testsOf(resumed) : one ? testsOfOne(one, settings) : (chosen!.tests as Tests);
+  const tests = resumed ? testsOf(resumed) : one ? testsOfOne(one, facts) : (chosen!.tests as Tests);
 
   const practice = resumed?.practice ?? (one ? one.rounds === 1 : options.practice);
   const rounds = one ? one.rounds : practice ? PRACTICE_ROUNDS : FULL_ROUNDS;
@@ -167,6 +171,10 @@ export async function concludeBatch(batch: string): Promise<void> {
   const csv = isWeb(batch) || plan.practice ? path.join(RESULTS, batch, "runs.csv") : isByHand(batch) ? path.join(EVIDENCE, "apps", `${batch}.csv`) : path.join(EVIDENCE, `${batch}.csv`);
   await mkdir(path.dirname(csv), { recursive: true });
   await writeFile(csv, toCsv(records));
+  if (!plan.practice && !isWeb(batch)) {
+    await mkdir(INPUTS, { recursive: true });
+    await copyFile(path.join(RESULTS, batch, "inputs.json"), path.join(INPUTS, `${batch}.json`));
+  }
   console.log(`Every run: ${path.relative(path.dirname(RUNNER), csv)}`);
   const stored = await withDatabase(plan.project ?? SHOP, async (pool) => {
     await storePlan(pool, plan);

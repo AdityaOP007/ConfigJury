@@ -1,0 +1,315 @@
+{
+ "batch": "hand-forgeflow-items-20261226T201543",
+ "test": null,
+ "startedAt": "2026-12-26T20:15:44.486Z",
+ "setting": "replicas",
+ "key": "replicas",
+ "failure": "crash",
+ "verdict": "NEEDED",
+ "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+ "rulesVersion": 3,
+ "outdated": [],
+ "result": {
+  "failure": "crash",
+  "limit": 10,
+  "limitSource": "runner/VERDICT-RULES-V3.md",
+  "verdict": "NEEDED",
+  "title": "A copy crashes",
+  "whatHappened": "One running copy of the app was killed at once, with no chance to finish anything.",
+  "proof": "One copy was really lost while users were being served.",
+  "batches": [
+   {
+    "batch": "hand-forgeflow-items-20261226T201543",
+    "verdict": "NEEDED",
+    "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+    "tested": 10,
+    "worse": 10,
+    "lostRecovery": 0,
+    "proofExample": "one copy was lost during the load",
+    "tooNoisy": 0,
+    "rounds": [
+     {
+      "round": 1,
+      "momentMs": 0,
+      "extra": 121,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T201543/19-crash-normal",
+       "affected": 1,
+       "recovered": true,
+       "readyAgainSeconds": 6.288,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T201543/21-crash-replicas",
+       "affected": 122,
+       "recovered": true,
+       "readyAgainSeconds": 6.188,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T201543/20-crash-normal-2",
+       "affected": 0,
+       "extra": -1,
+       "noisy": false
+      }
+     },
+     {
+      "round": 2,
+      "momentMs": 100,
+      "extra": 133,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T201543/17-crash-normal",
+       "affected": 6,
+       "recovered": true,
+       "readyAgainSeconds": 7.172,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T201543/16-crash-replicas",
+       "affected": 139,
+       "recovered": true,
+       "readyAgainSeconds": 7.08,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T201543/18-crash-normal-2",
+       "affected": 7,
+       "extra": 1,
+       "noisy": false
+      }
+     },
+     {
+      "round": 3,
+      "momentMs": 200,
+      "extra": 132,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T201543/14-crash-normal",
+       "affected": 6,
+       "recovered": true,
+       "readyAgainSeconds": 7.11,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T201543/13-crash-replicas",
+       "affected": 138,
+       "recovered": true,
+       "readyAgainSeconds": 6.979,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T201543/15-crash-normal-2",
+       "affected": 5,
+       "extra": -1,
+       "noisy": false
+      }
+     },
+     {
+      "round": 4,
+      "momentMs": 300,
+      "extra": 131,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T201543/08-crash-normal",
+       "affected": 5,
+       "recovered": true,
+       "readyAgainSeconds": 7.013,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T201543/07-crash-replicas",
+       "affected": 136,
+       "recovered": true,
+       "readyAgainSeconds": 6.978,
+       "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T201543/09-crash-normal-2",
+       "affected": 7,
+       "extra": 2,
+       "noisy": false
+      }
+     },
+     {
+      "round": 5,
+      "momentMs": 400,
+      "extra": 127,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T201543/11-crash-normal",
+       "affected": 7,
+       "recovered": true,
+       "readyAgainSeconds": 6.798,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T201543/10-crash-replicas",
+       "affected": 134,
+       "recovered": true,
+       "readyAgainSeconds": 6.762,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T201543/12-crash-normal-2",
+       "affected": 4,
+       "extra": -3,
+       "noisy": false
+      }
+     },
+     {
+      "round": 6,
+      "momentMs": 500,
+      "extra": 126,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T201543/27-crash-normal",
+       "affected": 6,
+       "recovered": true,
+       "readyAgainSeconds": 6.785,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T201543/25-crash-replicas",
+       "affected": 132,
+       "recovered": true,
+       "readyAgainSeconds": 6.653,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T201543/26-crash-normal-2",
+       "affected": 4,
+       "extra": -2,
+       "noisy": false
+      }
+     },
+     {
+      "round": 7,
+      "momentMs": 600,
+      "extra": 128,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T201543/03-crash-normal",
+       "affected": 2,
+       "recovered": true,
+       "readyAgainSeconds": 6.674,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T201543/01-crash-replicas",
+       "affected": 130,
+       "recovered": true,
+       "readyAgainSeconds": 6.597,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T201543/02-crash-normal-2",
+       "affected": 2,
+       "extra": 0,
+       "noisy": true
+      }
+     },
+     {
+      "round": 8,
+      "momentMs": 700,
+      "extra": 125,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T201543/30-crash-normal",
+       "affected": 3,
+       "recovered": true,
+       "readyAgainSeconds": 16.592,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T201543/28-crash-replicas",
+       "affected": 128,
+       "recovered": true,
+       "readyAgainSeconds": 6.474,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T201543/29-crash-normal-2",
+       "affected": 2,
+       "extra": -1,
+       "noisy": false
+      }
+     },
+     {
+      "round": 9,
+      "momentMs": 800,
+      "extra": 122,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T201543/06-crash-normal",
+       "affected": 3,
+       "recovered": true,
+       "readyAgainSeconds": 6.396,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T201543/04-crash-replicas",
+       "affected": 125,
+       "recovered": true,
+       "readyAgainSeconds": 6.387,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T201543/05-crash-normal-2",
+       "affected": 1,
+       "extra": -2,
+       "noisy": false
+      }
+     },
+     {
+      "round": 10,
+      "momentMs": 900,
+      "extra": 123,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T201543/23-crash-normal",
+       "affected": 1,
+       "recovered": true,
+       "readyAgainSeconds": 6.386,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T201543/22-crash-replicas",
+       "affected": 124,
+       "recovered": true,
+       "readyAgainSeconds": 6.276,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T201543/24-crash-normal-2",
+       "affected": 3,
+       "extra": 2,
+       "noisy": false
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

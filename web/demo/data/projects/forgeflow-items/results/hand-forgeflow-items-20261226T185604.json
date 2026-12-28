@@ -1,0 +1,315 @@
+{
+ "batch": "hand-forgeflow-items-20261226T185604",
+ "test": null,
+ "startedAt": "2026-12-26T18:56:05.976Z",
+ "setting": "readiness-probe",
+ "key": "readinessProbe",
+ "failure": "freeze",
+ "verdict": "NEEDED",
+ "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+ "rulesVersion": 3,
+ "outdated": [],
+ "result": {
+  "failure": "freeze",
+  "limit": 70,
+  "limitSource": "runner/VERDICT-RULES-V3.md",
+  "verdict": "NEEDED",
+  "title": "A copy freezes",
+  "whatHappened": "One running copy of the app was paused. It was still there, but it answered nobody. We never unpaused it.",
+  "proof": "The frozen copy was taken away from users while it was still frozen. This can only be seen in the normal copy, because the other one has no probe.",
+  "batches": [
+   {
+    "batch": "hand-forgeflow-items-20261226T185604",
+    "verdict": "NEEDED",
+    "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+    "tested": 10,
+    "worse": 10,
+    "lostRecovery": 0,
+    "proofExample": "the frozen copy was taken out of the Service while it was still frozen",
+    "tooNoisy": 0,
+    "rounds": [
+     {
+      "round": 1,
+      "momentMs": 250,
+      "extra": 143,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T185604/03-freeze-normal",
+       "affected": 217,
+       "recovered": true,
+       "readyAgainSeconds": 58.022,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T185604/01-freeze-readiness-probe",
+       "affected": 360,
+       "recovered": true,
+       "readyAgainSeconds": 52.707,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T185604/02-freeze-normal-2",
+       "affected": 213,
+       "extra": -4,
+       "noisy": false
+      }
+     },
+     {
+      "round": 2,
+      "momentMs": 1750,
+      "extra": 177,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T185604/16-freeze-normal",
+       "affected": 191,
+       "recovered": true,
+       "readyAgainSeconds": 66.545,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T185604/18-freeze-readiness-probe",
+       "affected": 368,
+       "recovered": true,
+       "readyAgainSeconds": 51.393,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T185604/17-freeze-normal-2",
+       "affected": 200,
+       "extra": 9,
+       "noisy": false
+      }
+     },
+     {
+      "round": 3,
+      "momentMs": 3250,
+      "extra": 213,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T185604/04-freeze-normal",
+       "affected": 175,
+       "recovered": true,
+       "readyAgainSeconds": 65.06,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T185604/06-freeze-readiness-probe",
+       "affected": 388,
+       "recovered": true,
+       "readyAgainSeconds": 56.644,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T185604/05-freeze-normal-2",
+       "affected": 191,
+       "extra": 16,
+       "noisy": false
+      }
+     },
+     {
+      "round": 4,
+      "momentMs": 4750,
+      "extra": 205,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T185604/15-freeze-normal",
+       "affected": 171,
+       "recovered": true,
+       "readyAgainSeconds": 64.484,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T185604/13-freeze-readiness-probe",
+       "affected": 376,
+       "recovered": true,
+       "readyAgainSeconds": 58.179,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T185604/14-freeze-normal-2",
+       "affected": 174,
+       "extra": 3,
+       "noisy": false
+      }
+     },
+     {
+      "round": 5,
+      "momentMs": 6250,
+      "extra": 210,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T185604/09-freeze-normal",
+       "affected": 177,
+       "recovered": true,
+       "readyAgainSeconds": 62.068,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T185604/08-freeze-readiness-probe",
+       "affected": 387,
+       "recovered": true,
+       "readyAgainSeconds": 56.666,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T185604/07-freeze-normal-2",
+       "affected": 203,
+       "extra": 26,
+       "noisy": false
+      }
+     },
+     {
+      "round": 6,
+      "momentMs": 7750,
+      "extra": 212,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T185604/30-freeze-normal",
+       "affected": 180,
+       "recovered": true,
+       "readyAgainSeconds": 57.483,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T185604/28-freeze-readiness-probe",
+       "affected": 392,
+       "recovered": true,
+       "readyAgainSeconds": 57.098,
+       "noisy": "programs waited 100 ms or more for the disk in 3 of the seconds",
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T185604/29-freeze-normal-2",
+       "affected": 176,
+       "extra": -4,
+       "noisy": false
+      }
+     },
+     {
+      "round": 7,
+      "momentMs": 9250,
+      "extra": 198,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T185604/12-freeze-normal",
+       "affected": 172,
+       "recovered": true,
+       "readyAgainSeconds": 59.063,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T185604/11-freeze-readiness-probe",
+       "affected": 370,
+       "recovered": true,
+       "readyAgainSeconds": 53.817,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T185604/10-freeze-normal-2",
+       "affected": 188,
+       "extra": 16,
+       "noisy": false
+      }
+     },
+     {
+      "round": 8,
+      "momentMs": 10750,
+      "extra": 132,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T185604/26-freeze-normal",
+       "affected": 222,
+       "recovered": true,
+       "readyAgainSeconds": 57.56,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T185604/27-freeze-readiness-probe",
+       "affected": 354,
+       "recovered": true,
+       "readyAgainSeconds": 52.206,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T185604/25-freeze-normal-2",
+       "affected": 218,
+       "extra": -4,
+       "noisy": false
+      }
+     },
+     {
+      "round": 9,
+      "momentMs": 12250,
+      "extra": 148,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T185604/24-freeze-normal",
+       "affected": 211,
+       "recovered": true,
+       "readyAgainSeconds": 66.225,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T185604/23-freeze-readiness-probe",
+       "affected": 359,
+       "recovered": true,
+       "readyAgainSeconds": 60.927,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T185604/22-freeze-normal-2",
+       "affected": 203,
+       "extra": -8,
+       "noisy": false
+      }
+     },
+     {
+      "round": 10,
+      "momentMs": 13750,
+      "extra": 178,
+      "tested": true,
+      "normal": {
+       "run": "hand-forgeflow-items-20261226T185604/19-freeze-normal",
+       "affected": 204,
+       "recovered": true,
+       "readyAgainSeconds": 64.557,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-forgeflow-items-20261226T185604/20-freeze-readiness-probe",
+       "affected": 382,
+       "recovered": true,
+       "readyAgainSeconds": 59.653,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-forgeflow-items-20261226T185604/21-freeze-normal-2",
+       "affected": 184,
+       "extra": -20,
+       "noisy": false
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

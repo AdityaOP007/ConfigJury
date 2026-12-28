@@ -7,6 +7,7 @@ import { statSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import type { TestsAnswer } from "../src/types.ts";
+import { REPEATS } from "./sources.ts";
 import { pretendMachine, read } from "./pretend/world.ts";
 
 process.env.WORLD_PORT = "55436";
@@ -92,8 +93,9 @@ test("without a queue there is no route to start anything", async () => {
 
 test("the list of choices leaves out the memory and CPU limits, with a reason", async () => {
   const { choices } = await (await fetch(`${base}/api/tests`)).json() as TestsAnswer;
+  const pool = REPEATS[0]!.line > 0 ? ["stall"] : [], timeout = REPEATS[1]!.line > 0 ? ["stall"] : []; // Nothing can be tested once the line is gone.
   assert.deepEqual(Object.fromEntries(choices.map((c) => [c.setting, c.failures.map((f) => f.failure)])), {
-    "memory-limit": [], "cpu-limit": [], "liveness-probe": ["freeze"], "readiness-probe": ["freeze"], "replicas": ["gentle", "crash"], "db-pool-size": ["stall"], "request-timeout": ["stall"],
+    "memory-limit": [], "cpu-limit": [], "liveness-probe": ["freeze"], "readiness-probe": ["freeze"], "replicas": ["gentle", "crash"], "db-pool-size": pool, "request-timeout": timeout,
     "control-orders-enabled": ["gentle", "crash"], "control-unused": ["gentle", "crash", "freeze", "stall"] });
   for (const c of choices) assert.equal(c.cannotStart !== null, c.failures.length === 0);
   for (const f of choices.flatMap((c) => c.failures)) assert.ok(f.quickSeconds > 120 && f.quickSeconds < 360 && f.fullSeconds > 1500 && f.fullSeconds < 5200, JSON.stringify(f));
@@ -102,8 +104,11 @@ test("the list of choices leaves out the memory and CPU limits, with a reason", 
 test("the pretend computer describes the same things as the real one", async () => {
   const { thisComputer, isWorkingRunner } = await import("../src/machine.ts");
   assert.deepEqual(Object.keys(pretendMachine(w.folder)).sort(), Object.keys(thisComputer).sort());
-  assert.equal(await thisComputer.problem(), null);
-  assert.ok(Array.isArray(await thisComputer.leftovers())); // A real test may be running now.
+  // GitHub Actions has no cluster. Everywhere else a missing cluster is a failure.
+  if (!process.env.CONFIGJURY_NO_CLUSTER) {
+    assert.equal(await thisComputer.problem(), null);
+    assert.ok(Array.isArray(await thisComputer.leftovers())); // A real test may be running now.
+  }
   assert.equal(isWorkingRunner(["node", "runner/src/cli.ts", "judge"]), true);
   assert.equal(isWorkingRunner(["node", "runner/src/cli.ts", "report"]), false);
   assert.equal(isWorkingRunner(["node", "runner/src/app-cli.ts", "check", "podinfo"]), true); // It uses the cluster too.

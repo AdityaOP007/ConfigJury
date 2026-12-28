@@ -1,0 +1,19 @@
+{
+ "projects": [
+  {
+   "name": "sample-shop",
+   "title": "Sample shop",
+   "checkedAt": null
+  },
+  {
+   "name": "forgeflow-items",
+   "title": "ForgeFlow service (items)",
+   "checkedAt": null
+  },
+  {
+   "name": "podinfo",
+   "title": "podinfo",
+   "checkedAt": null
+  }
+ ]
+}

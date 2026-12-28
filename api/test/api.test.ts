@@ -6,6 +6,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
+import { gunzipSync } from "node:zlib";
 import { createApp } from "../src/app.ts";
 import { connect, readerPassword, type Query } from "../src/database.ts";
 import { checkForSecrets, DEMO, exportDemo } from "../src/export.ts";
@@ -137,7 +138,7 @@ test("the notes match the files they name", () => {
 });
 
 test("the settings file is the one that was tested", () => {
-  const sha = createHash("sha256").update(text("sample-app/chart/values.yaml")).digest("hex");
+  const sha = createHash("sha256").update(text("api/tested-values.yaml")).digest("hex");
   assert.equal(sha, notes.testedFile.sha256);
   // The raw results are not in Git, so another computer does not have them.
   for (const id of BATCHES) {
@@ -153,16 +154,29 @@ test("no text calls a line useless or safe to delete", () => {
   for (const s of Object.values(notes.settings)) assert.doesNotMatch(JSON.stringify(s), /useless|safe to (delete|remove)/i);
 });
 
+const results = (json: string) => JSON.parse(json, (key, value) => (["outdated", "current", "gone", "sameAsTested"].includes(key) ? undefined : value));
 test("the export is repeatable, and the saved files are up to date", async () => {
   const folder = mkdtempSync(path.join(tmpdir(), "configjury-"));
   try {
     const first = await exportDemo(path.join(folder, "a")), second = await exportDemo(path.join(folder, "b"));
-    assert.equal(first.length, 11);
+    const [{ n }] = await database.query<{ n: number }>("SELECT count(*)::int AS n FROM verdicts WHERE failure <> 'overall' AND batch_id LIKE 'hand-%'") as [{ n: number }];
+    // Nine lines, three lists, a page for each of the three projects, and each later test of the shop and the four of the others.
+    assert.equal(first.length, 9 + 3 + 3 + n + 4);
     assert.deepEqual(first, second);
     for (const file of first) {
       const a = readFileSync(path.join(folder, "a", file), "utf8");
       assert.equal(a, readFileSync(path.join(folder, "b", file), "utf8"), file);
-      assert.equal(a, readFileSync(path.join(DEMO, file), "utf8"), `${file} is old. Run: pnpm run export`);
+      const saved = readFileSync(path.join(DEMO, file), "utf8");
+      if (readSettingsFile().sameAsTested) assert.equal(a, saved, `${file} is old. Run: pnpm run export`);
+      // After a merged suggestion, what is out of date differs until the next export. The results never do.
+      else assert.deepEqual(results(a), results(saved), file);
     }
   } finally { rmSync(folder, { recursive: true }); }
+});
+
+test("the results in Git are the ones in the database", async () => {
+  const { checkText, FILE, readAll } = await import("../../scripts/saved-results.mjs");
+  assert.ok(gunzipSync(readFileSync(FILE)).toString("utf8") === await readAll(), "api/test/saved is old. Run: node scripts/saved-results.mjs save");
+  assert.throws(() => checkText(`see ${["", "home", "someone"].join("/")}`));
+  assert.throws(() => checkText("abc my-secret def", ["my-secret"]));
 });

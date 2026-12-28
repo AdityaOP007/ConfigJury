@@ -260,6 +260,12 @@ export function missingValues(project: Project): string[] {
 
 /** Checksum of everything in the project's folder and its chart, but never of the secret values. */
 export async function projectFiles(project: Project): Promise<Record<string, string>> {
+  const places = [project.folder, ...("path" in project.chart ? [project.chart.path] : []), ...project.valuesFiles];
+  return filesIn(places);
+}
+
+/** Path from the main folder -> checksum, for every file in these places. */
+async function filesIn(places: string[]): Promise<Record<string, string>> {
   const files: Record<string, string> = {};
   const add = async (place: string): Promise<void> => {
     if (path.basename(place) === ".env") return;
@@ -269,9 +275,25 @@ export async function projectFiles(project: Project): Promise<Record<string, str
       for (const e of (await readdir(place)).sort()) await add(path.join(place, e));
     } else files[path.relative(ROOT, place)] = createHash("sha256").update(await readFile(place)).digest("hex");
   };
-  await add(project.folder);
-  if ("path" in project.chart) await add(project.chart.path);
-  for (const file of project.valuesFiles) await add(file);
+  for (const place of places) await add(place);
   return Object.fromEntries(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+/** What the Dockerfile copies into the image. null: the image is downloaded, not built. */
+export async function imageFiles({ image }: Project): Promise<Record<string, string> | null> {
+  if ("pull" in image) return null;
+  const dockerfile = image.dockerfile ?? path.join(image.build, "Dockerfile");
+  const text = (await readFile(dockerfile, "utf8")).replace(/\\\r?\n/g, " ");
+  const places = [dockerfile];
+  for (const [, rest] of text.matchAll(/^\s*(?:COPY|ADD)\s+(.+)$/gim)) {
+    if (/--from=/.test(rest!)) continue; // From another stage, not from this computer.
+    const words = rest!.trim().startsWith("[") ? (JSON.parse(rest!) as string[]) : rest!.trim().split(/\s+/).filter((w) => !w.startsWith("--"));
+    for (const word of words.slice(0, -1)) {
+      if (/^https?:/.test(word)) continue;
+      // For "src/*.py", the whole folder counts. That can only find too much, never too little.
+      const wild = word.search(/[*?[]/);
+      places.push(path.join(image.build, wild === -1 ? word : path.dirname(`${word.slice(0, wild)}x`)));
+    }
+  }
+  return filesIn(places);
 }
 export const checksumOf = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
