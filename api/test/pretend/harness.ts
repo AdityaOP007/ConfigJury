@@ -41,13 +41,31 @@ export const nothingLeft = () => {
   assert.deepEqual(pretendRunners(w.folder), []);
 };
 
-beforeEach(() => { for (const name of ["problem", "battery", "fail", "worse", "github"] as const) set(w.folder, name, null); set(w.folder, "speed", "20"); });
+beforeEach(() => { for (const name of ["problem", "battery", "fail", "worse", "github", "hold"] as const) set(w.folder, name, null); set(w.folder, "speed", "20"); });
+/** Always ends every worker. One that ignores the polite way is killed; its runner then stops by itself. */
+const stopWorkers = () => Promise.all(workers.splice(0).map(async (p) => {
+  p.kill("SIGTERM");
+  const force = setTimeout(() => p.kill("SIGKILL"), 10_000);
+  await ended(p);
+  clearTimeout(force);
+}));
 afterEach(async () => {
-  for (const { id } of await listTests(queue.query)) await cancel(queue.query, id);
-  workers.push(startWorker(w)); // Someone must be there to finish the cancelling.
-  for (let i = 0; i < 400 && (await listTests(queue.query)).some((t) => t.state === "running"); i++) await sleep(25);
-  for (const p of workers.splice(0)) { p.kill("SIGTERM"); await ended(p); }
+  try {
+    for (const { id } of await listTests(queue.query)) await cancel(queue.query, id);
+    worker(); // Someone must be there to finish the cancelling.
+    for (let i = 0; i < 400 && (await listTests(queue.query)).some((t) => t.state === "running"); i++) await sleep(25);
+  } finally {
+    await stopWorkers(); // Also if the database is off: a worker left behind would keep the tests from ending.
+  }
   nothingLeft();
 });
-after(async () => { server.close(); await queue.close(); await results.close(); endWorld(w); });
+after(async () => {
+  try {
+    await stopWorkers();
+    server.close();
+    await Promise.all([queue.close(), results.close()]);
+  } finally {
+    endWorld(w);
+  }
+});
 

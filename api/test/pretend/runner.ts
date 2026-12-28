@@ -72,7 +72,11 @@ for (const place of plan.runs) {
     step("install");
     writeFileSync(space, "");
     await wait(speed());
-    for (const s of ["load", "failure"]) if (!stopped) { step(s); await wait(speed()); }
+    for (const s of ["load", "failure"]) if (!stopped) {
+      step(s);
+      await wait(speed());
+      while (s === "load" && !stopped && read(folder, "hold")) { writeFileSync(path.join(folder, "held"), String(process.pid)); await sleep(10); }
+    }
     const cut = stopped;
     step("cleanup");
     await sleep(speed() / 2);

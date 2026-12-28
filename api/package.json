@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc",
-    "test": "node --test test/*.test.ts"
+    "test": "node --test --test-timeout=300000 test/*.test.ts"
   },
   "dependencies": {
     "express": "5.3.0",
