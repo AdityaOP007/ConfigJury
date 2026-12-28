@@ -253,7 +253,7 @@ test("old verdicts are marked, and say what changed", async ({ page }) => {
   await expect(pool.locator("[data-outdated]")).toContainText("Out of date");
   await expect(page.locator('[data-setting="memory-limit"] [data-outdated]')).toHaveCount(0); // It was never tested.
   await pool.click();
-  await expect(page.locator("header [data-outdated]")).toContainText("the rules (version 2, now 3)");
+  await expect(page.locator("header [data-outdated]")).toContainText("the rules (version 2, now 4)");
   await expect(page.locator("header .word").first()).toHaveText("Needed"); // Still there.
 });
 

@@ -13,7 +13,7 @@ const { url: PRETEND, folder: FOLDER } = WORLD;
 const { speed, state, startTest, cancelTest } = inWorld(WORLD);
 
 test.describe.configure({ mode: "serial" }); // They share one queue.
-test.afterEach(() => { set(FOLDER, "problem", null); set(FOLDER, "worse", null); set(FOLDER, "battery", null); speed(150); });
+test.afterEach(() => { set(FOLDER, "problem", null); set(FOLDER, "worse", null); set(FOLDER, "noisy", null); set(FOLDER, "battery", null); speed(150); });
 
 test("the form shows the time first, and explains why two lines cannot be tested", async ({ page }) => {
   await page.goto(`${PRETEND}/#/tests`);
@@ -25,7 +25,7 @@ test("the form shows the time first, and explains why two lines cannot be tested
   await expect(page.locator('input[name="failure"]')).toHaveCount(4);
   await page.locator('input[value="stall"]').check();
   await expect(page.getByText("Quick look, about 3 minutes")).toBeVisible();
-  await expect(page.getByText("Full test, about 41 minutes")).toBeVisible();
+  await expect(page.getByText("Full test, about 42 minutes")).toBeVisible();
   await page.locator('input[value="replicas"]').check();
   await expect(page.locator('input[name="failure"]')).toHaveCount(2);
 });
@@ -149,7 +149,7 @@ test("another project: choose it, test a line, and see its own results", async (
   await expect(page.locator('[data-table="rounds"] [data-second]')).toHaveCount(10);
   await page.goto(`${PRETEND}/#/project/forgeflow-items`);
   await page.locator('[data-line="replicas"][data-failure="crash"] a').click();
-  await expect(page.locator("article[data-result]")).toContainText("Rules version 3");
+  await expect(page.locator("article[data-result]")).toContainText("Rules version 4");
   await page.getByText("Every round as a table").click();
   await page.locator('[data-table="rounds"] a').first().click();
   await expect(page.getByText("This run counts.")).toBeVisible();
@@ -281,4 +281,19 @@ test("the demo has no way to start or cancel a test, or to suggest a change", as
   await expect(page.locator("[data-suggest], button, form")).toHaveCount(0);
   await expect(page.locator('[data-table="rounds"] td a')).toHaveCount(0);
   for (const where of ["api/tests", "api/tests/1/cancel", "api/suggestions/create"]) expect((await page.request.post(DEMO + where, { data: {} })).status()).toBe(405);
+});
+
+// The last one, because its verdict would change what the tests above see.
+test("a noisy round is done again: both are shown, and it is clear which one counts", async ({ page }) => {
+  speed(10);
+  set(FOLDER, "noisy", "4");
+  await startTest(page, "db-pool-size", "stall", "full");
+  await expect(page.locator('[data-outcome="verdict"]')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('[data-two-copies="0"][data-repeats="1"]')).toContainText("The repeat counts, whatever it shows");
+  await page.getByText("Every round as a table").click();
+  await expect(page.locator('[data-table="rounds"] tbody tr')).toHaveCount(11);
+  await expect(page.locator('tr[data-original="4"] th')).toHaveText("4, original (not used)");
+  await expect(page.locator('tr[data-round="4"] th')).toHaveText("4, repeat");
+  await page.locator('tr[data-original="4"] a').first().click();
+  await expect(page.getByText("This run is only shown.")).toBeVisible();
 });

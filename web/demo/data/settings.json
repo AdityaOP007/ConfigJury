@@ -92,15 +92,10 @@
    "outdated": [
     "the app’s image",
     "the file with the tested settings, which is a new one now",
-    "the rules (version 2, now 3)"
+    "the rules (version 2, now 4)"
    ],
    "laterDiffers": [],
-   "current": [
-    {
-     "failure": "freeze",
-     "verdict": "NEEDED"
-    }
-   ]
+   "current": []
   },
   {
    "name": "readiness-probe",
@@ -114,15 +109,10 @@
    "outdated": [
     "the app’s image",
     "the file with the tested settings, which is a new one now",
-    "the rules (version 2, now 3)"
+    "the rules (version 2, now 4)"
    ],
    "laterDiffers": [],
-   "current": [
-    {
-     "failure": "freeze",
-     "verdict": "NEEDED"
-    }
-   ]
+   "current": []
   },
   {
    "name": "replicas",
@@ -136,17 +126,12 @@
    "outdated": [
     "the app’s image",
     "the file with the tested settings, which is a new one now",
-    "the rules (version 1, now 3)"
+    "the rules (version 1, now 4)"
    ],
    "laterDiffers": [
     "crash"
    ],
-   "current": [
-    {
-     "failure": "crash",
-     "verdict": "UNPROVEN"
-    }
-   ]
+   "current": []
   },
   {
    "name": "db-pool-size",
@@ -160,15 +145,10 @@
    "outdated": [
     "the app’s image",
     "the file with the tested settings, which is a new one now",
-    "the rules (version 2, now 3)"
+    "the rules (version 2, now 4)"
    ],
    "laterDiffers": [],
-   "current": [
-    {
-     "failure": "stall",
-     "verdict": "NO EFFECT FOUND"
-    }
-   ]
+   "current": []
   },
   {
    "name": "request-timeout",
@@ -182,15 +162,10 @@
    "outdated": [
     "the app’s image",
     "the file with the tested settings, which is a new one now",
-    "the rules (version 2, now 3)"
+    "the rules (version 2, now 4)"
    ],
    "laterDiffers": [],
-   "current": [
-    {
-     "failure": "stall",
-     "verdict": "NO EFFECT FOUND"
-    }
-   ]
+   "current": []
   },
   {
    "name": "control-orders-enabled",
@@ -204,17 +179,12 @@
    "outdated": [
     "the app’s image",
     "the file with the tested settings, which is a new one now",
-    "the rules (version 1, now 3)"
+    "the rules (version 1, now 4)"
    ],
    "laterDiffers": [
     "crash"
    ],
-   "current": [
-    {
-     "failure": "crash",
-     "verdict": "UNPROVEN"
-    }
-   ]
+   "current": []
   },
   {
    "name": "control-unused",
@@ -228,17 +198,12 @@
    "outdated": [
     "the app’s image",
     "the file with the tested settings, which is a new one now",
-    "the rules (version 2, now 3)"
+    "the rules (version 2, now 4)"
    ],
    "laterDiffers": [
     "crash"
    ],
-   "current": [
-    {
-     "failure": "crash",
-     "verdict": "UNPROVEN"
-    }
-   ]
+   "current": []
   }
  ],
  "testedFrom": "2026-12-25T15:50:03.896Z",

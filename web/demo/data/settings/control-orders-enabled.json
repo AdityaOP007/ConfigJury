@@ -10,7 +10,7 @@
  "outdated": [
   "the app’s image",
   "the file with the tested settings, which is a new one now",
-  "the rules (version 1, now 3)"
+  "the rules (version 1, now 4)"
  ],
  "removed": [
   "  controlOrdersEnabled: true"
@@ -26,7 +26,7 @@
    "outdated": [
     "the app’s image",
     "the file with the tested settings, which is a new one now",
-    "the rules (version 1, now 3)"
+    "the rules (version 1, now 4)"
    ],
    "phase": "Phase 3A",
    "report": "runner/REPORT-3A.md",
@@ -51,7 +51,7 @@
    "outdated": [
     "the app’s image",
     "the file with the tested settings, which is a new one now",
-    "the rules (version 1, now 3)"
+    "the rules (version 1, now 4)"
    ],
    "phase": "Phase 3A",
    "report": "runner/REPORT-3A.md",
@@ -1024,12 +1024,7 @@
  "laterDiffers": [
   "crash"
  ],
- "current": [
-  {
-   "failure": "crash",
-   "verdict": "UNPROVEN"
-  }
- ],
+ "current": [],
  "later": [
   {
    "id": null,
@@ -1040,7 +1035,9 @@
    "reason": "the test was too noisy: the two normal copies clearly differed in 1 of 10 rounds",
    "original": "NEEDED",
    "sameCode": false,
-   "outdated": []
+   "outdated": [
+    "the rules (version 3, now 4)"
+   ]
   }
  ]
 }

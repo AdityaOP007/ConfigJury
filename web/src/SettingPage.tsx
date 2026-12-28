@@ -108,9 +108,9 @@ function RoundsTable({ test, project }: { test: FailureTest; project: string | n
               </tr>
             </thead>
             <tbody>
-              {b.rounds.map((r) => (
-                <tr key={r.round} data-round={r.round}>
-                  <th scope="row">{r.round}</th><td>{r.momentMs} ms</td><td><RunNumber side={r.normal} project={project} /></td>{twice && <td data-second>{r.second ? <><RunNumber side={r.second} project={project} /> ({signed(r.second.extra)})</> : "missing"}</td>}<td><RunNumber side={r.changed} project={project} /></td><td>{signed(r.extra)}</td>
+              {b.rounds.flatMap((r) => [...(r.original ? [{ r: r.original, old: true, repeat: false }] : []), { r, old: false, repeat: r.original !== undefined }]).map(({ r, old, repeat }) => (
+                <tr key={`${r.round}${old}`} data-round={old ? undefined : r.round} data-original={old ? r.round : undefined} className={old ? "text-soft" : undefined}>
+                  <th scope="row">{r.round}{old ? ", original (not used)" : repeat && ", repeat"}</th><td>{r.momentMs} ms</td><td><RunNumber side={r.normal} project={project} /></td>{twice && <td data-second>{r.second ? <><RunNumber side={r.second} project={project} /> ({signed(r.second.extra)})</> : "missing"}</td>}<td><RunNumber side={r.changed} project={project} /></td><td>{signed(r.extra)}</td>
                   <td>{recovery(r.normal, stall)}</td><td>{recovery(r.changed, stall)}</td>
                   <td>{[r.normal.noisy && "noisy (with the line)", r.changed.noisy && "noisy (without it)", r.second?.noisy && "noisy (second copy)", slipOf(r) && "slipped"].filter(Boolean).join(", ") || "none"}</td>
                 </tr>
@@ -140,7 +140,17 @@ function Remarks({ test }: { test: FailureTest }) {
 function TwoCopies({ test }: { test: FailureTest }) {
   const extras = test.batches.flatMap((b) => b.rounds.flatMap((r) => (r.second ? [Math.abs(r.second.extra)] : [])));
   const tooNoisy = test.batches.reduce((sum, b) => sum + (b.tooNoisy ?? 0), 0);
+  const bad = test.batches.reduce((sum, b) => sum + (b.badRounds ?? 0), 0);
+  const repeats = test.batches.reduce((sum, b) => sum + (b.repeats ?? 0), 0);
   if (extras.length === 0) return null;
+  // From rules version 4 on, one bad round can be survived, so the runner's own reason is shown.
+  if (test.batches.some((b) => b.badRounds !== undefined)) return (
+    <div className={bad > 0 || repeats > 3 ? "max-w-[46rem] space-y-2 border-l-4 border-ink pl-4" : "max-w-[46rem] space-y-2"} data-two-copies={bad} data-repeats={repeats}>
+      <p>Every round also had a second, identical copy with the line. The two differed by at most {Math.max(...extras)}, and the limit is {test.limit}. {bad === 0 ? "So what is only luck stayed below the limit." : <strong>They clearly differed in {bad} {bad === 1 ? "round" : "rounds"}.</strong>}</p>
+      {repeats > 0 && <p>{repeats} {repeats === 1 ? "round was" : "rounds were"} noisy, because the laptop was busy, and {repeats === 1 ? "was" : "were"} done again once. The repeat counts, whatever it shows. The table below shows the original too.</p>}
+      {test.batches.map((b) => <p key={b.batch}>The runner’s reason: {b.reason}.</p>)}
+    </div>
+  );
   return (
     <p className={tooNoisy > 0 ? "max-w-[46rem] border-l-4 border-ink pl-4" : "max-w-[46rem]"} data-two-copies={tooNoisy}>
       Every round also had a second, identical copy with the line. The two differed by at most {Math.max(...extras)}, and the limit is {test.limit}.{" "}

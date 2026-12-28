@@ -46,7 +46,9 @@
    "verdict": "NEEDED",
    "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
    "rulesVersion": 3,
-   "outdated": []
+   "outdated": [
+    "the rules (version 3, now 4)"
+   ]
   },
   {
    "batch": "hand-podinfo-20261226T175913",
@@ -58,7 +60,9 @@
    "verdict": "NEEDED",
    "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
    "rulesVersion": 3,
-   "outdated": []
+   "outdated": [
+    "the rules (version 3, now 4)"
+   ]
   }
  ]
 }

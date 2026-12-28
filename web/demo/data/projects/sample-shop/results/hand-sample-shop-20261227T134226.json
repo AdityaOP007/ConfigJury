@@ -8,7 +8,9 @@
  "verdict": "UNPROVEN",
  "reason": "clearly worse in 1 and no recovery in 0 of 10 rounds; mixed results",
  "rulesVersion": 3,
- "outdated": [],
+ "outdated": [
+  "the rules (version 3, now 4)"
+ ],
  "result": {
   "failure": "crash",
   "limit": 10,

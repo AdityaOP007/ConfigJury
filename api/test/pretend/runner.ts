@@ -8,10 +8,11 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import pg from "pg";
 import { prepareTables, schemaOf, storePlan, storeRuns, storeVerdicts } from "../../../runner/src/database.ts";
-import { FULL_ROUNDS, nextAttempt, planRuns, type Plan } from "../../../runner/src/plan.ts";
+import { FULL_ROUNDS, attemptsAt, nextAttempt, nextPlace, planRuns, type Plan } from "../../../runner/src/plan.ts";
 import { judgePlan } from "../../../runner/src/rounds.ts";
 import { loadProject, projectFiles } from "../../../runner/src/project.ts";
 import type { RunRecord } from "../../../runner/src/run.ts";
+import { LATEST_RULES } from "../../../runner/src/verdict.ts";
 import { read } from "./world.ts";
 
 const folder = process.argv[2]!;
@@ -54,8 +55,8 @@ if (values.resume) {
 } else {
   const tests = { [values.failure!]: [values.setting!] };
   const quick = values.rounds === "1";
-  const runs = planRuns(batch, tests, FULL_ROUNDS, { second: !quick });
-  plan = { batch, practice: quick, seed: batch, project, limits: { gentle: 10, crash: 10, freeze: 40, stall: 40 }, rulesVersion: 3, rulesChecksum: createHash("sha256").update(readFileSync(path.join(import.meta.dirname, "../../../runner/VERDICT-RULES-V3.md"))).digest("hex"), inputs: "pretend", imageTag: "pretend", settings: [values.setting!], tests, stopIfNeeded: null, rounds: Number(values.rounds), runs: quick ? runs.slice(0, 2) : runs };
+  const runs = planRuns(batch, tests, FULL_ROUNDS, { second: !quick, rules: LATEST_RULES });
+  plan = { batch, practice: quick, seed: batch, project, limits: { gentle: 10, crash: 10, freeze: 40, stall: 40 }, rulesVersion: LATEST_RULES, rulesChecksum: createHash("sha256").update(readFileSync(path.join(import.meta.dirname, `../../../runner/VERDICT-RULES-V${LATEST_RULES}.md`))).digest("hex"), inputs: "pretend", imageTag: "pretend", settings: [values.setting!], tests, stopIfNeeded: null, rounds: Number(values.rounds), runs: quick ? runs.slice(0, 2) : runs };
   mkdirSync(home);
   save(planFile, plan);
   // Real checksums, so that a pretend verdict is up to date until a file changes.
@@ -64,36 +65,36 @@ if (values.resume) {
 if (read(folder, "fail") === "always") { console.error("\nERROR: /home/secret/path kubectl failed"); leave(1); }
 await store(async () => { if (project !== "sample-shop") await prepareTables(pool, project); await storePlan(pool, plan); });
 
-for (const place of plan.runs) {
-  for (let next = nextAttempt(records.filter((r) => r.position === place.position)); next && !stopped; next = nextAttempt(records.filter((r) => r.position === place.position))) {
-    const name = `${String(place.position).padStart(2, "0")}-${place.failure}-${place.setting ?? "normal"}${place.second ? "-2" : ""}${next.attempt > 1 ? `-try${next.attempt}` : ""}`;
-    const space = path.join(spaces, `${batch}-${place.position}`), startedAt = new Date().toISOString();
-    const step = (s: string) => save(path.join(home, "progress.json"), { position: place.position, attempt: next!.attempt, step: s, stepStartedAt: new Date().toISOString() });
-    step("install");
-    writeFileSync(space, "");
+for (let todo = nextPlace(plan, records); todo && !stopped; todo = nextPlace(plan, records)) {
+  const { run: place, again } = todo;
+  const next = nextAttempt(attemptsAt(records, place.position, again))!;
+  const name = `${String(place.position).padStart(2, "0")}-${place.failure}-${place.setting ?? "normal"}${place.second ? "-2" : ""}${again ? "-again" : ""}${next.attempt > 1 ? `-try${next.attempt}` : ""}`;
+  const space = path.join(spaces, `${batch}-${place.position}`), startedAt = new Date().toISOString();
+  const step = (s: string) => save(path.join(home, "progress.json"), { position: place.position, attempt: next.attempt, again, step: s, stepStartedAt: new Date().toISOString() });
+  step("install");
+  writeFileSync(space, "");
+  await wait(speed());
+  for (const s of ["load", "failure"]) if (!stopped) {
+    step(s);
     await wait(speed());
-    for (const s of ["load", "failure"]) if (!stopped) {
-      step(s);
-      await wait(speed());
-      while (s === "load" && !stopped && read(folder, "hold")) { writeFileSync(path.join(folder, "held"), String(process.pid)); await sleep(10); }
-    }
-    const cut = stopped;
-    step("cleanup");
-    await sleep(speed() / 2);
-    rmSync(space);
-    const failed = place.setting && read(folder, "worse") ? 100 : 20 + place.round;
-    records.push({
-      id: `${batch}/${name}`, batch, position: place.position, setting: place.setting, ...(place.second && { second: true as const }), project, failure: place.failure, status: cut ? "failed" : "valid", reasons: cut ? ["stopped by SIGTERM"] : [],
-      namespace: "", imageTag: "pretend", inputs: "pretend", repeat: next.repeat, attempt: next.attempt, interrupted: cut, round: place.round, plannedMomentMs: place.momentMs, actualMomentMs: place.momentMs,
-      timingSensitive: false, startedAt, finishedAt: new Date().toISOString(), expectedCopies: 3, loadStartedAt: 1, failureAt: 2, victim: null, victimShutDownCleanly: null, crash: null, readyAgainSeconds: 5, recovered: true,
-      markerSurvived: true, tablesCreated: 1, dataLossWarnings: 0, noisy: [],
-      metrics: cut ? null : { requests: 1200, failed, slow: 1, dropped: 0, p50: 2, p95: 9, p99: 20, max: 99, failureSeconds: 1, affectedSeconds: 1 } as never,
-      usage: cut ? null : { [plan.settings[0]!]: { used: place.setting ? "removed" : "used", evidence: "pretend evidence" } },
-      situations: { [plan.settings[0]!]: { happened: true, evidence: "pretend" } },
-    });
-    save(runsFile, records);
-    await store(() => storeRuns(pool, [records.at(-1)!]));
+    while (s === "load" && !stopped && read(folder, "hold")) { writeFileSync(path.join(folder, "held"), String(process.pid)); await sleep(10); }
   }
+  const cut = stopped;
+  step("cleanup");
+  await sleep(speed() / 2);
+  rmSync(space);
+  const failed = place.setting && read(folder, "worse") ? 100 : 20 + place.round;
+  records.push({
+    id: `${batch}/${name}`, batch, position: place.position, setting: place.setting, ...(place.second && { second: true as const }), ...(again && { again: true as const }), project, failure: place.failure, status: cut ? "failed" : "valid", reasons: cut ? ["stopped by SIGTERM"] : [],
+    namespace: "", imageTag: "pretend", inputs: "pretend", repeat: next.repeat, attempt: next.attempt, interrupted: cut, round: place.round, plannedMomentMs: place.momentMs, actualMomentMs: place.momentMs,
+    timingSensitive: false, startedAt, finishedAt: new Date().toISOString(), expectedCopies: 3, loadStartedAt: 1, failureAt: 2, victim: null, victimShutDownCleanly: null, crash: null, readyAgainSeconds: 5, recovered: true,
+    markerSurvived: true, tablesCreated: 1, dataLossWarnings: 0, noisy: !again && !place.setting && (read(folder, "noisy") ?? "").split(",").includes(String(place.round)) ? ["pretend noise"] : [],
+    metrics: cut ? null : { requests: 1200, failed, slow: 1, dropped: 0, p50: 2, p95: 9, p99: 20, max: 99, failureSeconds: 1, affectedSeconds: 1 } as never,
+    usage: cut ? null : { [plan.settings[0]!]: { used: place.setting ? "removed" : "used", evidence: "pretend evidence" } },
+    situations: { [plan.settings[0]!]: { happened: true, evidence: "pretend" } },
+  });
+  save(runsFile, records);
+  await store(() => storeRuns(pool, [records.at(-1)!]));
 }
 if (stopped) leave(130);
 await store(async () => {

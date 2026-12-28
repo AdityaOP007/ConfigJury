@@ -5,7 +5,7 @@ setting from a temporary copy, sends users to it, breaks something, and compares
 the result with a normal copy. There are two kinds of experiment:
 
 - **`judge`** repeats the test in many rounds and gives a **verdict**: NEEDED, NO EFFECT
-  FOUND or UNPROVEN. The [rules](VERDICT-RULES-V3.md) were written before the first real run.
+  FOUND or UNPROVEN. The [rules](VERDICT-RULES-V4.md) were written before the first run that they judge.
 - **Without a command**, every setting gets one run per failure. That shows
   differences only and gives **no verdict**, because one run is not enough evidence.
 
@@ -137,7 +137,10 @@ docker exec -it configjury-results-db psql -U configjury -d configjury
 - **Rules before results.** If you choose a limit after seeing the numbers, you can
   prove anything. So the rules are a file with a version and a checksum.
 - **Two normal copies.** They are identical, so every difference between them is luck. If luck alone reaches
-  the limit, the test is too noisy for any verdict.
+  the limit, that is a "bad round". Two of them give no verdict. One is survived only if the line's effect was
+  at least three times as big as that difference in all other rounds.
+- **Noisy is something else.** It means that the laptop's disk or CPU was busy. The mark knows nothing about the
+  requests. So a noisy round can be repeated once without choosing the nicer result: the repeat always counts.
 - **A limit that nobody chooses.** For a new app, the limit is calculated from its chart before the first run.
   Nobody can move it until the answer looks right.
 - **Compare inside a round.** All versions of a round fail at the same moment, minutes
@@ -162,7 +165,7 @@ docker exec -it configjury-results-db psql -U configjury -d configjury
 
 ## More
 
-- Verdict rules: [version 3](VERDICT-RULES-V3.md), [version 2](VERDICT-RULES-V2.md) and [version 1](VERDICT-RULES.md)
+- Verdict rules: [version 4](VERDICT-RULES-V4.md), [version 3](VERDICT-RULES-V3.md), [version 2](VERDICT-RULES-V2.md) and [version 1](VERDICT-RULES.md)
 - [Results of Phase 5A: three apps](REPORT-5A.md)
 - [Results of Phase 3B: verdicts](REPORT-3B.md) and [what its practice showed](PRACTICE-3B.md)
 - [Results of Phase 3A: verdicts](REPORT-3A.md)

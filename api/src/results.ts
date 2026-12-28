@@ -89,10 +89,10 @@ export async function laterTests(query: Query, info: Info, setting: string | nul
 interface SavedPair {
   round: number; momentMs: number; normal: number; changed: number; extra: number; tested: boolean;
   normalRun: string; changedRun: string; normalRecovered?: boolean | null; changedRecovered?: boolean | null;
-  second?: number | null; secondRun?: string | null; secondExtra?: number | null; secondNoisy?: boolean;
+  second?: number | null; secondRun?: string | null; secondExtra?: number | null; secondNoisy?: boolean; original?: SavedPair;
 }
 interface VerdictRow extends TestedRow { failure: Failure | "overall"; verdict: Verdict; reason: string; rules_version: number; started_at: Date; limits: Partial<Record<Failure, number>> | null;
-  evidence: { pairs?: SavedPair[]; tested?: number; worse?: number; lost?: number; tooNoisy?: number };
+  evidence: { pairs?: SavedPair[]; tested?: number; worse?: number; lost?: number; tooNoisy?: number; badRounds?: number; repeats?: number };
 }
 interface RunRow { id: string; ready_again_seconds: number | null; noisy: string | null; used: string | null; evidence: string | null }
 
@@ -119,6 +119,15 @@ async function savedTests(query: Query, name: string, batch: string | null): Pro
     slipped: notes.slippedRuns[run]?.text ?? null,
   });
 
+  const complete = (p: SavedPair) => p.normalRun !== null && p.changedRun !== null && p.extra !== null;
+  const roundOf = (p: SavedPair): Round => ({
+    round: p.round, momentMs: p.momentMs, extra: p.extra, tested: p.tested,
+    normal: side(p.normalRun, p.normal, p.normalRecovered),
+    changed: side(p.changedRun, p.changed, p.changedRecovered),
+    ...(typeof p.second === "number" && { second: { run: p.secondRun!, affected: p.second, extra: p.secondExtra!, noisy: p.secondNoisy === true } }),
+    ...(p.original && complete(p.original) && { original: roundOf(p.original) }),
+  });
+
   const tests = FAILURES.flatMap((failure): FailureTest[] => {
     const saved = rows.filter((r) => r.failure === failure);
     const [first] = saved;
@@ -138,12 +147,8 @@ async function savedTests(query: Query, name: string, batch: string | null): Pro
           tested: r.evidence.tested ?? 0, worse: r.evidence.worse ?? 0, lostRecovery: r.evidence.lost ?? null,
           proofExample: runs.get(pairs[0]?.normalRun ?? "")?.evidence ?? "",
           ...(r.evidence.tooNoisy !== undefined && { tooNoisy: r.evidence.tooNoisy }),
-          rounds: pairs.filter((p) => p.normalRun !== null && p.changedRun !== null).map((p): Round => ({
-            round: p.round, momentMs: p.momentMs, extra: p.extra, tested: p.tested,
-            normal: side(p.normalRun, p.normal, p.normalRecovered),
-            changed: side(p.changedRun, p.changed, p.changedRecovered),
-            ...(typeof p.second === "number" && { second: { run: p.secondRun!, affected: p.second, extra: p.secondExtra!, noisy: p.secondNoisy === true } }),
-          })),
+          ...(r.evidence.badRounds !== undefined && { badRounds: r.evidence.badRounds, repeats: r.evidence.repeats ?? 0 }),
+          rounds: pairs.filter(complete).map(roundOf),
         };
       }),
     }];
@@ -239,14 +244,15 @@ export async function oneRun(query: Query, id: string): Promise<RunAnswer | null
   // The columns are named one by one. "details" also holds internal names, so it is not sent.
   const [[r], usage] = await Promise.all([
     query<any>(`SELECT id, batch_id, position, round, failure, removed_setting, status, reason, noisy, started_at, finished_at,
-      planned_moment_ms, actual_moment_ms, requests, failed, slow, p50_ms, p95_ms, max_ms, ready_again_seconds, recovered, marker_survived
+      planned_moment_ms, actual_moment_ms, requests, failed, slow, p50_ms, p95_ms, max_ms, ready_again_seconds, recovered, marker_survived,
+      details->>'again' IS NULL AND EXISTS (SELECT 1 FROM runs a WHERE a.batch_id = runs.batch_id AND a.failure = runs.failure AND a.round = runs.round AND a.details->>'again' = 'true') AS replaced
       FROM runs WHERE id = $1`, [id]),
     query<{ setting: string; used: string; evidence: string }>("SELECT setting, used, evidence FROM setting_usage WHERE run_id = $1 ORDER BY setting", [id]),
   ]);
   if (!r) return null;
   return {
     id: r.id, batch: r.batch_id, position: r.position, round: r.round, failure: r.failure, removedSetting: r.removed_setting,
-    status: r.status, reason: plainReason(r.reason), noisy: r.noisy, slipped: notes.slippedRuns[r.id]?.text ?? null,
+    status: r.status, reason: plainReason(r.reason), noisy: r.noisy, slipped: notes.slippedRuns[r.id]?.text ?? null, replaced: r.replaced,
     startedAt: r.started_at.toISOString(), finishedAt: r.finished_at?.toISOString() ?? null,
     plannedMomentMs: r.planned_moment_ms, actualMomentMs: r.actual_moment_ms,
     requests: r.requests, failed: r.failed, slow: r.slow, p50Ms: r.p50_ms, p95Ms: r.p95_ms, maxMs: r.max_ms,

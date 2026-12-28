@@ -42,6 +42,26 @@ test("a full test shows the saved verdict, beside the original one, and replaces
   assert.ok(!(await (await fetch(`${base}/api/batches`)).json()).batches.some((b: { id: string }) => b.id.startsWith("web-")));
 });
 
+test("a noisy round is done again, the repeat counts, and the original is still shown", async () => {
+  set(w.folder, "noisy", "4,7");
+  set(w.folder, "speed", "5");
+  worker();
+  const t = await until(await start("full"), (x) => x.state === "finished", 30_000);
+  set(w.folder, "noisy", "");
+  assert.deepEqual([t.runsDone, t.runsPlanned, t.rounds.length], [36, 36, 10]);
+  assert.deepEqual(t.rounds.filter((r) => r.again).map((r) => r.round).sort(), [4, 7]);
+  const [b] = t.result!.batches;
+  assert.deepEqual([b!.badRounds, b!.repeats], [0, 2]);
+  const four = b!.rounds.find((r) => r.round === 4)!;
+  assert.match(four.normal.run, /-again$/);
+  assert.equal(four.original!.normal.noisy, "pretend noise");
+  assert.equal(b!.rounds.filter((r) => r.original).length, 2);
+  const get = async (run: string) => (await fetch(`${base}/api/runs/${run}`)).json();
+  assert.equal((await get(four.normal.run)).replaced, false);
+  assert.equal((await get(four.original!.normal.run)).replaced, true);
+  assert.equal((await get(b!.rounds.find((r) => r.round === 5)!.normal.run)).replaced, false);
+});
+
 test("another project: its results stay in tables of its own, and the shop does not change", async () => {
   const all = async () => Promise.all(["/api/settings", "/api/batches", "/api/settings/replicas"].map(async (where) => (await fetch(base + where)).text()));
   const shop = await all();
@@ -58,7 +78,7 @@ test("another project: its results stay in tables of its own, and the shop does 
   const page = (await get("/forgeflow-items")).body;
   assert.deepEqual(page.tests.map((x: { batch: string }) => x.batch), [t.batch]);
   const { body } = await get(`/forgeflow-items/results/${t.batch}`);
-  assert.deepEqual([body.verdict, body.rulesVersion, body.result.limit, body.result.limitSource, body.result.batches[0].tooNoisy], ["NEEDED", 3, 10, "runner/VERDICT-RULES-V3.md", 0]);
+  assert.deepEqual([body.verdict, body.rulesVersion, body.result.limit, body.result.limitSource, body.result.batches[0].badRounds], ["NEEDED", 4, 10, "runner/VERDICT-RULES-V4.md", 0]);
   assert.equal((await get(`/forgeflow-items/runs/${t.rounds[0]!.second!.run}`)).status, 200);
   assert.equal((await get(`/sample-shop/results/${t.batch}`)).status, 404);
   assert.equal((await fetch(`${base}/api/runs/${t.rounds[0]!.normal!.run}`)).status, 404);

@@ -10,7 +10,7 @@
  "outdated": [
   "the app’s image",
   "the file with the tested settings, which is a new one now",
-  "the rules (version 2, now 3)"
+  "the rules (version 2, now 4)"
  ],
  "removed": [
   "  controlUnused: true"
@@ -26,7 +26,7 @@
    "outdated": [
     "the app’s image",
     "the file with the tested settings, which is a new one now",
-    "the rules (version 1, now 3)"
+    "the rules (version 1, now 4)"
    ],
    "phase": "Phase 3A",
    "report": "runner/REPORT-3A.md",
@@ -51,7 +51,7 @@
    "outdated": [
     "the app’s image",
     "the file with the tested settings, which is a new one now",
-    "the rules (version 1, now 3)"
+    "the rules (version 1, now 4)"
    ],
    "phase": "Phase 3A",
    "report": "runner/REPORT-3A.md",
@@ -76,7 +76,7 @@
    "outdated": [
     "the app’s image",
     "the file with the tested settings, which is a new one now",
-    "the rules (version 2, now 3)"
+    "the rules (version 2, now 4)"
    ],
    "phase": "Phase 3B",
    "report": "runner/REPORT-3B.md",
@@ -101,7 +101,7 @@
    "outdated": [
     "the app’s image",
     "the file with the tested settings, which is a new one now",
-    "the rules (version 2, now 3)"
+    "the rules (version 2, now 4)"
    ],
    "phase": "Phase 3B",
    "report": "runner/REPORT-3B.md",
@@ -2020,12 +2020,7 @@
  "laterDiffers": [
   "crash"
  ],
- "current": [
-  {
-   "failure": "crash",
-   "verdict": "UNPROVEN"
-  }
- ],
+ "current": [],
  "later": [
   {
    "id": null,
@@ -2036,7 +2031,9 @@
    "reason": "clearly worse in 1 and no recovery in 0 of 10 rounds; mixed results",
    "original": "NO EFFECT FOUND",
    "sameCode": false,
-   "outdated": []
+   "outdated": [
+    "the rules (version 3, now 4)"
+   ]
   }
  ]
 }

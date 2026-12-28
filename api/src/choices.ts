@@ -1,7 +1,7 @@
 // What can be started from the website: only the pairs of setting and failure that the
 // project's configjury.yaml names.
 import { beatOf, FULL_ROUNDS, planRuns, type VerdictFailure } from "../../runner/src/plan.ts";
-import { estimateSeconds } from "../../runner/src/session.ts";
+import { estimateSeconds, waitSeconds } from "../../runner/src/session.ts";
 import { notes, readSettingsFile } from "./files.ts";
 import { projectInfo, SHOP, type Info } from "./projects.ts";
 import type { Choice, Failure, TestKind } from "./types.ts";
@@ -23,7 +23,7 @@ export const secondsFor = ({ facts, checked }: Info, runs: Runs): number =>
 export function estimateFor(info: Info, kind: TestKind, setting: string, failure: Failure): number {
   if (!info.facts) return 0;
   const tests = { [failure]: [setting] }, beat = beatOf(info.facts);
-  return START_SECONDS + secondsFor(info, kind === "quick" ? planRuns("estimate", tests, FULL_ROUNDS, { beat }).slice(0, 2) : planRuns("estimate", tests, FULL_ROUNDS, { second: true, beat }));
+  return START_SECONDS + secondsFor(info, kind === "quick" ? planRuns("estimate", tests, FULL_ROUNDS, { beat }).slice(0, 2) : planRuns("estimate", tests, FULL_ROUNDS, { second: true, beat })) + (kind === "full" ? waitSeconds(FULL_ROUNDS) : 0);
 }
 
 /** The name of each line: for the shop as in its settings file, for others as in configjury.yaml. */

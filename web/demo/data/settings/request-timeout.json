@@ -10,7 +10,7 @@
  "outdated": [
   "the app’s image",
   "the file with the tested settings, which is a new one now",
-  "the rules (version 2, now 3)"
+  "the rules (version 2, now 4)"
  ],
  "removed": [
   "  requestTimeoutMs: 5000"
@@ -26,7 +26,7 @@
    "outdated": [
     "the app’s image",
     "the file with the tested settings, which is a new one now",
-    "the rules (version 2, now 3)"
+    "the rules (version 2, now 4)"
    ],
    "phase": "Phase 3B",
    "report": "runner/REPORT-3B.md",
@@ -46,7 +46,7 @@
    "outdated": [
     "the app’s image",
     "the file with the tested settings, which is a new one now",
-    "the rules (version 2, now 3)"
+    "the rules (version 2, now 4)"
    ],
    "phase": "Phase 3B",
    "report": "runner/REPORT-3B.md",
@@ -540,12 +540,7 @@
   "The line would matter if the app's own default changed, or if you wanted another limit."
  ],
  "laterDiffers": [],
- "current": [
-  {
-   "failure": "stall",
-   "verdict": "NO EFFECT FOUND"
-  }
- ],
+ "current": [],
  "later": [
   {
    "id": null,
@@ -556,7 +551,9 @@
    "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds",
    "original": "NO EFFECT FOUND",
    "sameCode": false,
-   "outdated": []
+   "outdated": [
+    "the rules (version 3, now 4)"
+   ]
   }
  ]
 }

@@ -76,7 +76,7 @@ export async function database(w: World, action: "stop" | "start"): Promise<void
 }
 
 /** Changes the pretend computer: a problem such as "cluster_off", the speed of a step, and so on. */
-export const set = (folder: string, name: "problem" | "speed" | "battery" | "fail" | "worse" | "github" | "hold", value: string | null) =>
+export const set = (folder: string, name: "problem" | "speed" | "battery" | "fail" | "worse" | "github" | "hold" | "noisy", value: string | null) =>
   value === null ? rmSync(path.join(folder, name), { force: true }) : writeFileSync(path.join(folder, name), value);
 export const read = (folder: string, name: string): string | null => {
   try { return readFileSync(path.join(folder, name), "utf8"); } catch { return null; }

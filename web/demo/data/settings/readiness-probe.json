@@ -10,7 +10,7 @@
  "outdated": [
   "the app’s image",
   "the file with the tested settings, which is a new one now",
-  "the rules (version 2, now 3)"
+  "the rules (version 2, now 4)"
  ],
  "removed": [
   "  readinessProbe:",
@@ -32,7 +32,7 @@
    "outdated": [
     "the app’s image",
     "the file with the tested settings, which is a new one now",
-    "the rules (version 2, now 3)"
+    "the rules (version 2, now 4)"
    ],
    "phase": "Phase 3B",
    "report": "runner/REPORT-3B.md",
@@ -52,7 +52,7 @@
    "outdated": [
     "the app’s image",
     "the file with the tested settings, which is a new one now",
-    "the rules (version 2, now 3)"
+    "the rules (version 2, now 4)"
    ],
    "phase": "Phase 3B",
    "report": "runner/REPORT-3B.md",
@@ -546,12 +546,7 @@
   "One copy of three was frozen, on one laptop, with 20 requests per second."
  ],
  "laterDiffers": [],
- "current": [
-  {
-   "failure": "freeze",
-   "verdict": "NEEDED"
-  }
- ],
+ "current": [],
  "later": [
   {
    "id": null,
@@ -562,7 +557,9 @@
    "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
    "original": "NEEDED",
    "sameCode": false,
-   "outdated": []
+   "outdated": [
+    "the rules (version 3, now 4)"
+   ]
   }
  ]
 }

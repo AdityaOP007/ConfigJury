@@ -23,7 +23,8 @@ After new results, run `pnpm run export`. A test fails if the saved files are ol
 ## Starting tests
 
 - **Quick look:** one round, 3 to 5 minutes. It shows a difference and never a verdict.
-- **Full test:** ten rounds with three copies each, about 40 to 80 minutes, with a verdict by [rules version 3](../runner/VERDICT-RULES-V3.md).
+- **Full test:** ten rounds with three copies each, about 40 to 80 minutes, with a verdict by [rules version 4](../runner/VERDICT-RULES-V4.md).
+  A round is done again once if the laptop's disk or CPU was busy, so it can take longer.
 
 The demo has neither. Its build leaves out the folder `src/tests`, so there is no button and no code
 for it, and its file server has no such address.

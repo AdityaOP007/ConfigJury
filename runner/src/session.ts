@@ -9,6 +9,7 @@ import { openDatabase, storeRuns } from "./database.ts";
 import { loadSeconds, type Failure, type Timing } from "./failures.ts";
 import { closeFirewall, openFirewall } from "./network.ts";
 import { SHOP } from "./project.ts";
+import { QUIET_SECONDS } from "./quiet.ts";
 import { LOAD_JOB, type RunRecord } from "./run.ts";
 
 // Measured in Phase 3A with the sample shop: what a run needs besides its load. For other apps, the
@@ -19,6 +20,8 @@ export type Estimated = Timing & { extraSeconds?: number; settings: { name: stri
 export const estimateSeconds = (runs: Planned, app: Estimated): number =>
   runs.reduce((sum, r) => sum + loadSeconds(r.failure, app) + (app.extraSeconds ?? EXTRA_SECONDS)
     + (r.failure === "freeze" && app.settings.find((s) => s.name === r.setting)?.kind === "livenessProbe" ? app.graceSeconds : 0), 0);
+/** Rules version 4: every full round waits at least these seconds for a quiet disk, and a noisy round is done twice. */
+export const waitSeconds = (rounds: number) => rounds * QUIET_SECONDS;
 export const estimate = (runs: Planned, app: Estimated) => `${runs.length} runs, about ${Math.ceil(estimateSeconds(runs, app) / 60)} minutes`;
 
 export async function withDatabase(project: string, work: (pool: pg.Pool) => Promise<void>): Promise<boolean> {

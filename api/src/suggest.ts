@@ -168,7 +168,7 @@ async function sameOnGitHub(gh: Gh, repository: string, sha: string, top: string
 // ---- The text ----
 const table = (t: FailureTest) => {
   const [b] = t.batches;
-  return ["| Round | With the line | Second copy with the line | Without the line | Difference |", "| --- | --- | --- | --- | --- |",
+  return ["| Round | With the line | Second copy with the line | Without the line | Difference from the higher one |", "| --- | --- | --- | --- | --- |",
     ...b!.rounds.map((r) => `| ${r.round} | ${r.normal.affected} | ${r.second?.affected ?? "missing"} | ${r.changed.affected} | ${r.extra > 0 ? "+" : ""}${r.extra} |`)].join("\n");
 };
 /** With the version of its rules, for a link to them. */
@@ -192,7 +192,7 @@ export function describe({ project, setting, env, line, file, imageTag }: About,
       .flatMap(([name, file]) => { const to = links(file!); return to ? [`[${name}](${to})`] : []; });
     parts.push([
       `### ${result.title}: ${test.verdict}`, "",
-      `${result.whatHappened} In ${b!.rounds.length} rounds, the copy without the line was clearly worse in ${b!.worse}. "Clearly worse" means at least ${result.limit} more affected requests than the normal copy. The two identical normal copies differed by at most ${gap}.`, "",
+      `${result.whatHappened} In ${b!.rounds.length} rounds, the copy without the line was clearly worse in ${b!.worse}. "Clearly worse" means at least ${result.limit} more affected requests than ${test.rulesVersion >= 4 ? "both normal copies" : "the normal copy"}. The two identical normal copies differed by at most ${gap}.`, "",
       `The line was really put to use in ${b!.tested} of ${b!.rounds.length} rounds. ${result.proof}`.trim(), "",
       "Requests that failed or took longer than half a second:", "", table(result), "",
       `Batch \`${test.batch}\`, ${test.startedAt.slice(0, 10)}, app image \`${imageTag}\`.${linked.length > 0 ? ` ${linked.join(", ")}.` : ""}`,

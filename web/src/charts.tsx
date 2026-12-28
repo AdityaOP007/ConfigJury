@@ -69,7 +69,7 @@ export function RoundsChart({ test }: { test: FailureTest }) {
     <figure>
       <figcaption className="mb-2">
         <strong>How many more requests went wrong without the line</strong>
-        <span className="block text-soft">Each mark is one round, compared with the normal copy of the same round. Zero means no difference.</span>
+        <span className="block text-soft">Each mark is one round, compared with {test.batches.some((b) => b.badRounds !== undefined) ? "the higher of the two normal copies" : "the normal copy"} of the same round. Zero means no difference.</span>
       </figcaption>
       <Legend test={test} slips={anySlip} />
       <div ref={ref}>

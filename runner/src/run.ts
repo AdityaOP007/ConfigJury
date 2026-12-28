@@ -20,6 +20,7 @@ import { blockInternet } from "./network.ts";
 import { beatOf } from "./plan.ts";
 import { report, type Step } from "./progress.ts";
 import type { Project } from "./project.ts";
+import type { DiskWait } from "./quiet.ts";
 
 const LOAD_SCRIPT = path.join(RUNNER, "visitors.js");
 export const LOAD_JOB = path.join(ROOT, "experiments", "phase-1", "job.yaml");
@@ -35,6 +36,10 @@ export interface RunRecord {
   setting: string | null;
   /** The second normal copy of its round. */
   second?: true;
+  /** A run of a repeated round. The noisy original stays beside it. */
+  again?: true;
+  /** Only at the first run of a round: how long the runner waited for a quiet disk before it. */
+  diskWait?: DiskWait;
   /** Missing before Phase 5A, where the only project was the sample shop. */
   project?: string;
   failure: Failure;
@@ -93,6 +98,8 @@ export interface RunInput {
   position: number;
   setting: Setting | null;
   second?: boolean;
+  again?: boolean;
+  diskWait?: DiskWait;
   failure: Failure;
   project: Project;
   facts: Facts;
@@ -449,12 +456,12 @@ async function perform(input: RunInput, folder: string, record: RunRecord, signa
 export async function doRun(input: RunInput, batchFolder: string, stop: AbortSignal): Promise<RunRecord> {
   const place = String(input.position).padStart(2, "0");
   const suffix = input.attempt > 1 ? `-try${input.attempt}` : "";
-  const name = `${place}-${input.failure}-${input.setting?.name ?? "normal"}${input.second ? "-2" : ""}${suffix}`;
+  const name = `${place}-${input.failure}-${input.setting?.name ?? "normal"}${input.second ? "-2" : ""}${input.again ? "-again" : ""}${suffix}`;
   const folder = path.join(batchFolder, name);
   const record: RunRecord = {
-    id: `${input.batch}/${name}`, batch: input.batch, position: input.position, setting: input.setting?.name ?? null, ...(input.second && { second: true as const }), project: input.project.name,
+    id: `${input.batch}/${name}`, batch: input.batch, position: input.position, setting: input.setting?.name ?? null, ...(input.second && { second: true as const }), ...(input.again && { again: true as const }), ...(input.diskWait && { diskWait: input.diskWait }), project: input.project.name,
     failure: input.failure, status: "running", reasons: [],
-    namespace: `configjury-run-${input.batch.toLowerCase()}-${place}${suffix}`,
+    namespace: `configjury-run-${input.batch.toLowerCase()}-${place}${input.again ? "r" : ""}${suffix}`, // At most 63 letters.
     imageTag: input.imageTag, inputs: input.inputs, repeat: input.repeat, round: input.round, attempt: input.attempt,
     interrupted: false, plannedMomentMs: input.failure === "none" ? null : input.momentMs, actualMomentMs: null, victimReadyAt: null, noisy: [], situations: null,
     timingSensitive: input.failure === "gentle",

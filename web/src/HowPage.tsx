@@ -33,7 +33,8 @@ export function HowPage() {
       <h2 className="mb-3 text-2xl">How much is only luck?</h2>
       <p className="mb-14 max-w-[42rem]">
         Even two identical copies never behave exactly the same. So in every newer test, each round has a second copy with the line. If those
-        two identical copies clearly differ, even once, the test was too noisy and the verdict is Unproven. We keep that answer, also when it is not the one we hoped for.
+        two identical copies clearly differ in two rounds, the verdict is Unproven. One such round is allowed only if the line’s effect was much bigger
+        than that difference in all other rounds. If the laptop itself was busy, the round is done again once, and the repeat counts, whatever it shows. We keep that answer, also when it is not the one we hoped for.
       </p>
       <h2 className="mb-3 text-2xl">Who tests the tester?</h2>
       <p className="mb-14 max-w-[42rem]">
@@ -48,7 +49,7 @@ export function HowPage() {
           ["Normal copy", "The untouched shop that everything is compared with."],
           ["Round", "Each version is tested once, with the failure at the same moment."],
           ["Batch", "A complete experiment of 80 tests, which takes about two and a half hours."],
-          ["Noisy", "The laptop’s disk or processor was very busy for some seconds of a test. The result counts, but it is marked."],
+          ["Noisy", "The laptop’s disk or processor was very busy for some seconds of a test. In older tests the result counts, but it is marked. In newer full tests the round is done again once."],
           ["Slipped", "A regular health check came one turn earlier than planned. The result counts, but it is marked."],
         ].map(([word, meaning]) => <div key={word}><dt className="inline font-bold">{word}: </dt><dd className="inline">{meaning}</dd></div>)}
       </dl>

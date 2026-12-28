@@ -42,9 +42,9 @@ function Now({ t }: { t: TestAnswer }) {
       </div>
       <p className="mt-2 mb-6" data-done>{t.runsDone} of {t.runsPlanned} runs finished</p>
       {t.cancelling ? <p className="max-w-[42rem]">The runner deletes its copy of {app}. That also ends any lock in its database. This can take a minute.</p>
-        : !c ? <p>Checking the cluster, the images and the settings.</p> : (
+        : !c ? <p>{t.runsDone > 0 ? "Waiting for a quiet disk, at most two minutes." : "Checking the cluster, the images and the settings."}</p> : (
           <>
-            <p className="mb-3 font-bold" aria-live="polite">Now: the {c.second && "second "}copy {c.withLine ? "with the line" : "without the line"}{c.again && ", a second try"}<span className="sr-only">. {stepName(c.step, t.failure, app)}</span></p>
+            <p className="mb-3 font-bold" aria-live="polite">Now: the {c.second && "second "}copy {c.withLine ? "with the line" : "without the line"}{c.again && ", a second try"}{c.repeatedRound && ". This round was noisy, so it is done again"}<span className="sr-only">. {stepName(c.step, t.failure, app)}</span></p>
             <ol className="space-y-1.5">
               {STEPS.map((s, i) => (
                 <li key={s} className={`flex items-baseline gap-3 ${i === at ? "font-bold" : "text-soft"}`} aria-current={i === at ? "step" : undefined} data-step={s}>
@@ -75,12 +75,12 @@ function SoFar({ t }: { t: TestAnswer }) {
           <table className="data-table" data-table="live">
             <thead><tr>{t.kind === "full" && <th scope="col">Round</th>}<th scope="col">With the line</th>{twice && <th scope="col">Second copy with it</th>}<th scope="col">Without it</th><th scope="col">Difference</th></tr></thead>
             <tbody>{t.rounds.map((r) => (
-              <tr key={r.round} data-round={r.round}>{t.kind === "full" && <th scope="row">{r.round}</th>}<td>{side(r.normal)}</td>{twice && <td>{side(r.second)}</td>}<td>{side(r.changed)}</td><td>{r.extra === null ? "" : signed(r.extra)}</td></tr>
+              <tr key={r.round} data-round={r.round}>{t.kind === "full" && <th scope="row">{r.round}{r.again && " (repeated)"}</th>}<td>{side(r.normal)}</td>{twice && <td>{side(r.second)}</td>}<td>{side(r.changed)}</td><td>{r.extra === null ? "" : signed(r.extra)}</td></tr>
             ))}</tbody>
           </table>
         </div>
       )}
-      {noisy && <p className="mt-3" data-noisy>Noisy: the laptop’s disk or processor was very busy for some seconds of that run. It counts, but it is marked.</p>}
+      {noisy && <p className="mt-3" data-noisy>Noisy: the laptop’s disk or processor was very busy for some seconds of that run. {t.kind === "full" && (t.rulesVersion ?? 0) >= 4 ? "Such a round is done again once, and the repeat counts." : "It counts, but it is marked."}</p>}
       {t.unusable.length > 0 && (
         <details className="mt-4"><summary className="font-bold">Runs that do not count ({t.unusable.length})</summary>
           <ul className="mt-2 space-y-1">{t.unusable.map((u) => <li key={u.run}><a href={runLink(u.run, t.project)}>{u.run.split("/")[1]}</a>: {u.reason}</li>)}</ul>
@@ -104,7 +104,7 @@ function Outcome({ t }: { t: TestAnswer }) {
           <div className={differs ? "max-w-[44rem] border-l-4 border-ink pl-4" : "max-w-[44rem]"} data-compare={differs ? "differs" : "same"}>
             <p className="flex flex-wrap items-center gap-x-3"><span>{differs ? "The original batches say something else for this failure:" : "The original batches say the same for this failure:"}</span> <VerdictMark verdict={t.original} /></p>
             {differs && <p>Both results stay. We do not choose between them, and the original verdict is not replaced.</p>}
-            {!t.sameCode && <p className="text-soft">The runner has changed since then. The load{t.rulesVersion === 3 ? " and the limits are the same. The rules are now stricter: each round has a second normal copy" : ", the rules and the limits are the same"}.</p>}
+            {!t.sameCode && <p className="text-soft">The runner has changed since then. The load{(t.rulesVersion ?? 0) >= 3 ? " and the limits are the same. The rules are different now: each round has a second normal copy" : ", the rules and the limits are the same"}.</p>}
           </div>
         )}
       </div>

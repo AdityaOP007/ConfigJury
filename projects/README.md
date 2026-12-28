@@ -105,5 +105,6 @@ internet does not count. The firewall rule covers the whole ConfigJury cluster, 
 - **Normal traffic gets wrong answers:** the first reasons are printed. Often `expect` is too strict, or an
   answer contains something that changes.
 - **The app needs a service on the internet:** ConfigJury cannot test it. Use a pretend service inside the chart.
-- **UNPROVEN, "too noisy":** two identical copies differed too much. Close other programs and try again. If it stays, this
-  app cannot be judged with this load, and that is an honest answer.
+- **UNPROVEN, "too unsteady" or "too busy":** two identical copies differed too much, or the laptop was busy in more than
+  three rounds. Close other programs before you start a test. If it stays, this app cannot be judged with this load, and that
+  is an honest answer. Repeating a test until it says what you hoped for is not.

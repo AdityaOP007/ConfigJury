@@ -56,6 +56,8 @@ export interface Round {
   normal: RunSide;
   changed: RunSide;
   second?: SecondCopy;
+  /** Rules version 4: the noisy round that this repeat replaced. It is only shown. */
+  original?: Round;
 }
 
 export interface TestInBatch {
@@ -68,6 +70,9 @@ export interface TestInBatch {
   /** null: rules version 1 did not look at recovery. */
   lostRecovery: number | null;
   proofExample: string;
+  /** Rules version 4: rounds in which the two normal copies clearly differed, and rounds that were repeated. */
+  badRounds?: number;
+  repeats?: number;
   /** Rounds in which the two normal copies clearly differed. One is enough for Unproven. */
   tooNoisy?: number;
   rounds: Round[];
@@ -137,6 +142,8 @@ export interface RunAnswer {
   reason: string | null;
   noisy: string | null;
   slipped: string | null;
+  /** Rules version 4: its round was noisy and was done again, so this run is only shown. */
+  replaced: boolean;
   startedAt: string;
   finishedAt: string | null;
   plannedMomentMs: number | null;
@@ -214,7 +221,8 @@ export interface TestsAnswer { project: ProjectSummary; problem: Problem | null;
 
 /** One of the two copies in one round, as far as it is known. */
 export interface LiveSide { run: string; affected: number; noisy: boolean }
-export interface LiveRound { round: number; momentMs: number; normal: LiveSide | null; changed: LiveSide | null; second: LiveSide | null; extra: number | null }
+/** `again`: the round was noisy, and this is its repeat. */
+export interface LiveRound { round: number; momentMs: number; normal: LiveSide | null; changed: LiveSide | null; second: LiveSide | null; extra: number | null; again: boolean }
 export interface TestAnswer extends TestSummary {
   /** The server's clock, so that the page can count seconds. */
   now: string;
@@ -228,7 +236,7 @@ export interface TestAnswer extends TestSummary {
   runsPlanned: number;
   runsDone: number;
   secondsLeft: number | null;
-  current: { runNumber: number; roundNumber: number; withLine: boolean; second: boolean; again: boolean; step: "install" | "load" | "failure" | "cleanup"; stepStartedAt: string } | null;
+  current: { runNumber: number; roundNumber: number; withLine: boolean; second: boolean; again: boolean; repeatedRound: boolean; step: "install" | "load" | "failure" | "cleanup"; stepStartedAt: string } | null;
   rounds: LiveRound[];
   /** Runs that do not count, and why. They were repeated once. */
   unusable: { run: string; reason: string }[];

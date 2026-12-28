@@ -153,11 +153,11 @@ test("a verdict is out of date after any change, and also when nothing is known"
   const info = (await projectInfo("sample-shop"))!;
   const files = { ...info.files };
   const { createHash } = await import("node:crypto");
-  const rulesChecksum = createHash("sha256").update(readFileSync(path.join(ROOT, "runner/VERDICT-RULES-V3.md"))).digest("hex");
+  const rulesChecksum = createHash("sha256").update(readFileSync(path.join(ROOT, "runner/VERDICT-RULES-V4.md"))).digest("hex");
   const tested = (batch: string, before: Record<string, string>) => {
     const folder = path.join(w.folder, "results", batch);
     mkdirSync(folder); writeFileSync(path.join(folder, "inputs.json"), JSON.stringify({ files: before }));
-    return { batch, imageTag: "pretend", rulesVersion: 3, rulesChecksum };
+    return { batch, imageTag: "pretend", rulesVersion: 4, rulesChecksum };
   };
   assert.deepEqual(changedSince(tested("same", files), info), []);
   assert.deepEqual(changedSince(tested("chart", { ...files, [VALUES]: "x" }), info), ["the chart or its values"]);
@@ -166,7 +166,7 @@ test("a verdict is out of date after any change, and also when nothing is known"
   assert.deepEqual(changedSince(tested("settings", { ...files, "projects/sample-shop/configjury.yaml": "x" }), info), ["the tested settings"]);
   const same = tested("same2", files);
   assert.deepEqual(changedSince({ ...same, imageTag: "older" }, info), ["the app’s image"]);
-  assert.deepEqual(changedSince({ ...same, rulesVersion: 2 }, info), ["the rules (version 2, now 3)"]);
+  assert.deepEqual(changedSince({ ...same, rulesVersion: 3 }, info), ["the rules (version 3, now 4)"]);
   assert.deepEqual(changedSince({ ...same, rulesChecksum: "x" }, info), ["the text of the rules"]);
   assert.match(changedSince({ ...same, batch: "never-saved" }, info).join(), /unknown/);
   assert.match(changedSince(same, { ...info, checked: null }).join(), /not checked again/);

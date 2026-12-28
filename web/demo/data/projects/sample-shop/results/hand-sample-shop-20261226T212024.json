@@ -8,7 +8,9 @@
  "verdict": "UNPROVEN",
  "reason": "the test was too noisy: the two normal copies clearly differed in 1 of 10 rounds",
  "rulesVersion": 3,
- "outdated": [],
+ "outdated": [
+  "the rules (version 3, now 4)"
+ ],
  "result": {
   "failure": "crash",
   "limit": 10,

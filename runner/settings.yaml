@@ -1,7 +1,7 @@
 # The sample shop's settings are in projects/sample-shop/configjury.yaml, like those of any other app.
 #
 # The experiments that give verdicts (pnpm run experiment judge). Each lists the settings to
-# remove in each failure. The rules are in VERDICT-RULES-V3.md (Phase 3A used VERDICT-RULES.md, Phase 3B VERDICT-RULES-V2.md).
+# remove in each failure. The rules are in VERDICT-RULES-V4.md (Phase 3A used VERDICT-RULES.md, Phase 3B VERDICT-RULES-V2.md).
 # "stopIfNeeded" is a setting known to do nothing. If it is judged NEEDED, the tool is wrong, so it stops.
 verdictExperiments:
   phase-3a:
