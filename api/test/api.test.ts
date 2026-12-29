@@ -37,6 +37,14 @@ test("the four kinds of answers work", async () => {
   }
 });
 
+test("pages that ask at the same moment share one reading of the chart", async () => {
+  // A second copy of the module knows nothing yet, like a website that has just started.
+  const { projectInfo }: typeof import("../src/projects.ts") = await import(`../src/projects.ts?${"new"}`);
+  const [first, ...others] = await Promise.all([1, 2, 3].map(() => projectInfo("sample-shop")));
+  assert.equal(first!.facts!.settings.length > 0, true);
+  for (const other of [...others, await projectInfo("sample-shop")]) assert.equal(other === first, true);
+});
+
 test("bad names are refused before the database is asked", async () => {
   let asked = 0;
   const base = await start(async () => { asked++; return []; });
