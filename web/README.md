@@ -20,6 +20,14 @@ any simple file host can serve, also inside a subfolder.
 
 After new results, run `pnpm run export`. A test fails if the saved files are old.
 
+### Putting it online with Vercel
+
+`vercel.json` in this folder has the build command and the output folder. Two settings can only be made on Vercel:
+
+- **Root Directory: `web`.** This matters. With the whole repository as root, Vercel would turn the files in `api/` into
+  public server functions. With `web`, it publishes plain files and nothing else.
+- **`ENABLE_EXPERIMENTAL_COREPACK` = `1`** as an environment variable, so that it uses the pnpm version of this project.
+
 ## Starting tests
 
 - **Quick look:** one round, 3 to 5 minutes. It shows a difference and never a verdict.
