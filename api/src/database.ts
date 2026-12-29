@@ -36,18 +36,30 @@ export interface Database {
   close: () => Promise<void>;
 }
 
+/** A connection must open within this time, or the database counts as off. */
+const OPENS_WITHIN_MS = 2000;
+/** Waiting for one of our own connections to be free is something else: the database is on, only busy. */
+const FREE_WITHIN_MS = 20_000;
+class QuickClient extends pg.Client {
+  // The pool hides the password from a copy, so it is named here.
+  constructor(config?: string | pg.ClientConfig) {
+    const options = config as pg.ClientConfig;
+    super({ ...options, password: options.password, connectionTimeoutMillis: OPENS_WITHIN_MS });
+  }
+}
+
 const optionsFor = (user: User, port: number): pg.ClientConfig => {
   // Looked up late, so that the API can start before the database does.
   const password = readPassword(user);
   if (!password) throw new NotSetUp();
-  return { host: HOST, port, user, database: "configjury", password, connectionTimeoutMillis: 2000 };
+  return { host: HOST, port, user, database: "configjury", password, connectionTimeoutMillis: OPENS_WITHIN_MS };
 };
 
 export function connect(port = PORT, user: User = READER, schema = "public"): Database {
   let pool: pg.Pool | null = null;
   const open = () => {
     if (!pool) {
-      pool = new pg.Pool({ ...optionsFor(user, port), max: 4, options: `-c search_path=${schema}` });
+      pool = new pg.Pool({ ...optionsFor(user, port), Client: QuickClient, connectionTimeoutMillis: FREE_WITHIN_MS, max: 4, options: `-c search_path=${schema}` });
       pool.on("error", () => {}); // The next query reports it.
     }
     return pool;
@@ -100,5 +112,5 @@ export async function connectOnce(user: User, port = PORT): Promise<pg.Client> {
 export function isOff(error: unknown): boolean {
   const { code, message } = error as { code?: string; message?: string };
   return ["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EPIPE", "57P01", "57P02", "57P03"].includes(code ?? "")
-    || /timeout exceeded when trying to connect|Connection terminated|Client has encountered a connection error/.test(message ?? "");
+    || /timeout exceeded when trying to connect|timeout expired|Connection terminated|Client has encountered a connection error/.test(message ?? "");
 }

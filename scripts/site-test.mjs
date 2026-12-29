@@ -1,5 +1,6 @@
 // All tests of the API and the website. The results database must be on; it is only read.
 import { spawn } from "node:child_process";
+import { availableParallelism } from "node:os";
 import { ROOT, main } from "./lib.mjs";
 
 const pnpm = (name, args) => new Promise((resolve) => {
@@ -24,7 +25,9 @@ await main(async () => {
     pnpm("Build", ["--filter", "web", "build"]),
     pnpm("Build of the demo", ["--filter", "web", "build:demo"]),
   ]);
-  const tested = built.every(Boolean) ? await Promise.all([pnpm("API tests", ["--filter", "api", "test"]), pnpm("Browser tests", ["--filter", "web", "test"])]) : [false];
+  const api = () => pnpm("API tests", ["--filter", "api", "test"]), browser = () => pnpm("Browser tests", ["--filter", "web", "test"]);
+  // Each starts several databases, websites and browsers. A small computer, like GitHub's, runs one after the other.
+  const tested = !built.every(Boolean) ? [false] : availableParallelism() > 4 ? await Promise.all([api(), browser()]) : [await api(), await browser()];
   if (![...built, ...tested].every(Boolean)) throw new Error("Not everything passed.");
   console.log("\nAll website tests passed.");
 });
