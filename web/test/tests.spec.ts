@@ -291,7 +291,7 @@ test("the demo has no way to start or cancel a test, or to suggest a change", as
 test("a noisy round is done again: both are shown, and it is clear which one counts", async ({ page }) => {
   speed(10);
   set(FOLDER, "noisy", "4");
-  await startTest(page, "db-pool-size", "stall", "full");
+  await startTest(page, LINE.setting, "stall", "full");
   await expect(page.locator('[data-outcome="verdict"]')).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('[data-two-copies="0"][data-repeats="1"]')).toContainText("The repeat counts, whatever it shows");
   await page.getByText("Every round as a table").click();
