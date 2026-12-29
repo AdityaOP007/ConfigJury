@@ -2,6 +2,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { set } from "../../api/test/pretend/world.ts";
+import { LINE } from "../../api/test/sources.ts";
 import { PRETEND_2 as WORLD } from "../playwright.config.ts";
 import { inWorld } from "./pretend.ts";
 
@@ -43,6 +44,14 @@ for (const colorScheme of ["light", "dark"] as const) for (const width of [390, 
     await page.goto(`${PRETEND}/#/project/podinfo/tests`);
     await expect(page.locator("[data-problem]")).toBeVisible();
     await look("project not checked");
+    set(FOLDER, "battery", null);
+    speed(5);
+    await startTest(page, LINE.setting, "stall", "full");
+    await expect(page.locator("article[data-state]")).toHaveAttribute("data-state", "finished", { timeout: 30_000 });
+    await page.goto(`${PRETEND}/#/setting/${LINE.setting}`);
+    await page.getByRole("button", { name: "Prepare a draft pull request" }).click();
+    await expect(page.locator("[data-preview]")).toBeVisible();
+    await look("preview of a suggestion");
     expect(errors).toEqual([]);
   });
 }

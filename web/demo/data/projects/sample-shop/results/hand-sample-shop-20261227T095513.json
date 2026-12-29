@@ -1,0 +1,318 @@
+{
+ "batch": "hand-sample-shop-20261227T095513",
+ "test": null,
+ "startedAt": "2026-12-27T09:55:15.298Z",
+ "setting": "db-pool-size",
+ "key": "dbPoolSize",
+ "failure": "stall",
+ "verdict": "NO EFFECT FOUND",
+ "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds",
+ "rulesVersion": 3,
+ "outdated": [
+  "the rules (version 3, now 4)"
+ ],
+ "earlierRules": 3,
+ "result": {
+  "failure": "stall",
+  "limit": 40,
+  "limitSource": "runner/VERDICT-RULES-V3.md",
+  "verdict": "NO EFFECT FOUND",
+  "title": "The database stalls",
+  "whatHappened": "The table with the orders was locked for 15 seconds, so every request that needed it had to wait.",
+  "proof": "One copy used all 10 connections, and requests that did not need the locked table still had to wait.",
+  "batches": [
+   {
+    "batch": "hand-sample-shop-20261227T095513",
+    "verdict": "NO EFFECT FOUND",
+    "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds",
+    "tested": 10,
+    "worse": 0,
+    "lostRecovery": 0,
+    "proofExample": "most connections used by one copy: 10 of 10; requests that do not need the orders table but had to wait: 106. The app's own default is the same value, so removing the setting changes nothing",
+    "tooNoisy": 0,
+    "rounds": [
+     {
+      "round": 1,
+      "momentMs": 0,
+      "extra": 5,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T095513/25-stall-normal",
+       "affected": 251,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T095513/26-stall-db-pool-size",
+       "affected": 256,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T095513/27-stall-normal-2",
+       "affected": 264,
+       "extra": 13,
+       "noisy": false
+      }
+     },
+     {
+      "round": 2,
+      "momentMs": 100,
+      "extra": -10,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T095513/23-stall-normal",
+       "affected": 261,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T095513/22-stall-db-pool-size",
+       "affected": 251,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": "programs waited 100 ms or more for the disk in 3 of the seconds",
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T095513/24-stall-normal-2",
+       "affected": 255,
+       "extra": -6,
+       "noisy": false
+      }
+     },
+     {
+      "round": 3,
+      "momentMs": 200,
+      "extra": 4,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T095513/16-stall-normal",
+       "affected": 256,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T095513/18-stall-db-pool-size",
+       "affected": 260,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T095513/17-stall-normal-2",
+       "affected": 261,
+       "extra": 5,
+       "noisy": false
+      }
+     },
+     {
+      "round": 4,
+      "momentMs": 300,
+      "extra": 7,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T095513/09-stall-normal",
+       "affected": 251,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T095513/07-stall-db-pool-size",
+       "affected": 258,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T095513/08-stall-normal-2",
+       "affected": 256,
+       "extra": 5,
+       "noisy": false
+      }
+     },
+     {
+      "round": 5,
+      "momentMs": 400,
+      "extra": -32,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T095513/04-stall-normal",
+       "affected": 292,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": "programs waited 100 ms or more for the disk in 9 of the seconds",
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T095513/06-stall-db-pool-size",
+       "affected": 260,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T095513/05-stall-normal-2",
+       "affected": 256,
+       "extra": -36,
+       "noisy": false
+      }
+     },
+     {
+      "round": 6,
+      "momentMs": 500,
+      "extra": -2,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T095513/13-stall-normal",
+       "affected": 262,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T095513/14-stall-db-pool-size",
+       "affected": 260,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T095513/15-stall-normal-2",
+       "affected": 260,
+       "extra": -2,
+       "noisy": false
+      }
+     },
+     {
+      "round": 7,
+      "momentMs": 600,
+      "extra": 2,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T095513/20-stall-normal",
+       "affected": 261,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T095513/19-stall-db-pool-size",
+       "affected": 263,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T095513/21-stall-normal-2",
+       "affected": 259,
+       "extra": -2,
+       "noisy": false
+      }
+     },
+     {
+      "round": 8,
+      "momentMs": 700,
+      "extra": 19,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T095513/03-stall-normal",
+       "affected": 241,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T095513/02-stall-db-pool-size",
+       "affected": 260,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T095513/01-stall-normal-2",
+       "affected": 255,
+       "extra": 14,
+       "noisy": false
+      }
+     },
+     {
+      "round": 9,
+      "momentMs": 800,
+      "extra": 4,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T095513/11-stall-normal",
+       "affected": 254,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T095513/10-stall-db-pool-size",
+       "affected": 258,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T095513/12-stall-normal-2",
+       "affected": 257,
+       "extra": 3,
+       "noisy": false
+      }
+     },
+     {
+      "round": 10,
+      "momentMs": 900,
+      "extra": 2,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T095513/29-stall-normal",
+       "affected": 260,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T095513/30-stall-db-pool-size",
+       "affected": 262,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T095513/28-stall-normal-2",
+       "affected": 260,
+       "extra": 0,
+       "noisy": false
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

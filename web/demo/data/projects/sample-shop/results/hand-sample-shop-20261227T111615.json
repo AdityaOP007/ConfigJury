@@ -1,0 +1,318 @@
+{
+ "batch": "hand-sample-shop-20261227T111615",
+ "test": null,
+ "startedAt": "2026-12-27T11:16:16.516Z",
+ "setting": "liveness-probe",
+ "key": "livenessProbe",
+ "failure": "freeze",
+ "verdict": "NEEDED",
+ "reason": "clearly worse in 0 and no recovery in 10 of 10 rounds",
+ "rulesVersion": 3,
+ "outdated": [
+  "the rules (version 3, now 4)"
+ ],
+ "earlierRules": 3,
+ "result": {
+  "failure": "freeze",
+  "limit": 40,
+  "limitSource": "runner/VERDICT-RULES-V3.md",
+  "verdict": "NEEDED",
+  "title": "A copy freezes",
+  "whatHappened": "One running copy of the app was paused. It was still there, but it answered nobody. We never unpaused it.",
+  "proof": "Kubernetes restarted the frozen copy after failed liveness checks. This can only be seen in the normal copy, because the other one has no probe.",
+  "batches": [
+   {
+    "batch": "hand-sample-shop-20261227T111615",
+    "verdict": "NEEDED",
+    "reason": "clearly worse in 0 and no recovery in 10 of 10 rounds",
+    "tested": 10,
+    "worse": 0,
+    "lostRecovery": 10,
+    "proofExample": "the frozen copy was restarted; failed liveness checks: 1, restarts ordered because of them: 1",
+    "tooNoisy": 0,
+    "rounds": [
+     {
+      "round": 1,
+      "momentMs": 250,
+      "extra": -7,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T111615/06-freeze-normal",
+       "affected": 88,
+       "recovered": true,
+       "readyAgainSeconds": 57.003,
+       "noisy": "programs waited 100 ms or more for the disk in 2 of the seconds",
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T111615/05-freeze-liveness-probe",
+       "affected": 81,
+       "recovered": false,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T111615/04-freeze-normal-2",
+       "affected": 86,
+       "extra": -2,
+       "noisy": false
+      }
+     },
+     {
+      "round": 2,
+      "momentMs": 1750,
+      "extra": 8,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T111615/09-freeze-normal",
+       "affected": 73,
+       "recovered": true,
+       "readyAgainSeconds": 55.558,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T111615/08-freeze-liveness-probe",
+       "affected": 81,
+       "recovered": false,
+       "readyAgainSeconds": null,
+       "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T111615/07-freeze-normal-2",
+       "affected": 70,
+       "extra": -3,
+       "noisy": false
+      }
+     },
+     {
+      "round": 3,
+      "momentMs": 3250,
+      "extra": -10,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T111615/18-freeze-normal",
+       "affected": 64,
+       "recovered": true,
+       "readyAgainSeconds": 54.032,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T111615/16-freeze-liveness-probe",
+       "affected": 54,
+       "recovered": false,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T111615/17-freeze-normal-2",
+       "affected": 63,
+       "extra": -1,
+       "noisy": false
+      }
+     },
+     {
+      "round": 4,
+      "momentMs": 4750,
+      "extra": 2,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T111615/28-freeze-normal",
+       "affected": 54,
+       "recovered": true,
+       "readyAgainSeconds": 62.569,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T111615/30-freeze-liveness-probe",
+       "affected": 56,
+       "recovered": false,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T111615/29-freeze-normal-2",
+       "affected": 52,
+       "extra": -2,
+       "noisy": false
+      }
+     },
+     {
+      "round": 5,
+      "momentMs": 6250,
+      "extra": 0,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T111615/02-freeze-normal",
+       "affected": 82,
+       "recovered": true,
+       "readyAgainSeconds": 61.052,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T111615/01-freeze-liveness-probe",
+       "affected": 82,
+       "recovered": false,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T111615/03-freeze-normal-2",
+       "affected": 83,
+       "extra": 1,
+       "noisy": false
+      }
+     },
+     {
+      "round": 6,
+      "momentMs": 7750,
+      "extra": -7,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T111615/13-freeze-normal",
+       "affected": 68,
+       "recovered": true,
+       "readyAgainSeconds": 59.572,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T111615/15-freeze-liveness-probe",
+       "affected": 61,
+       "recovered": false,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T111615/14-freeze-normal-2",
+       "affected": 74,
+       "extra": 6,
+       "noisy": false
+      }
+     },
+     {
+      "round": 7,
+      "momentMs": 9250,
+      "extra": -1,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T111615/25-freeze-normal",
+       "affected": 54,
+       "recovered": true,
+       "readyAgainSeconds": 58.085,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T111615/26-freeze-liveness-probe",
+       "affected": 53,
+       "recovered": false,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T111615/27-freeze-normal-2",
+       "affected": 65,
+       "extra": 11,
+       "noisy": false
+      }
+     },
+     {
+      "round": 8,
+      "momentMs": 10750,
+      "extra": 3,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T111615/20-freeze-normal",
+       "affected": 79,
+       "recovered": true,
+       "readyAgainSeconds": 56.593,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T111615/21-freeze-liveness-probe",
+       "affected": 82,
+       "recovered": false,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T111615/19-freeze-normal-2",
+       "affected": 76,
+       "extra": -3,
+       "noisy": false
+      }
+     },
+     {
+      "round": 9,
+      "momentMs": 12250,
+      "extra": -2,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T111615/24-freeze-normal",
+       "affected": 73,
+       "recovered": true,
+       "readyAgainSeconds": 54.969,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T111615/22-freeze-liveness-probe",
+       "affected": 71,
+       "recovered": false,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T111615/23-freeze-normal-2",
+       "affected": 60,
+       "extra": -13,
+       "noisy": false
+      }
+     },
+     {
+      "round": 10,
+      "momentMs": 13750,
+      "extra": 0,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T111615/10-freeze-normal",
+       "affected": 66,
+       "recovered": true,
+       "readyAgainSeconds": 57.542,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T111615/12-freeze-liveness-probe",
+       "affected": 66,
+       "recovered": false,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T111615/11-freeze-normal-2",
+       "affected": 57,
+       "extra": -9,
+       "noisy": false
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

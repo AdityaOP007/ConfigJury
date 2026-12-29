@@ -37,3 +37,4 @@ export const moment = (iso: string) => `${day(iso)}, ${iso.slice(11, 16)} UTC`;
 export const minutes = (s: number) => (s < 60 ? "less than a minute" : `about ${Math.round(s / 60)} ${Math.round(s / 60) === 1 ? "minute" : "minutes"}`);
 export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 export const seconds = (n: number) => `${n.toFixed(1)} s`;
+export const testsLink = (project: string) => (project === SHOP ? "#/tests" : `#/project/${project}/tests`);

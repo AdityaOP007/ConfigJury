@@ -4,8 +4,15 @@
  "control": false,
  "firstLine": 18,
  "lastLine": 24,
+ "gone": false,
  "verdict": "NEEDED",
  "summary": "Without it, users kept being sent to a frozen copy.",
+ "outdated": [
+  "the app’s image",
+  "the file with the tested settings, which is a new one now",
+  "the rules (version 2, now 4)"
+ ],
+ "earlierRules": null,
  "removed": [
   "  readinessProbe:",
   "    httpGet:",
@@ -23,6 +30,12 @@
    "startedAt": "2026-12-26T08:20:15.861Z",
    "rulesVersion": 2,
    "verdict": "NEEDED",
+   "outdated": [
+    "the app’s image",
+    "the file with the tested settings, which is a new one now",
+    "the rules (version 2, now 4)"
+   ],
+   "earlierRules": null,
    "phase": "Phase 3B",
    "report": "runner/REPORT-3B.md",
    "failures": [
@@ -38,6 +51,12 @@
    "startedAt": "2026-12-26T10:54:14.391Z",
    "rulesVersion": 2,
    "verdict": "NEEDED",
+   "outdated": [
+    "the app’s image",
+    "the file with the tested settings, which is a new one now",
+    "the rules (version 2, now 4)"
+   ],
+   "earlierRules": null,
    "phase": "Phase 3B",
    "report": "runner/REPORT-3B.md",
    "failures": [
@@ -528,5 +547,23 @@
   "We compared having the probe with not having it. We did not test its numbers, such as a check every 5 seconds.",
   "We did not test a copy that is only slow, or all copies frozen at once.",
   "One copy of three was frozen, on one laptop, with 20 requests per second."
+ ],
+ "laterDiffers": [],
+ "current": [],
+ "later": [
+  {
+   "id": null,
+   "batch": "hand-sample-shop-20261227T123213",
+   "startedAt": "2026-12-27T12:32:15.231Z",
+   "failure": "freeze",
+   "verdict": "NEEDED",
+   "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+   "original": "NEEDED",
+   "sameCode": false,
+   "outdated": [
+    "the rules (version 3, now 4)"
+   ],
+   "earlierRules": 3
+  }
  ]
 }

@@ -1,12 +1,15 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { readdirSync } from "node:fs";
 import net from "node:net";
 import os from "node:os";
-import { BATCHES, cell, csv, csvRun, reportTable, reportVerdicts, ROUND_TABLES } from "../../api/test/sources.ts";
+import path from "node:path";
+import { BATCHES, cell, csv, csvRun, reportTable, reportVerdicts, ROOT, ROUND_TABLES } from "../../api/test/sources.ts";
 
 const LIVE = "http://127.0.0.1:4270/", OFF = "http://127.0.0.1:4271/", DEMO = "http://127.0.0.1:4272/";
 const WORD: Record<string, string> = { "NEEDED": "Needed", "NO EFFECT FOUND": "No effect found", "UNPROVEN": "Unproven" };
 const verdicts = reportVerdicts();
+const PODINFO = readdirSync(path.join(ROOT, "web/demo/data/projects/podinfo/results")).map((f) => `#/project/podinfo/result/${f.replace(".json", "")}`);
 const plain = (s: string) => s.replace("−", "-").replace("+", "");
 
 for (const [mode, base] of [["live", LIVE], ["demo", DEMO]] as const) {
@@ -202,7 +205,7 @@ test("the demo never asks for the API or another website", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (r) => asked.push(r.url()));
   for (const route of ["", "#/setting/replicas", "#/batches", "#/how"]) { await page.goto(DEMO + route); await expect(page.getByRole("heading", { level: 1 })).toBeVisible(); }
-  await expect(page.locator(".demo-banner")).toHaveText("Saved results from 25 December 2026 to 26 December 2026. This is a copy. Nothing here is live.");
+  await expect(page.locator(".demo-banner")).toHaveText(/^Saved results from 25 December 2026 to \d+ December 2026\. This is a copy\. Nothing here is live\.$/);
   expect(asked.filter((u) => !u.startsWith(DEMO) || u.includes("/api/"))).toEqual([]);
 });
 
@@ -221,4 +224,66 @@ test("no page says useless or safe to delete", async ({ page }) => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await page.locator("body").innerText()).not.toMatch(/useless|safe to (delete|remove)/i);
   }
+});
+
+test("the name of the limit covers no mark, on a phone and on a desktop", async ({ page }) => {
+  let charts = 0;
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const where of ["#/setting/readiness-probe", "#/setting/control-unused", "#/setting/replicas", ...PODINFO]) {
+      await page.goto(DEMO + where);
+      await expect(page.locator("[data-limit]").first()).toBeVisible();
+      charts += await page.locator('svg[aria-label="Chart of every round"]').evaluateAll((all) => all.map((svg) => {
+        const a = svg.querySelector("[data-limit]")!.getBoundingClientRect(), box = svg.getBoundingClientRect();
+        if (a.right > box.right) throw new Error("the label is cut off");
+        for (const mark of svg.querySelectorAll("circle, path")) {
+          const b = mark.getBoundingClientRect();
+          if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) throw new Error("a mark lies under the label");
+        }
+        return svg;
+      }).length);
+    }
+  }
+  expect(charts).toBeGreaterThan(10);
+});
+
+test("old verdicts are marked, and say what changed", async ({ page }) => {
+  await page.goto(LIVE);
+  const pool = page.locator('[data-setting="liveness-probe"]');
+  await expect(pool.locator("[data-outdated]")).toContainText("Out of date");
+  await expect(page.locator('[data-setting="memory-limit"] [data-outdated]')).toHaveCount(0); // It was never tested.
+  await pool.click();
+  await expect(page.locator("header [data-outdated]")).toContainText("the rules (version 2, now 4)");
+  await expect(page.locator("header .word").first()).toHaveText("Needed"); // Still there.
+});
+
+test("a verdict by earlier rules is said calmly, and apart from an old app", async ({ page }) => {
+  await page.goto(`${DEMO}#/project/podinfo`);
+  const mark = page.locator('[data-line="readiness-probe"] [data-earlier-rules]');
+  await expect(mark).toHaveText("Judged by earlier rules (version 3)");
+  await expect(page.locator("[data-outdated]")).toHaveCount(0);
+  await page.locator('[data-line="readiness-probe"][data-failure="freeze"] a').click();
+  await expect(page.locator("[data-earlier-rules]")).toContainText("The app and the tested settings are still the same.");
+  await expect(page.locator(".word").first()).toHaveText("Needed"); // Still there.
+  await page.goto(`${DEMO}#/setting/replicas`);
+  const crashes = page.locator("[data-later] li", { hasText: "Crash" });
+  await expect(crashes.nth(0).locator("[data-earlier-rules]")).toHaveCount(1);
+  await expect(crashes.nth(1).locator("[data-earlier-rules], [data-outdated]")).toHaveCount(0); // By the rules of today.
+  await expect(page.locator("header [data-outdated]")).toContainText("Changed since this test"); // The app changed too.
+});
+
+test("the demo has the other projects and the later tests, with the Unproven one", async ({ page }) => {
+  await page.goto(DEMO);
+  await page.locator("[data-picker]").selectOption({ label: "podinfo" });
+  await expect(page.locator('[data-line="readiness-probe"] .word')).toHaveText("Needed");
+  await page.locator('[data-line="replicas"][data-failure="crash"] a').click();
+  await expect(page.locator("[data-two-copies]")).toBeVisible();
+  await page.goto(`${DEMO}#/setting/replicas`);
+  const crashes = page.locator("[data-later] li", { hasText: "Crash" }); // The older one by rules version 3, the newer one by version 4.
+  await expect(crashes.locator(".word")).toHaveText(["Unproven", "Unproven"]);
+  await crashes.nth(0).locator("a").click();
+  await expect(page.locator("[data-two-copies]")).toContainText("too noisy for a verdict");
+  await page.goto(`${DEMO}#/setting/replicas`);
+  await crashes.nth(1).locator("a").click();
+  await expect(page.locator("[data-two-copies]")).toContainText("the laptop was too busy: 5 of 10 rounds had to be repeated");
 });

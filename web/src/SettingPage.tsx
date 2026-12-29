@@ -1,9 +1,10 @@
+import { SuggestPart } from "#tests";
 import type { FailureTest, LaterTest, Round, SettingAnswer, Shown } from "../../api/src/types.ts";
-import { day, runLink, seconds, signed, useData } from "./data.ts";
+import { day, DEMO, runLink, SHOP, seconds, signed, useData } from "./data.ts";
 import { batchNames, isNoisy, RecoveryChart, RoundsChart, slipOf } from "./charts.tsx";
-import { CodeLine } from "./SettingsPage.tsx";
+import { CodeLine, newest } from "./SettingsPage.tsx";
 import { Show } from "./states.tsx";
-import { ControlLabel, FAILURE_WORDS, VerdictMark, WORDS } from "./verdict.tsx";
+import { ControlLabel, FAILURE_WORDS, AgeMark, VerdictMark, WORDS } from "./verdict.tsx";
 
 /** The rule in words. The verdict itself is the saved one. */
 function rule(s: SettingAnswer): string {
@@ -38,6 +39,7 @@ function Reached({ s }: { s: SettingAnswer }) {
                   <span className="flex flex-wrap items-center gap-x-4">
                     <span>{o.phase}, batch {s.overall.filter((x) => x.phase === o.phase && x.startedAt <= o.startedAt).length} <span className="font-normal text-soft">{day(o.startedAt)}</span></span>
                     <span className="flex items-center gap-2 font-normal" data-overall>Overall: <VerdictMark verdict={o.verdict} /></span>
+                    <span className="font-normal"><AgeMark of={o} short newer={newest(s)} /></span>
                   </span>
                 </th>
               </tr>
@@ -64,15 +66,16 @@ function Later({ tests }: { tests: LaterTest[] }) {
   return (
     <section className="mb-14" data-later>
       <h2 className="mb-3 text-2xl">Later tests</h2>
-      <p className="mb-4 max-w-[42rem]">These were started later, from this website or in a terminal. They do not change the verdict above, which comes from the original batches.</p>
+      <p className="mb-4 max-w-[42rem]">{DEMO ? "These were made later." : "These were started later, from this website or in a terminal."} They do not change the verdict above, which comes from the original batches.</p>
       <ul className="space-y-4">
         {tests.map((t) => (
-          <li key={t.id} className="flex flex-wrap items-baseline gap-x-5 gap-y-1" data-test-id={t.id}>
+          <li key={t.batch} className="flex flex-wrap items-baseline gap-x-5 gap-y-1" data-test-id={t.id}>
             <a href={t.id === null ? `#/project/sample-shop/result/${t.batch}` : `#/test/${t.id}`}>{FAILURE_WORDS[t.failure]}, {day(t.startedAt)}</a>
             <VerdictMark verdict={t.verdict} />
             <span className={t.original !== null && t.verdict !== t.original ? "font-bold" : "text-soft"}>
               {t.original === null ? "not tested before" : t.verdict === t.original ? "the same as in the original batches" : `the original batches say: ${WORDS[t.original].word}`}
             </span>
+            <AgeMark of={t} short />
           </li>
         ))}
       </ul>
@@ -105,9 +108,9 @@ function RoundsTable({ test, project }: { test: FailureTest; project: string | n
               </tr>
             </thead>
             <tbody>
-              {b.rounds.map((r) => (
-                <tr key={r.round} data-round={r.round}>
-                  <th scope="row">{r.round}</th><td>{r.momentMs} ms</td><td><RunNumber side={r.normal} project={project} /></td>{twice && <td data-second>{r.second ? <><RunNumber side={r.second} project={project} /> ({signed(r.second.extra)})</> : "missing"}</td>}<td><RunNumber side={r.changed} project={project} /></td><td>{signed(r.extra)}</td>
+              {b.rounds.flatMap((r) => [...(r.original ? [{ r: r.original, old: true, repeat: false }] : []), { r, old: false, repeat: r.original !== undefined }]).map(({ r, old, repeat }) => (
+                <tr key={`${r.round}${old}`} data-round={old ? undefined : r.round} data-original={old ? r.round : undefined} className={old ? "text-soft" : undefined}>
+                  <th scope="row">{r.round}{old ? ", original (not used)" : repeat && ", repeat"}</th><td>{r.momentMs} ms</td><td><RunNumber side={r.normal} project={project} /></td>{twice && <td data-second>{r.second ? <><RunNumber side={r.second} project={project} /> ({signed(r.second.extra)})</> : "missing"}</td>}<td><RunNumber side={r.changed} project={project} /></td><td>{signed(r.extra)}</td>
                   <td>{recovery(r.normal, stall)}</td><td>{recovery(r.changed, stall)}</td>
                   <td>{[r.normal.noisy && "noisy (with the line)", r.changed.noisy && "noisy (without it)", r.second?.noisy && "noisy (second copy)", slipOf(r) && "slipped"].filter(Boolean).join(", ") || "none"}</td>
                 </tr>
@@ -137,7 +140,17 @@ function Remarks({ test }: { test: FailureTest }) {
 function TwoCopies({ test }: { test: FailureTest }) {
   const extras = test.batches.flatMap((b) => b.rounds.flatMap((r) => (r.second ? [Math.abs(r.second.extra)] : [])));
   const tooNoisy = test.batches.reduce((sum, b) => sum + (b.tooNoisy ?? 0), 0);
+  const bad = test.batches.reduce((sum, b) => sum + (b.badRounds ?? 0), 0);
+  const repeats = test.batches.reduce((sum, b) => sum + (b.repeats ?? 0), 0);
   if (extras.length === 0) return null;
+  // From rules version 4 on, one bad round can be survived, so the runner's own reason is shown.
+  if (test.batches.some((b) => b.badRounds !== undefined)) return (
+    <div className={bad > 0 || repeats > 3 ? "max-w-[46rem] space-y-2 border-l-4 border-ink pl-4" : "max-w-[46rem] space-y-2"} data-two-copies={bad} data-repeats={repeats}>
+      <p>Every round also had a second, identical copy with the line. The two differed by at most {Math.max(...extras)}, and the limit is {test.limit}. {bad === 0 ? "So what is only luck stayed below the limit." : <strong>They clearly differed in {bad} {bad === 1 ? "round" : "rounds"}.</strong>}</p>
+      {repeats > 0 && <p>{repeats} {repeats === 1 ? "round was" : "rounds were"} noisy, because the laptop was busy, and {repeats === 1 ? "was" : "were"} done again once. The repeat counts, whatever it shows. The table below shows the original too.</p>}
+      {test.batches.map((b) => <p key={b.batch}>The runner’s reason: {b.reason}.</p>)}
+    </div>
+  );
   return (
     <p className={tooNoisy > 0 ? "max-w-[46rem] border-l-4 border-ink pl-4" : "max-w-[46rem]"} data-two-copies={tooNoisy}>
       Every round also had a second, identical copy with the line. The two differed by at most {Math.max(...extras)}, and the limit is {test.limit}.{" "}
@@ -187,6 +200,8 @@ export function SettingPage({ name }: { name: string }) {
           <header className="mb-10 max-w-[46rem]">
             <h1 tabIndex={-1} className="mb-4 font-mono text-3xl font-bold break-words sm:text-5xl">{s.key}</h1>
             <p className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2"><VerdictMark verdict={s.verdict} big />{s.control && <ControlLabel />}</p>
+            {s.gone && <p className="mb-5" data-gone><strong>Already removed.</strong> This line is no longer in the settings file. The results below are from before.</p>}
+            {s.outdated.length > 0 && <div className="mb-5"><AgeMark of={s} newer={newest(s) && `${newest(s)}. See “Later tests” below.`} /></div>}
             <p className="mb-3 text-xl font-bold">{s.summary}</p>
             <p>{s.explanation}</p>
           </header>
@@ -203,6 +218,7 @@ export function SettingPage({ name }: { name: string }) {
             </section>
           ) : <Reached s={s} />}
           {s.later && s.later.length > 0 && <Later tests={s.later} />}
+          {(s.verdict === "NO EFFECT FOUND" || s.current?.some((c) => c.verdict === "NO EFFECT FOUND")) && <SuggestPart project={SHOP} setting={s.name} />}
           {s.tests.map((t) => <Test key={t.failure} test={t} />)}
           <section className="border-t border-line pt-8">
             <h2 className="mb-3 text-2xl">What this does not show</h2>

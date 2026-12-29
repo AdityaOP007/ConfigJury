@@ -5,7 +5,8 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { database, pretendRunners, read, RUNNER, set } from "./pretend/world.ts";
+import { CLUSTER } from "../../scripts/lib.mjs";
+import { database, holdInLoad, pretendRunners, read, RUNNER, set } from "./pretend/world.ts";
 
 process.env.WORLD_PORT = "55435";
 const { base, ended, nothingLeft, order, post, queue, see, start, until, w, worker } = await import("./pretend/harness.ts");
@@ -28,13 +29,15 @@ test("a killed worker: the runner cleans up by itself, and the next worker carri
   set(w.folder, "speed", "100");
   const first = worker();
   const id = await start("full");
-  await until(id, (t) => t.runsDone >= 2 && t.current?.step === "load");
+  await until(id, (t) => t.runsDone >= 2);
+  await holdInLoad(w.folder); // In the middle of a run, so that there is something to interrupt.
   first.kill("SIGKILL");
   await ended(first);
   for (let i = 0; i < 100 && pretendRunners(w.folder).length > 0; i++) await sleep(50);
   nothingLeft(); // Nobody helped it.
   const left = await see(id);
   assert.deepEqual([left.state, left.workerOn, left.verdict], ["running", false, null]); // Not shown as finished.
+  set(w.folder, "hold", null);
   set(w.folder, "speed", "5");
   worker();
   const t = await until(id, (x) => x.state === "finished", 30_000);
@@ -47,11 +50,14 @@ test("worker and runner both killed, as in a power cut: the next worker cleans u
   set(w.folder, "speed", "100");
   const first = worker();
   const id = await start("full");
-  await until(id, (t) => t.runsDone >= 1 && t.current?.step === "load");
-  first.kill("SIGKILL");
-  pretendRunners(w.folder).forEach((pid) => process.kill(pid, "SIGKILL"));
+  await until(id, (t) => t.runsDone >= 1);
+  await holdInLoad(w.folder);
+  const runners = pretendRunners(w.folder); // Found first: the search takes time, and a runner without its worker cleans up.
+  assert.equal(runners.length, 1);
+  for (const pid of [...runners, first.pid!]) process.kill(pid, "SIGKILL");
   await sleep(100);
   assert.equal(readdirSync(path.join(w.folder, "namespaces")).length, 1);
+  set(w.folder, "hold", null);
   set(w.folder, "speed", "5");
   worker();
   const t = await until(id, (x) => x.state === "finished", 30_000);
@@ -93,7 +99,7 @@ test("the cluster is off: the test waits, says why, and starts by itself", async
   worker();
   const id = await start();
   const t = await until(id, (x) => x.problem !== null);
-  assert.deepEqual([t.state, t.problem!.command], ["waiting", "docker start configjury-control-plane"]);
+  assert.deepEqual([t.state, t.problem!.command], ["waiting", `docker start ${CLUSTER}-control-plane`]);
   set(w.folder, "problem", null);
   await until(id, (x) => x.state === "finished");
 });
@@ -103,12 +109,15 @@ test("the database goes off during a test and comes back", async () => {
   worker();
   const id = await start();
   await until(id, (t) => t.current?.step === "load");
-  database(w, "stop");
-  const off = await fetch(`${base}/api/tests/${id}`);
-  assert.deepEqual([off.status, (await off.json()).error], [503, "database_off"]);
-  assert.equal((await post("/api/tests", order())).status, 503);
-  database(w, "start");
-  for (let i = 0; i < 100 && !(await fetch(`${base}/api/tests/${id}`)).ok; i++) await sleep(100);
+  try {
+    await database(w, "stop");
+    const off = await fetch(`${base}/api/tests/${id}`);
+    assert.deepEqual([off.status, (await off.json()).error], [503, "database_off"]);
+    assert.equal((await post("/api/tests", order())).status, 503);
+  } finally {
+    await database(w, "start"); // Always, so that a failure here does not fail the tests after it too.
+  }
+  assert.equal((await fetch(`${base}/api/tests/${id}`)).status, 200); // The database is ready, so the first answer must work.
   const t = await until(id, (x) => x.state === "finished", 30_000);
   assert.equal(t.runsDone, 2); // "Finished" means that everything is stored.
 });

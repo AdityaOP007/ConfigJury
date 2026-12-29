@@ -8,7 +8,7 @@ import { chartPlace } from "./chart.ts";
 import { projectFiles, type Project } from "./project.ts";
 
 const FILES = [
-  "runner/settings.yaml", "runner/VERDICT-RULES.md", "runner/VERDICT-RULES-V2.md", "runner/VERDICT-RULES-V3.md", "runner/visitors.js", "runner/src",
+  "runner/settings.yaml", "runner/VERDICT-RULES.md", "runner/VERDICT-RULES-V2.md", "runner/VERDICT-RULES-V3.md", "runner/VERDICT-RULES-V4.md", "runner/visitors.js", "runner/src",
   "scripts/lib.mjs", "scripts/chart.mjs", "experiments/phase-1/job.yaml",
 ];
 

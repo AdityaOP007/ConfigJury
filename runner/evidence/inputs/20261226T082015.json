@@ -1,0 +1,40 @@
+{
+  "checksum": "cbabb612b53676d6416b2bc6095cc491180edbc12d63f3a32c7b0ed546370969",
+  "files": {
+    "runner/settings.yaml": "2824099976cc0a7d3efa986f2c4ab9be170cb13e385c0b73d6b5a5be2a2387d9",
+    "runner/VERDICT-RULES.md": "456b33ed2d5cf8c56af8c94e9b734418d4eaa8e2f04c704d225dc36720ba8859",
+    "runner/VERDICT-RULES-V2.md": "385f969b8832b731eb45c3df62232d0583edeb50b492b0fdc7ea7f0f2f8f5953",
+    "runner/load.js": "2ef118257a6c7abe97dafdc71ee8af3d3007aadf66b0e793254bfd915e869f88",
+    "runner/src/awake.ts": "036a357129b0ca4689ad20745df44603f218cfc0655be5719d3af60815f850f3",
+    "runner/src/batch.ts": "42b0862968df8ddaeac24b9489da9685030d9f79e0c0b9fed8c82f12fae8ef7b",
+    "runner/src/chart.ts": "352cdd3c4463c44d7a10bbaed93c8aef4a2fe0bdf367b14b5fa0ee7819d945f4",
+    "runner/src/cleanup.ts": "9d0ca1c3c12ea9ce74b382e28136a4d647dc52a26756287fcf809f6f7171bb2a",
+    "runner/src/cli.ts": "d8335fa8ae68b3a6b0f6e11afdc16e6af0f4bdece24165b5b1c62f3e8e0024b2",
+    "runner/src/config.ts": "836c84f34149360149f3b635bf6eca76d5247fd800833319a1e226638995e2a3",
+    "runner/src/database.ts": "ab756e888b97c7526a2dd900a9e2fa3f45a069a7e3c17fc79dffd1d288e96214",
+    "runner/src/evidence.ts": "c0361e91a1bf135f84677d303b1ef0a64042f52bfe313871e54918d13e9401c5",
+    "runner/src/failures.ts": "7f78a8d9c8db84587171ca00b2c2556f97222fb413a3973f07d5cffcd747e4f1",
+    "runner/src/inputs.ts": "61d89c98d0771b221e16dfdefed33c3cc329650a6f737675978a43c3fdcf56cd",
+    "runner/src/measure.ts": "3f89982c85e0d3f393f8972cd722becd63013f68dc368563ed59e479f7fe4fad",
+    "runner/src/plan.ts": "84ceb8b992da47ec214f9a2d7da5b14450f49c11bc2966c884361012347e39ad",
+    "runner/src/report.ts": "61525f5dc5f81ed3886ebd6eb488a6fd98413279f8642d444c0fc3ec2dfdc062",
+    "runner/src/rounds.ts": "af43d0ef40fbe26485edccc650c07f00d196a560f6fbff6dd3138f64e5d12ded",
+    "runner/src/run.ts": "85a6332b12b813f857166b23d60403ceb8cf8211ae10a160cff1f71b052303a3",
+    "runner/src/session.ts": "a70cbe15319889cb209d921e46d39eea76c737300388f0f52bc4b20123909d09",
+    "runner/src/verdict-report.ts": "ba55a3c1a45e585663ac9656d9d5f8527d702627c5996ff507dbf4de5cdfbdd8",
+    "runner/src/verdict.ts": "f8cd99ab3f8f8e957df3b6243f1eae1998159bd642f93ed0f7c0a3fa55ca3173",
+    "scripts/lib.mjs": "fab2cf1b7ce27604a6523c1713f518a91cad34fe28a3ed9fb97f6f4f4e68b15d",
+    "scripts/chart.mjs": "b1561e738528eb659a2ae2ab96b15bf101233ac3b83c9b7b24804c03726325b5",
+    "experiments/phase-1/job.yaml": "0743bc7fc84e654cd314df01fa1ffcd9b67845ac7e1da3a8dbc736e646fc884f",
+    "sample-app/chart/Chart.yaml": "75f511c7e8761330a82b52094e27b484f5d075e9a7bfdf14d8d905e5cd3efb3e",
+    "sample-app/chart/templates/app-deployment.yaml": "95e446a86b0b0eac412974afc91bfa801d208b149172e6b4435efd2e5f3c2ee3",
+    "sample-app/chart/templates/app-service.yaml": "5af3748d05c2b7410c064ca384d23f2bd2cfa2b5ffcc82574b8226f909ec3cd8",
+    "sample-app/chart/templates/postgres.yaml": "3b814514f4f72b84b577d0b04b227604ad3bbef97bc0f5691675b995d80e21ac",
+    "sample-app/chart/values.yaml": "107f70aba8ef3d651519d3b913f6fdb07590eb0a42476a37bc920039aca810ef"
+  },
+  "images": {
+    "configjury/sample-app:7199a5298bb3": "sha256:ae2ebac8e2a58ad95aaddfd07c9e9306014991a69c04df76a8a62370976353c2",
+    "grafana/k6:2.4.0": "sha256:6d08a99453a19788507ace498410a0a78ec1c00a6e710bb1b23cf49c4a9c084a",
+    "postgres:16.9-alpine3.20": "sha256:cb295c20d6c83e678c3047bcdbbcc76441a8bd33f277dec8c406f550a4861585"
+  }
+}

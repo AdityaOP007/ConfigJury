@@ -1,0 +1,277 @@
+{
+ "name": "sample-shop",
+ "title": "Sample shop",
+ "checkedAt": null,
+ "problem": null,
+ "chart": "sample-app/chart",
+ "copies": 3,
+ "lines": [
+  {
+   "name": "memory-limit",
+   "key": "app.memoryLimit",
+   "fromFinalYaml": false,
+   "failures": [],
+   "gone": false
+  },
+  {
+   "name": "cpu-limit",
+   "key": "app.cpuLimit",
+   "fromFinalYaml": false,
+   "failures": [],
+   "gone": false
+  },
+  {
+   "name": "liveness-probe",
+   "key": "app.livenessProbe",
+   "fromFinalYaml": false,
+   "failures": [
+    "freeze"
+   ],
+   "gone": false
+  },
+  {
+   "name": "readiness-probe",
+   "key": "app.readinessProbe",
+   "fromFinalYaml": false,
+   "failures": [
+    "freeze"
+   ],
+   "gone": false
+  },
+  {
+   "name": "replicas",
+   "key": "app.replicas",
+   "fromFinalYaml": false,
+   "failures": [
+    "gentle",
+    "crash"
+   ],
+   "gone": false
+  },
+  {
+   "name": "db-pool-size",
+   "key": "app.dbPoolSize",
+   "fromFinalYaml": false,
+   "failures": [
+    "stall"
+   ],
+   "gone": false
+  },
+  {
+   "name": "request-timeout",
+   "key": "app.requestTimeoutMs",
+   "fromFinalYaml": false,
+   "failures": [
+    "stall"
+   ],
+   "gone": false
+  },
+  {
+   "name": "control-orders-enabled",
+   "key": "app.controlOrdersEnabled",
+   "fromFinalYaml": false,
+   "failures": [
+    "gentle",
+    "crash"
+   ],
+   "gone": false
+  },
+  {
+   "name": "control-unused",
+   "key": "app.controlUnused",
+   "fromFinalYaml": false,
+   "failures": [
+    "gentle",
+    "crash",
+    "freeze",
+    "stall"
+   ],
+   "gone": false
+  }
+ ],
+ "tests": [
+  {
+   "batch": "hand-sample-shop-20261226T212024",
+   "test": null,
+   "startedAt": "2026-12-26T21:20:25.859Z",
+   "setting": "replicas",
+   "key": "replicas",
+   "failure": "crash",
+   "verdict": "UNPROVEN",
+   "reason": "the test was too noisy: the two normal copies clearly differed in 1 of 10 rounds",
+   "rulesVersion": 3,
+   "outdated": [
+    "the rules (version 3, now 4)"
+   ],
+   "earlierRules": 3
+  },
+  {
+   "batch": "hand-sample-shop-20261227T095513",
+   "test": null,
+   "startedAt": "2026-12-27T09:55:15.298Z",
+   "setting": "db-pool-size",
+   "key": "dbPoolSize",
+   "failure": "stall",
+   "verdict": "NO EFFECT FOUND",
+   "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds",
+   "rulesVersion": 3,
+   "outdated": [
+    "the rules (version 3, now 4)"
+   ],
+   "earlierRules": 3
+  },
+  {
+   "batch": "hand-sample-shop-20261227T103554",
+   "test": null,
+   "startedAt": "2026-12-27T10:35:55.991Z",
+   "setting": "request-timeout",
+   "key": "requestTimeoutMs",
+   "failure": "stall",
+   "verdict": "NO EFFECT FOUND",
+   "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds",
+   "rulesVersion": 3,
+   "outdated": [
+    "the rules (version 3, now 4)"
+   ],
+   "earlierRules": 3
+  },
+  {
+   "batch": "hand-sample-shop-20261227T111615",
+   "test": null,
+   "startedAt": "2026-12-27T11:16:16.516Z",
+   "setting": "liveness-probe",
+   "key": "livenessProbe",
+   "failure": "freeze",
+   "verdict": "NEEDED",
+   "reason": "clearly worse in 0 and no recovery in 10 of 10 rounds",
+   "rulesVersion": 3,
+   "outdated": [
+    "the rules (version 3, now 4)"
+   ],
+   "earlierRules": 3
+  },
+  {
+   "batch": "hand-sample-shop-20261227T123213",
+   "test": null,
+   "startedAt": "2026-12-27T12:32:15.231Z",
+   "setting": "readiness-probe",
+   "key": "readinessProbe",
+   "failure": "freeze",
+   "verdict": "NEEDED",
+   "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+   "rulesVersion": 3,
+   "outdated": [
+    "the rules (version 3, now 4)"
+   ],
+   "earlierRules": 3
+  },
+  {
+   "batch": "hand-sample-shop-20261227T134226",
+   "test": null,
+   "startedAt": "2026-12-27T13:42:28.054Z",
+   "setting": "control-unused",
+   "key": "controlUnused",
+   "failure": "crash",
+   "verdict": "UNPROVEN",
+   "reason": "clearly worse in 1 and no recovery in 0 of 10 rounds; mixed results",
+   "rulesVersion": 3,
+   "outdated": [
+    "the rules (version 3, now 4)"
+   ],
+   "earlierRules": 3
+  },
+  {
+   "batch": "hand-sample-shop-20261227T143750",
+   "test": null,
+   "startedAt": "2026-12-27T14:37:52.006Z",
+   "setting": "control-orders-enabled",
+   "key": "controlOrdersEnabled",
+   "failure": "crash",
+   "verdict": "UNPROVEN",
+   "reason": "the test was too noisy: the two normal copies clearly differed in 1 of 10 rounds",
+   "rulesVersion": 3,
+   "outdated": [
+    "the rules (version 3, now 4)"
+   ],
+   "earlierRules": 3
+  },
+  {
+   "batch": "hand-sample-shop-20261228T122119",
+   "test": null,
+   "startedAt": "2026-12-28T12:22:17.379Z",
+   "setting": "control-unused",
+   "key": "controlUnused",
+   "failure": "crash",
+   "verdict": "UNPROVEN",
+   "reason": "the laptop was too busy: 4 of 10 rounds had to be repeated, and at most 3 may be",
+   "rulesVersion": 4,
+   "outdated": [],
+   "earlierRules": null
+  },
+  {
+   "batch": "hand-sample-shop-20261228T134457",
+   "test": null,
+   "startedAt": "2026-12-28T13:44:58.996Z",
+   "setting": "control-orders-enabled",
+   "key": "controlOrdersEnabled",
+   "failure": "crash",
+   "verdict": "NEEDED",
+   "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+   "rulesVersion": 4,
+   "outdated": [],
+   "earlierRules": null
+  },
+  {
+   "batch": "hand-sample-shop-20261228T144744",
+   "test": null,
+   "startedAt": "2026-12-28T14:47:46.175Z",
+   "setting": "control-unused",
+   "key": "controlUnused",
+   "failure": "crash",
+   "verdict": "UNPROVEN",
+   "reason": "the laptop was too busy: 6 of 10 rounds had to be repeated, and at most 3 may be",
+   "rulesVersion": 4,
+   "outdated": [],
+   "earlierRules": null
+  },
+  {
+   "batch": "hand-sample-shop-20261228T194110",
+   "test": null,
+   "startedAt": "2026-12-28T19:41:14.101Z",
+   "setting": "control-orders-enabled",
+   "key": "controlOrdersEnabled",
+   "failure": "crash",
+   "verdict": "UNPROVEN",
+   "reason": "the laptop was too busy: 5 of 10 rounds had to be repeated, and at most 3 may be",
+   "rulesVersion": 4,
+   "outdated": [],
+   "earlierRules": null
+  },
+  {
+   "batch": "hand-sample-shop-20261229T071054",
+   "test": null,
+   "startedAt": "2026-12-29T07:10:56.476Z",
+   "setting": "replicas",
+   "key": "replicas",
+   "failure": "crash",
+   "verdict": "UNPROVEN",
+   "reason": "the laptop was too busy: 5 of 10 rounds had to be repeated, and at most 3 may be",
+   "rulesVersion": 4,
+   "outdated": [],
+   "earlierRules": null
+  },
+  {
+   "batch": "hand-sample-shop-20261229T085144",
+   "test": null,
+   "startedAt": "2026-12-29T08:51:46.448Z",
+   "setting": "db-pool-size",
+   "key": "dbPoolSize",
+   "failure": "stall",
+   "verdict": "NO EFFECT FOUND",
+   "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds",
+   "rulesVersion": 4,
+   "outdated": [],
+   "earlierRules": null
+  }
+ ]
+}

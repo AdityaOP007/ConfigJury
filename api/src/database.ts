@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import pg from "pg";
 import { schemaOf } from "../../runner/src/database.ts";
+import { RESULTS_PORT } from "../../scripts/lib.mjs";
 import { ROOT } from "./files.ts";
 
 export const READER = "configjury_reader";
@@ -13,7 +14,7 @@ const PASSWORD_NAME: Record<User, string> = { [READER]: "READER_PASSWORD", [QUEU
 /** Ignored by Git. The tests use a database and a file of their own. */
 export const ENV_FILE = process.env.API_ENV_FILE ?? path.join(ROOT, "api/.env");
 export const HOST = "127.0.0.1";
-export const PORT = Number(process.env.RESULTS_DB_PORT ?? 55432);
+export const PORT = Number(process.env.RESULTS_DB_PORT ?? RESULTS_PORT);
 
 export class NotSetUp extends Error {}
 

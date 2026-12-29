@@ -1,0 +1,10 @@
+{
+  "project": "sample-shop",
+  "passedAt": "2026-12-27T09:54:58.852Z",
+  "checksum": "9197749c5f7b7924a6f3d307da7d340ced4626f79d45e0ca8aa38cf3f2cc43a2",
+  "imageTag": "41a472c3fd9a",
+  "readyMs": 5875,
+  "extraSeconds": 21,
+  "internet": "without the block 12 of 12 tries reached the internet, with it 0 of 12",
+  "sources": "4646719908f12923281e0af78fec86a71bde52ab22b7064ca77f025b959baba8"
+}

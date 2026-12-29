@@ -1,0 +1,9 @@
+{
+  "project": "podinfo",
+  "passedAt": "2026-12-26T16:02:10.022Z",
+  "checksum": "61660f31d147d706e2eb6cb6697b78e8d438f8102364347373a37b6a1eff8455",
+  "imageTag": "7.1.0",
+  "readyMs": 1720,
+  "extraSeconds": 15,
+  "internet": "without the block 12 of 12 tries reached the internet, with it 0 of 12"
+}

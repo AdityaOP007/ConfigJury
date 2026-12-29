@@ -42,7 +42,7 @@ export async function loadExperiment(name: string, all: Pick<Setting, "name">[],
     if (!failures.includes(failure)) throw new Error(`${file}: "${name}": unknown failure "${failure}"`);
     if (!Array.isArray(names) || names.length === 0) throw new Error(`${file}: "${name}": ${failure} has no settings`);
     for (const setting of names) {
-      if (!all.some((s) => s.name === setting) || names.filter((n) => n === setting).length > 1) throw new Error(`${file}: "${name}": "${setting}" is unknown or listed twice`);
+      if (!all.some((s) => s.name === setting) || names.filter((n) => n === setting).length > 1) throw new Error(`${file}: "${name}": "${setting}" is unknown, was already removed, or is listed twice`);
     }
   }
   if (stopIfNeeded !== null && !Object.values<any>(tests).flat().includes(stopIfNeeded)) throw new Error(`${file}: "${name}": stopIfNeeded is not one of its settings`);

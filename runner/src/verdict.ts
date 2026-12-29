@@ -1,15 +1,19 @@
-// Turns numbers into verdicts, by VERDICT-RULES.md, -V2.md or -V3.md. It never sees the name
-// of a setting, so it cannot treat one specially.
+// Turns numbers into verdicts, by VERDICT-RULES.md, -V2.md, -V3.md or -V4.md. It never sees the
+// name of a setting, so it cannot treat one specially.
 export type Verdict = "NEEDED" | "NO EFFECT FOUND" | "UNPROVEN";
 
 export const RULES = {
   rounds: 10,
   /** Clearly worse, or no recovery, in at least this many rounds means NEEDED. */
   neededRounds: 9,
+  /** Version 4: with one bad round, the smallest effect must be this many times the biggest gap between normal copies. */
+  timesTheGap: 3,
+  /** Version 4: more repeated rounds than this give no verdict. */
+  mostRepeats: 3,
 } as const;
 
-export type RulesVersion = 1 | 2 | 3;
-export const LATEST_RULES: RulesVersion = 3;
+export type RulesVersion = 1 | 2 | 3 | 4;
+export const LATEST_RULES: RulesVersion = 4;
 
 export interface Rules {
   version: RulesVersion;
@@ -43,9 +47,9 @@ export function limitFor(app: LimitInput, failure: string): number {
 
 /** In a freeze or a stall, chance decides which copy gets a request, so identical copies differ more. */
 export function rulesFor(version: number, failure: string, limits?: Record<string, number>): Rules {
-  if (version === 3) {
+  if (version === 3 || version === 4) {
     const limit = limits?.[failure];
-    if (!limit) throw new Error(`rules version 3 needs the calculated limit for "${failure}"`);
+    if (!limit) throw new Error(`rules version ${version} needs the calculated limit for "${failure}"`);
     return { version, clearlyWorse: limit };
   }
   if (version !== 1 && version !== 2) throw new Error(`unknown rules version ${version}`);
@@ -56,7 +60,7 @@ export function rulesFor(version: number, failure: string, limits?: Record<strin
 
 /** One round of one failure type: a changed copy compared with its normal copy. */
 export interface Round {
-  /** Affected requests of the changed copy minus those of the normal copy. Null: the round is missing. */
+  /** Affected requests of the changed copy minus those of the normal copy. Version 4: of the higher of the two normal copies. Null: the round is missing. */
   extra: number | null;
   /** Did the situation in which the setting should matter happen in both copies? */
   tested: boolean;
@@ -66,6 +70,8 @@ export interface Round {
   secondExtra?: number | null;
   /** Version 3. Did only one of the two normal copies recover? */
   secondDiffers?: boolean;
+  /** Version 4. The round was noisy, so it was done again, and these are the numbers of the repeat. */
+  repeated?: boolean;
 }
 
 export interface Judgement {
@@ -78,6 +84,10 @@ export interface Judgement {
   lost?: number;
   /** Version 3: rounds in which the two normal copies differed too much. */
   tooNoisy?: number;
+  /** Version 4: rounds in which the two normal copies differed by the limit or more. */
+  badRounds?: number;
+  /** Version 4: rounds that were repeated because a run was noisy. */
+  repeats?: number;
 }
 
 /** Version 3: the two normal copies are equal, so a big difference between them means that the test itself is unsteady. */
@@ -86,9 +96,10 @@ export const isClearlyWorse = (round: Round, rules: Rules) => round.extra !== nu
 
 export function judgeFailure(rounds: Round[], rules: Rules): Judgement {
   if (rounds.length > RULES.rounds) throw new Error(`expected at most ${RULES.rounds} rounds, got ${rounds.length}`);
-  const there = rounds.filter((r) => r.extra !== null && (rules.version !== 3 || typeof r.secondExtra === "number"));
+  const there = rounds.filter((r) => r.extra !== null && (rules.version < 3 || typeof r.secondExtra === "number"));
   const worseRounds = there.filter((r) => isClearlyWorse(r, rules));
   const [present, worse, tested] = [there.length, worseRounds.length, there.filter((r) => r.tested).length];
+  if (rules.version === 4) return judgeVersion4(rounds, there, worseRounds, { worse, present, tested }, rules);
   if (rules.version === 2) return judgeVersion2(there, worseRounds, { worse, present, tested });
   if (rules.version === 3) {
     const tooNoisy = there.filter((r) => isTooNoisy(r, rules)).length;
@@ -124,6 +135,39 @@ function judgeVersion2(there: Round[], worseRounds: Round[], counts: Pick<Judgem
     ...(unknown > 0 ? [`recovery cannot be compared in ${unknown} rounds`] : []),
   ];
   return doubts.length === 0 ? give("NO EFFECT FOUND", count) : give("UNPROVEN", `${count}; ${doubts.join("; ")}`);
+}
+
+/** Version 4: the two normal copies differ by the limit or more. This is not about a busy laptop. */
+export const isBadRound = (round: Round, rules: Rules) => typeof round.secondExtra === "number" && Math.abs(round.secondExtra) >= rules.clearlyWorse;
+
+function judgeVersion4(all: Round[], there: Round[], worseRounds: Round[], counts: Pick<Judgement, "worse" | "present" | "tested">, rules: Rules): Judgement {
+  const bad = there.filter((r) => isBadRound(r, rules));
+  const repeats = all.filter((r) => r.repeated).length;
+  const judgement: Judgement = { ...judgeVersion2(there, worseRounds, counts), badRounds: bad.length, repeats };
+  const unproven = (reason: string): Judgement => ({ ...judgement, verdict: "UNPROVEN", reason });
+
+  if (repeats > RULES.mostRepeats) return unproven(`the laptop was too busy: ${repeats} of ${RULES.rounds} rounds had to be repeated, and at most ${RULES.mostRepeats} may be`);
+  const differs = there.filter((r) => r.secondDiffers === true).length;
+  if (differs > 0) return unproven(`the test was too unsteady: only one of the two normal copies recovered in ${differs} of ${RULES.rounds} rounds`);
+  if (bad.length > 1) return unproven(`the test was too unsteady: the two normal copies clearly differed in ${bad.length} of ${RULES.rounds} rounds`);
+  if (bad.length === 1) {
+    const others = there.filter((r) => !bad.includes(r));
+    const good = others.filter((r) => r.tested && isClearlyWorse(r, rules)).length;
+    const gap = Math.max(...there.map((r) => Math.abs(r.secondExtra!)));
+    const start = `the two normal copies clearly differed in 1 round, by ${gap}`;
+    if (good < RULES.rounds - 1) return unproven(`${start}, and only ${good} of the other ${RULES.rounds - 1} rounds were tested and clearly worse`);
+    const smallest = Math.min(...others.map((r) => r.extra!));
+    const compared = `the smallest effect of the other ${RULES.rounds - 1} is ${smallest}`;
+    return smallest >= RULES.timesTheGap * gap
+      ? { ...judgement, verdict: "NEEDED", reason: `${start}, but the other ${RULES.rounds - 1} were all clearly worse, and ${compared}, at least ${RULES.timesTheGap} times as much` }
+      : unproven(`${start}, and ${compared}, less than ${RULES.timesTheGap} times as much`);
+  }
+  if (judgement.verdict === "NO EFFECT FOUND") {
+    // As strict as version 3, which compared with the first normal copy and not with the higher one.
+    const aboveFirst = there.filter((r) => r.extra! + Math.max(0, r.secondExtra!) >= rules.clearlyWorse).length;
+    if (aboveFirst > 0) return unproven(`${judgement.reason}; mixed results: clearly worse than the first normal copy, but not than both, in ${aboveFirst} rounds`);
+  }
+  return judgement;
 }
 
 /** Combines the failure types into the overall verdict. */

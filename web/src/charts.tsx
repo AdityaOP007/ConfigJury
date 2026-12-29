@@ -51,7 +51,8 @@ export function RoundsChart({ test }: { test: FailureTest }) {
   const step = niceStep(Math.max(...all, test.limit) - Math.min(...all, 0));
   const top = Math.ceil((Math.max(...all, test.limit) * 1.08) / step) * step;
   const bottom = Math.min(0, Math.floor((Math.min(...all) * 1.08) / step) * step);
-  const box = { left: 48, right: 8, top: 14, height: 260 };
+  // The right side is for the name of the limit, so that no mark can lie under it.
+  const box = { left: 48, right: 72, top: 14, height: 260 };
   const y = (v: number) => box.top + ((top - v) / (top - bottom)) * box.height;
   const rounds = test.batches[0]?.rounds.map((r) => r.round) ?? [];
   const slot = (width - box.left - box.right) / rounds.length;
@@ -68,7 +69,7 @@ export function RoundsChart({ test }: { test: FailureTest }) {
     <figure>
       <figcaption className="mb-2">
         <strong>How many more requests went wrong without the line</strong>
-        <span className="block text-soft">Each mark is one round, compared with the normal copy of the same round. Zero means no difference.</span>
+        <span className="block text-soft">Each mark is one round, compared with {test.batches.some((b) => b.badRounds !== undefined) ? "the higher of the two normal copies" : "the normal copy"} of the same round. Zero means no difference.</span>
       </figcaption>
       <Legend test={test} slips={anySlip} />
       <div ref={ref}>
@@ -87,7 +88,7 @@ export function RoundsChart({ test }: { test: FailureTest }) {
             </g>
           ))}
           <line x1={box.left} x2={width - box.right} y1={y(test.limit)} y2={y(test.limit)} stroke="var(--soft)" strokeWidth="1.5" strokeDasharray="6 4" pointerEvents="none" />
-          <text x={width - box.right} y={y(test.limit) - 7} textAnchor="end" fontSize="13" fill="var(--ink)" stroke="var(--sheet)" strokeWidth="4" paintOrder="stroke" pointerEvents="none">Limit {signed(test.limit)}</text>
+          <text x={width - box.right + 6} y={y(test.limit)} dy="0.35em" fontSize="13" fill="var(--ink)" pointerEvents="none" data-limit>Limit {signed(test.limit)}</text>
           <g pointerEvents="none">
             {test.batches.flatMap((b, k) => b.rounds.map((r, i) => (
               <g key={`${b.batch}-${r.round}`}>

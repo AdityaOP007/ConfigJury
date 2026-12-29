@@ -23,7 +23,8 @@ After new results, run `pnpm run export`. A test fails if the saved files are ol
 ## Starting tests
 
 - **Quick look:** one round, 3 to 5 minutes. It shows a difference and never a verdict.
-- **Full test:** ten rounds with three copies each, about 40 to 80 minutes, with a verdict by [rules version 3](../runner/VERDICT-RULES-V3.md).
+- **Full test:** ten rounds with three copies each, about 40 to 80 minutes, with a verdict by [rules version 4](../runner/VERDICT-RULES-V4.md).
+  A round is done again once if the laptop's disk or CPU was busy, so it can take longer.
 
 The demo has neither. Its build leaves out the folder `src/tests`, so there is no button and no code
 for it, and its file server has no such address.
@@ -42,6 +43,8 @@ and dark mode, and accessibility rules.
 - **Why an icon and a word on each colour?** Some people cannot tell the colours apart.
 - **Why the difference and not two bars?** The rules judge the difference from the normal copy.
   The chart shows exactly what was judged, with the limit in the same picture.
+- **Why two marks for an old verdict?** "Out of date, test again" means that the app changed. "Judged by earlier
+  rules" means that only our rules are newer, which is no fault of the verdict, so it is said calmly. Neither counts for a suggestion.
 - **Why hollow marks?** Noisy rounds count, but you should be able to see them.
 - **Why no chart library?** Two small charts need little code, and keyboard use, phone size and
   labels stay under control.

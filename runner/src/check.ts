@@ -9,7 +9,7 @@ import { RUNNER, type Setting } from "./config.ts";
 import { createSecrets } from "./app.ts";
 import { containerStart, readyMoment } from "./failures.ts";
 import { blockInternet, closeFirewall, openFirewall } from "./network.ts";
-import { checksumOf, loadProject, missingValues, projectFiles, type Project } from "./project.ts";
+import { checksumOf, imageFiles, loadProject, missingValues, projectFiles, type Project } from "./project.ts";
 import { LOAD_JOB, doRun, type RunRecord } from "./run.ts";
 import { withSession } from "./session.ts";
 
@@ -26,6 +26,10 @@ export interface Checked {
   extraSeconds: number;
   /** The proof that the internet is blocked. */
   internet: string;
+  /** Of the files that the Dockerfile copies. A change means another image. Missing in checks from before Phase 5B. */
+  sources?: string | null;
+  /** Loaded with the saved results. It says which image was tested, but proves nothing about this computer. */
+  elsewhere?: true;
 }
 
 const CHECKS = process.env.CONFIGJURY_CHECKS ?? path.join(RUNNER, "checks");
@@ -53,6 +57,8 @@ export const imageOf = ({ image }: Project, tag: string) => ("pull" in image ? i
 
 export const checksumFor = async (project: Project, imageTag: string) => checksumOf({ files: await projectFiles(project), imageTag });
 
+export const sourcesOf = async (project: Project): Promise<string | null> => imageFiles(project).then((files) => files && checksumOf(files));
+
 export interface Ready { project: Project; facts: Facts; imageTag: string; checked: Checked }
 
 /** Everything a test needs. It starts only after a passed check of exactly these files. */
@@ -61,7 +67,7 @@ export async function ready(name: string): Promise<Ready> {
   const project = await loadProject(name);
   const checked = await readCheck(name);
   const again = `Run: pnpm run app check ${name}`;
-  if (!checked) throw new Error(`${name} has not been checked yet. ${again}`);
+  if (!checked || checked.elsewhere) throw new Error(`${name} has not been checked on this computer yet. ${again}`);
   const missing = missingValues(project);
   if (missing.length > 0) throw new Error(`${name} needs test values for ${missing.join(", ")}. Set them in the environment, or in projects/${name}/.env`);
   const [facts, imageTag] = [await readFacts(project), await prepareImage(project)];
@@ -199,7 +205,7 @@ export async function check(name: string): Promise<void> {
     }
     await saveJson(path.join(CHECKS, `${name}.json`), {
       project: name, passedAt: new Date().toISOString(), checksum: await checksumFor(project, imageTag), imageTag, readyMs: usual,
-      extraSeconds: Math.max(15, Math.round((Date.now() - started) / 1000 - 90)), internet,
+      extraSeconds: Math.max(15, Math.round((Date.now() - started) / 1000 - 90)), internet, sources: await sourcesOf(project),
     } satisfies Checked);
   });
   if (stopped) throw new Error("The check was stopped. Everything was cleaned up, and nothing was saved.");

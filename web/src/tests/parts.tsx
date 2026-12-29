@@ -1,22 +1,13 @@
 // Small pieces that the test pages share.
 import { useState, type ReactNode } from "react";
-import type { Failure, Problem, TestSummary } from "../../../api/src/types.ts";
-import { SHOP } from "../data.ts";
-import { Command } from "../states.tsx";
+import type { TestSummary } from "../../../api/src/types.ts";
 import { send } from "./live.ts";
 
 export const KIND = { quick: "Quick look", full: "Full test" } as const;
-export const FAILURE_NAMES: Record<Failure, string> = { gentle: "gentle removal", crash: "crash", freeze: "freeze", stall: "database stall" };
 export const Button = ({ quiet = false, ...rest }: { quiet?: boolean; children: ReactNode; onClick?: () => void; disabled?: boolean; type?: "submit" | "button"; "aria-label"?: string }) => (
   <button type="button" {...rest} className={`cursor-pointer px-5 py-2.5 font-bold disabled:cursor-default disabled:opacity-60 ${quiet ? "border-2 border-ink" : "border-2 border-ink bg-ink text-sheet"}`} />
 );
 
-export const ProblemBox = ({ problem }: { problem: Problem }) => (
-  <div className="max-w-[44rem] border-l-4 border-ink pl-4" data-problem>
-    <p>{problem.text}</p>
-    {problem.command && <div className="mt-2"><Command>{problem.command}</Command></div>}
-  </div>
-);
 export const LostBox = ({ lost }: { lost: "unreachable" | "database_off" | null }) => (
   <div role="status">{lost && (
     <p className="mb-6 bg-ink px-4 py-3 text-sheet" data-lost>
@@ -55,5 +46,3 @@ export function CancelButton({ test, onDone, children }: { test: TestSummary; on
     </div>
   );
 }
-
-export const testsLink = (project: string) => (project === SHOP ? "#/tests" : `#/project/${project}/tests`);

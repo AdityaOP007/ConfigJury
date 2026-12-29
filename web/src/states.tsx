@@ -1,5 +1,6 @@
 // The screens for everything that is not a result.
 import type { ReactNode } from "react";
+import type { Problem as ProblemAnswer } from "../../api/src/types.ts";
 import type { Loaded } from "./data.ts";
 
 export function Message({ title, children }: { title: string; children: ReactNode }) {
@@ -22,10 +23,9 @@ function Problem({ code, retry }: { code: Exclude<Loaded<never>, { state: "loadi
   if (code === "database_off" || code === "not_set_up") {
     const off = code === "database_off";
     return (
-      <Message title={off ? "The database is off" : "One step is missing"}>
-        <p>{off ? "The results are safe, but they cannot be read while their database is switched off." : "The website has no user for the results database yet. The start command creates it while the database is on."}</p>
-        <p>Start the database:</p>
-        <Command>docker start configjury-results-db</Command>
+      <Message title={off ? "The database is off" : "There is no results database yet"}>
+        <p>{off ? "The results are safe, but they cannot be read while their database is switched off. Start it:" : "This command makes one, with the saved results in it:"}</p>
+        <Command>{off ? "docker start configjury-results-db" : "node scripts/saved-results.mjs load"}</Command>
         {!off && <><p>Then stop the website and start it again:</p><Command>pnpm run site</Command></>}
         <Retry retry={retry} />
         <p>Or look at the saved copy, which needs no database:</p>
@@ -55,3 +55,10 @@ export function Show<T>({ loaded, retry, children }: { loaded: Loaded<T>; retry:
   if (loaded.state === "error") return <Problem code={loaded.code} retry={retry} />;
   return children(loaded.data);
 }
+
+export const ProblemBox = ({ problem }: { problem: ProblemAnswer }) => (
+  <div className="max-w-[44rem] border-l-4 border-ink pl-4" data-problem>
+    <p>{problem.text}</p>
+    {problem.command && <div className="mt-2"><Command>{problem.command}</Command></div>}
+  </div>
+);

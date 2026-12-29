@@ -1,9 +1,10 @@
-import { StrictMode, useEffect, useState } from "react";
+import { StrictMode, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { ProjectPicker, TESTS_LINK, testsPage } from "#tests";
+import { TESTS_LINK, testsPage } from "#tests";
 import type { SettingsAnswer } from "../../api/src/types.ts";
 import { BatchesPage } from "./BatchesPage.tsx";
 import { day, DEMO, SHOP, useData } from "./data.ts";
+import { ProjectPage, ProjectPicker, ResultPage } from "./ProjectPage.tsx";
 import { HowPage } from "./HowPage.tsx";
 import { SettingPage } from "./SettingPage.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
@@ -15,12 +16,19 @@ const LINKS: [string, string][] = [["#/", "Settings"], ["#/how", "How it works"]
 /** The other projects have pages of their own. The sample shop keeps its links. */
 function linksFor(route: string): [string, string][] {
   const project = /^\/project\/([a-z0-9-]+)/.exec(route)?.[1];
-  return !project || project === SHOP ? LINKS : [[`#/project/${project}`, "Results"], [`#/project/${project}/tests`, "Tests"], ["#/how", "How it works"]];
+  return !project || project === SHOP ? LINKS : [[`#/project/${project}`, "Results"], ...(DEMO ? [] : [[`#/project/${project}/tests`, "Tests"] as [string, string]]), ["#/how", "How it works"]];
+}
+
+/** The results of one project. The demo has these too. */
+function projectPage(route: string): { title: string; page: ReactNode } | null {
+  const [, project, batch] = /^\/project\/([a-z0-9-]+)(?:\/result\/([\w-]+))?$/.exec(route) ?? [];
+  if (!project) return null;
+  return batch ? { title: "One test", page: <ResultPage key={batch} project={project} batch={batch} /> } : { title: project, page: <ProjectPage key={project} name={project} /> };
 }
 
 function DemoBanner() {
   const { loaded } = useData<SettingsAnswer>("settings");
-  const dates = loaded.state === "ready" && loaded.data.testedFrom ? ` from ${day(loaded.data.testedFrom)} to ${day(loaded.data.testedTo)}` : "";
+  const dates = loaded.state === "ready" && loaded.data.testedFrom ? ` from ${day(loaded.data.testedFrom)} to ${day(loaded.data.savedTo ?? loaded.data.testedTo)}` : "";
   return <aside aria-label="About this copy" className="demo-banner bg-ink px-4 py-2 text-center text-sm text-sheet"><strong>Saved results{dates}.</strong> This is a copy. Nothing here is live.</aside>;
 }
 
@@ -34,7 +42,7 @@ function App() {
   }, []);
 
   const setting = /^\/setting\/([a-z0-9-]+)$/.exec(route)?.[1];
-  const tests = testsPage(route);
+  const tests = testsPage(route) ?? projectPage(route);
   const title = setting ?? tests?.title ?? LINKS.find(([href]) => href === `#${route}`)?.[1] ?? "Not found";
   const [first, setFirst] = useState(true);
   useEffect(() => {

@@ -12,7 +12,7 @@ export interface Row {
   id: number; project: string; kind: TestKind; setting: string; failure: Failure; state: TestState;
   created_at: Date; started_at: Date | null; finished_at: Date | null; cancel_requested_at: Date | null;
   batch: string | null; problem: string | null; warning: string | null;
-  progress: { position: number; attempt: number; step: "install" | "load" | "failure" | "cleanup"; stepStartedAt: string } | null;
+  progress: { position: number; attempt: number; again?: boolean; step: "install" | "load" | "failure" | "cleanup"; stepStartedAt: string } | null;
   crashes: number;
   development: boolean;
 }

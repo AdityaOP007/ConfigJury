@@ -3,7 +3,9 @@ import { expect, test } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { CLUSTER } from "../../scripts/lib.mjs";
 import { pretendRunners, read, set } from "../../api/test/pretend/world.ts";
+import { LINE, REPEATS } from "../../api/test/sources.ts";
 import { PRETEND as WORLD } from "../playwright.config.ts";
 import { inWorld } from "./pretend.ts";
 
@@ -11,11 +13,11 @@ const { url: PRETEND, folder: FOLDER } = WORLD;
 const { speed, state, startTest, cancelTest } = inWorld(WORLD);
 
 test.describe.configure({ mode: "serial" }); // They share one queue.
-test.afterEach(() => { set(FOLDER, "problem", null); set(FOLDER, "worse", null); set(FOLDER, "battery", null); speed(150); });
+test.afterEach(() => { set(FOLDER, "problem", null); set(FOLDER, "worse", null); set(FOLDER, "noisy", null); set(FOLDER, "battery", null); speed(150); });
 
 test("the form shows the time first, and explains why two lines cannot be tested", async ({ page }) => {
   await page.goto(`${PRETEND}/#/tests`);
-  await expect(page.locator('input[name="setting"]')).toHaveCount(7);
+  await expect(page.locator('input[name="setting"]')).toHaveCount(7 - REPEATS.filter((r) => r.line === 0).length);
   await expect(page.locator('[data-cannot="memory-limit"]')).toContainText("cannot be tested here. None of our four failures");
   await expect(page.locator('[data-cannot="cpu-limit"]')).toContainText("cannot be tested here. This line matters when");
   await expect(page.getByRole("button", { name: "Start the quick look" })).toBeDisabled();
@@ -23,14 +25,14 @@ test("the form shows the time first, and explains why two lines cannot be tested
   await expect(page.locator('input[name="failure"]')).toHaveCount(4);
   await page.locator('input[value="stall"]').check();
   await expect(page.getByText("Quick look, about 3 minutes")).toBeVisible();
-  await expect(page.getByText("Full test, about 41 minutes")).toBeVisible();
+  await expect(page.getByText("Full test, about 42 minutes")).toBeVisible();
   await page.locator('input[value="replicas"]').check();
   await expect(page.locator('input[name="failure"]')).toHaveCount(2);
 });
 
 test("a quick look: watch it live, refresh the page, and get a difference but no verdict", async ({ page }) => {
   speed(1500); // Longer than the second between two questions of the page, so no step is missed.
-  await startTest(page, "db-pool-size", "stall", "quick");
+  await startTest(page, LINE.setting, "stall", "quick");
   await expect(page.locator('[data-step="load"][aria-current="step"]')).toBeVisible();
   await expect(page.getByText("It will give no verdict.")).toBeVisible();
   await page.reload();
@@ -73,6 +75,41 @@ test("a full test: no verdict while it runs, then the saved one beside the origi
   await expect(page.locator(`[data-table="history"] [data-id="${id}"] .word`)).toHaveText("Needed");
 });
 
+test("suggest a change: the whole text first, and a draft only after a yes", async ({ page }) => {
+  speed(5);
+  await page.goto(`${PRETEND}/#/setting/${LINE.setting}`);
+  await expect(page.locator("[data-not-possible]")).toContainText("no test with today’s rules");
+  await startTest(page, LINE.setting, "stall", "full");
+  await expect(state(page)).toHaveAttribute("data-state", "finished", { timeout: 30_000 });
+  await expect(page.locator("[data-outdated]")).toHaveCount(0);
+  await page.goto(`${PRETEND}/#/setting/${LINE.setting}`);
+  await page.getByRole("button", { name: "Prepare a draft pull request" }).click();
+  await expect(page.locator('[data-preview] [data-sign="-"]')).toHaveText(`Removed: - ${LINE.code}`);
+  await expect(page.locator("[data-body]")).toContainText("What this does not show");
+  await expect(page.locator("[data-preview]")).toContainText("Nothing has been created yet.");
+  const written = () => (read(FOLDER, "github-calls") ?? "").split("\n").filter((l) => l && !l.includes('"method":"GET"')).length;
+  await page.getByRole("button", { name: "Do not create it" }).click();
+  expect(written()).toBe(0);
+  await page.getByRole("button", { name: "Prepare a draft pull request" }).click();
+  await expect(page.locator("[data-preview]")).toBeVisible();
+  set(FOLDER, "github", "moved");
+  await page.getByRole("button", { name: "Create this draft on GitHub" }).click();
+  await expect(page.getByRole("alert")).toContainText("Something changed since the preview, so nothing was created.");
+  expect(written()).toBe(0);
+  set(FOLDER, "github", null);
+  await page.getByRole("button", { name: "Prepare a draft pull request" }).click();
+  await page.getByRole("button", { name: "Create this draft on GitHub" }).click();
+  await expect(page.locator("[data-made]")).toContainText("ConfigJury never merges it.");
+  expect(written()).toBe(3);
+  for (const name of ["replicas", "liveness-probe"]) { // Needed: there is not even an explanation.
+    await page.goto(`${PRETEND}/#/setting/${name}`);
+    await expect(page.locator("[data-test]").first()).toBeVisible();
+    await expect(page.locator("[data-suggest]")).toHaveCount(0);
+  }
+  await page.goto(`${PRETEND}/#/setting/control-unused`);
+  await expect(page.locator("[data-not-possible]")).toContainText("This is a control");
+});
+
 test("cancel a running test and remove a waiting one", async ({ page }) => {
   speed(400);
   await startTest(page, "replicas", "crash", "full");
@@ -112,7 +149,7 @@ test("another project: choose it, test a line, and see its own results", async (
   await expect(page.locator('[data-table="rounds"] [data-second]')).toHaveCount(10);
   await page.goto(`${PRETEND}/#/project/forgeflow-items`);
   await page.locator('[data-line="replicas"][data-failure="crash"] a').click();
-  await expect(page.locator("article[data-result]")).toContainText("Rules version 3");
+  await expect(page.locator("article[data-result]")).toContainText("Rules version 4");
   await page.getByText("Every round as a table").click();
   await page.locator('[data-table="rounds"] a').first().click();
   await expect(page.getByText("This run counts.")).toBeVisible();
@@ -127,7 +164,8 @@ test("a double click starts one test", async ({ page }) => {
   await page.goto(`${PRETEND}/#/tests`);
   await expect(page.locator('[data-table="history"]')).toBeVisible();
   const before = await page.locator('[data-table="history"] tbody tr').count();
-  await page.locator('input[value="request-timeout"]').check();
+  await page.locator('input[value="control-unused"]').check();
+  await page.locator('input[value="stall"]').check();
   await page.getByRole("button", { name: "Start the quick look" }).dblclick();
   await expect(state(page)).toHaveAttribute("data-state", "finished");
   await page.goto(`${PRETEND}/#/tests`);
@@ -162,7 +200,7 @@ test("the cluster is off: the page says how to start it, and the test begins by 
   set(FOLDER, "problem", "cluster_off");
   await startTest(page, "replicas", "gentle", "quick");
   await expect(page.locator("[data-problem]")).toContainText("The test cluster is switched off.");
-  await expect(page.locator("[data-problem] pre")).toHaveText("docker start configjury-control-plane");
+  await expect(page.locator("[data-problem] pre")).toHaveText(`docker start ${CLUSTER}-control-plane`);
   set(FOLDER, "problem", null);
   await expect(state(page)).toHaveAttribute("data-state", "finished", { timeout: 15_000 });
 });
@@ -225,19 +263,37 @@ test("the page of a single run shows the numbers of the CSV file", async ({ page
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page does not exist");
 });
 
-test("the demo has no way to start or cancel a test", async ({ page }) => {
+test("the demo has no way to start or cancel a test, or to suggest a change", async ({ page }) => {
   const DEMO = "http://127.0.0.1:4272/", folder = path.join(import.meta.dirname, "../dist-demo");
   for (const file of readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((f) => /\.(js|html|json)$/.test(f))) {
-    expect(readFileSync(path.join(folder, file), "utf8"), file).not.toMatch(/X-ConfigJury|\/cancel|requestId|Start the (quick|full)|"POST"|`POST`|web-\d/);
+    expect(readFileSync(path.join(folder, file), "utf8"), file).not.toMatch(/X-ConfigJury|\/cancel|requestId|Start the (quick|full)|suggestions\/|draft pull request|github\.com|"POST"|`POST`|web-\d/);
   }
   await page.goto(DEMO);
   await expect(page.locator("nav a")).toHaveText(["Settings", "How it works", "Batches"]);
-  for (const route of ["#/tests", "#/test/1", "#/run/20261226T105414/51-freeze-normal"]) {
+  for (const route of ["#/tests", "#/test/1", "#/run/20261226T105414/51-freeze-normal", "#/project/podinfo/tests"]) {
     await page.goto(DEMO + route);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page does not exist");
   }
   await page.goto(`${DEMO}#/setting/replicas`);
-  await expect(page.locator("[data-later], [data-differs]")).toHaveCount(0);
+  await expect(page.locator("[data-later]")).toBeVisible();
+  await page.goto(`${DEMO}#/setting/db-pool-size`);
+  await expect(page.locator("[data-test]").first()).toBeVisible();
+  await expect(page.locator("[data-suggest], button, form")).toHaveCount(0);
   await expect(page.locator('[data-table="rounds"] td a')).toHaveCount(0);
-  for (const where of ["api/tests", "api/tests/1/cancel"]) expect((await page.request.post(DEMO + where, { data: {} })).status()).toBe(405);
+  for (const where of ["api/tests", "api/tests/1/cancel", "api/suggestions/create"]) expect((await page.request.post(DEMO + where, { data: {} })).status()).toBe(405);
+});
+
+// The last one, because its verdict would change what the tests above see.
+test("a noisy round is done again: both are shown, and it is clear which one counts", async ({ page }) => {
+  speed(10);
+  set(FOLDER, "noisy", "4");
+  await startTest(page, "db-pool-size", "stall", "full");
+  await expect(page.locator('[data-outcome="verdict"]')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('[data-two-copies="0"][data-repeats="1"]')).toContainText("The repeat counts, whatever it shows");
+  await page.getByText("Every round as a table").click();
+  await expect(page.locator('[data-table="rounds"] tbody tr')).toHaveCount(11);
+  await expect(page.locator('tr[data-original="4"] th')).toHaveText("4, original (not used)");
+  await expect(page.locator('tr[data-round="4"] th')).toHaveText("4, repeat");
+  await page.locator('tr[data-original="4"] a').first().click();
+  await expect(page.getByText("This run is only shown.")).toBeVisible();
 });

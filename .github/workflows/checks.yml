@@ -1,0 +1,53 @@
+# Every push and pull request: types, tests, the demo and a search for secrets.
+# There is no cluster here and no experiment runs. The results are the saved ones in api/test/saved.
+name: Checks
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: "checks-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CONFIGJURY_NO_CLUSTER: "1"
+    steps:
+      # Fixed by their checksums, so nobody can swap them. The comment names the version.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22.23.5, cache: pnpm }
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with: { version: v4.3.3 }
+      - run: pnpm install --frozen-lockfile
+      - name: Types of the runner and the sample app
+        run: |
+          pnpm --filter runner typecheck
+          pnpm --filter sample-app exec tsc --noEmit
+      - name: Saved results into a new database
+        run: node scripts/saved-results.mjs load
+      - name: Unit tests of the runner
+        run: pnpm --filter runner test
+      - name: Types, builds, API tests, browser tests and the demo
+        run: pnpm run site:test
+      - name: Keep the built demo for a look
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: demo, path: web/dist-demo, retention-days: 7 }
+
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - name: Search the whole history, and the saved results
+        run: |
+          image=ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          docker run --rm --network none -v "$PWD:/repo:ro" $image git /repo --no-banner --redact
+          mkdir "$RUNNER_TEMP/saved" && gunzip -c api/test/saved/results.sql.gz > "$RUNNER_TEMP/saved/results.sql"
+          docker run --rm --network none -v "$RUNNER_TEMP/saved:/saved:ro" $image dir /saved --no-banner --redact

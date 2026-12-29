@@ -6,6 +6,8 @@ export type Step = "install" | "load" | "failure" | "cleanup";
 export interface Progress {
   position: number;
   attempt: number;
+  /** In the repeat of a noisy round. */
+  again: boolean;
   step: Step;
   stepStartedAt: string;
 }

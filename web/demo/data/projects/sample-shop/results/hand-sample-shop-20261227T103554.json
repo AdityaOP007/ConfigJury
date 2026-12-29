@@ -1,0 +1,318 @@
+{
+ "batch": "hand-sample-shop-20261227T103554",
+ "test": null,
+ "startedAt": "2026-12-27T10:35:55.991Z",
+ "setting": "request-timeout",
+ "key": "requestTimeoutMs",
+ "failure": "stall",
+ "verdict": "NO EFFECT FOUND",
+ "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds",
+ "rulesVersion": 3,
+ "outdated": [
+  "the rules (version 3, now 4)"
+ ],
+ "earlierRules": 3,
+ "result": {
+  "failure": "stall",
+  "limit": 40,
+  "limitSource": "runner/VERDICT-RULES-V3.md",
+  "verdict": "NO EFFECT FOUND",
+  "title": "The database stalls",
+  "whatHappened": "The table with the orders was locked for 15 seconds, so every request that needed it had to wait.",
+  "proof": "The app itself stopped requests because they took longer than 5 seconds.",
+  "batches": [
+   {
+    "batch": "hand-sample-shop-20261227T103554",
+    "verdict": "NO EFFECT FOUND",
+    "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds",
+    "tested": 10,
+    "worse": 0,
+    "lostRecovery": 0,
+    "proofExample": "requests the app stopped after 5000 ms: 100; slowest: 5004 ms. The app's own default is the same value, so removing the setting changes nothing",
+    "tooNoisy": 0,
+    "rounds": [
+     {
+      "round": 1,
+      "momentMs": 0,
+      "extra": -3,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T103554/15-stall-normal",
+       "affected": 255,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T103554/14-stall-request-timeout",
+       "affected": 252,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T103554/13-stall-normal-2",
+       "affected": 258,
+       "extra": 3,
+       "noisy": false
+      }
+     },
+     {
+      "round": 2,
+      "momentMs": 100,
+      "extra": 5,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T103554/26-stall-normal",
+       "affected": 254,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T103554/27-stall-request-timeout",
+       "affected": 259,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T103554/25-stall-normal-2",
+       "affected": 257,
+       "extra": 3,
+       "noisy": false
+      }
+     },
+     {
+      "round": 3,
+      "momentMs": 200,
+      "extra": -3,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T103554/02-stall-normal",
+       "affected": 255,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T103554/01-stall-request-timeout",
+       "affected": 252,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T103554/03-stall-normal-2",
+       "affected": 253,
+       "extra": -2,
+       "noisy": false
+      }
+     },
+     {
+      "round": 4,
+      "momentMs": 300,
+      "extra": 4,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T103554/19-stall-normal",
+       "affected": 259,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T103554/21-stall-request-timeout",
+       "affected": 263,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T103554/20-stall-normal-2",
+       "affected": 262,
+       "extra": 3,
+       "noisy": false
+      }
+     },
+     {
+      "round": 5,
+      "momentMs": 400,
+      "extra": 8,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T103554/11-stall-normal",
+       "affected": 250,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T103554/12-stall-request-timeout",
+       "affected": 258,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T103554/10-stall-normal-2",
+       "affected": 258,
+       "extra": 8,
+       "noisy": false
+      }
+     },
+     {
+      "round": 6,
+      "momentMs": 500,
+      "extra": -6,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T103554/23-stall-normal",
+       "affected": 259,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T103554/24-stall-request-timeout",
+       "affected": 253,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T103554/22-stall-normal-2",
+       "affected": 262,
+       "extra": 3,
+       "noisy": false
+      }
+     },
+     {
+      "round": 7,
+      "momentMs": 600,
+      "extra": 4,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T103554/29-stall-normal",
+       "affected": 259,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T103554/28-stall-request-timeout",
+       "affected": 263,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T103554/30-stall-normal-2",
+       "affected": 262,
+       "extra": 3,
+       "noisy": false
+      }
+     },
+     {
+      "round": 8,
+      "momentMs": 700,
+      "extra": -10,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T103554/09-stall-normal",
+       "affected": 262,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T103554/08-stall-request-timeout",
+       "affected": 252,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T103554/07-stall-normal-2",
+       "affected": 261,
+       "extra": -1,
+       "noisy": false
+      }
+     },
+     {
+      "round": 9,
+      "momentMs": 800,
+      "extra": -11,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T103554/17-stall-normal",
+       "affected": 258,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T103554/16-stall-request-timeout",
+       "affected": 247,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T103554/18-stall-normal-2",
+       "affected": 262,
+       "extra": 4,
+       "noisy": false
+      }
+     },
+     {
+      "round": 10,
+      "momentMs": 900,
+      "extra": 15,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261227T103554/06-stall-normal",
+       "affected": 248,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261227T103554/04-stall-request-timeout",
+       "affected": 263,
+       "recovered": true,
+       "readyAgainSeconds": null,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261227T103554/05-stall-normal-2",
+       "affected": 257,
+       "extra": 9,
+       "noisy": false
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

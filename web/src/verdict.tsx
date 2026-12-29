@@ -1,4 +1,4 @@
-import type { Failure, Shown } from "../../api/src/types.ts";
+import type { Failure, Freshness, Shown } from "../../api/src/types.ts";
 
 export const WORDS: Record<Shown, { word: string; pen: string; meaning: string }> = {
   "NEEDED": { word: "Needed", pen: "pen-needed", meaning: "Without the line, things got clearly worse in at least 9 of 10 rounds." },
@@ -6,6 +6,7 @@ export const WORDS: Record<Shown, { word: string; pen: string; meaning: string }
   "UNPROVEN": { word: "Unproven", pen: "pen-unproven", meaning: "We do not know. The results were mixed, or the line was not tested." },
   "BATCHES DISAGREE": { word: "Batches disagree", pen: "pen-disagree", meaning: "Two batches gave different verdicts, so we do not choose one." },
 };
+export const FAILURE_NAMES: Record<Failure, string> = { gentle: "gentle removal", crash: "crash", freeze: "freeze", stall: "database stall" };
 export const FAILURE_WORDS: Record<Failure, string> = { gentle: "Gentle removal", crash: "Crash", freeze: "Freeze", stall: "Database stall" };
 
 const SHAPES: Record<Shown, string> = {
@@ -34,3 +35,21 @@ export function VerdictMark({ verdict, big = false }: { verdict: Shown; big?: bo
 }
 
 export const ControlLabel = () => <span className="text-sm text-soft">Used to test ConfigJury itself</span>;
+
+/** A verdict is about the app as it was then. If the app changed, the line should be tested again. If only our rules are newer, that is no fault of the verdict. */
+export function AgeMark({ of, short = false, newer = null }: { of: Freshness; short?: boolean; newer?: string | null }) {
+  if (of.outdated.length === 0) return null;
+  if (of.earlierRules !== null) {
+    const text = `Judged by earlier rules (version ${of.earlierRules})`;
+    return short ? <span className="text-soft" data-earlier-rules>{text}</span> : (
+      <p className="max-w-[46rem] text-soft" data-earlier-rules>{text}. The app and the tested settings are still the same. {newer ?? "The verdict stays as it was given."}</p>
+    );
+  }
+  const text = newer ? "Out of date" : "Out of date, test again";
+  return short ? <span className="font-bold" data-outdated>{text}</span> : (
+    <div className="max-w-[46rem] border-l-4 border-ink pl-4" data-outdated>
+      <p className="font-bold">{text}</p>
+      <p>Changed since this test: {of.outdated.join("; ")}. {newer ?? "The verdict stays here, but it is about an older version."}</p>
+    </div>
+  );
+}

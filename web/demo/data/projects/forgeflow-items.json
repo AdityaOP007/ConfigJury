@@ -1,0 +1,70 @@
+{
+ "name": "forgeflow-items",
+ "title": "ForgeFlow service (items)",
+ "checkedAt": null,
+ "problem": null,
+ "chart": "projects/forgeflow-items/chart",
+ "copies": 3,
+ "lines": [
+  {
+   "name": "replicas",
+   "key": "replicas",
+   "fromFinalYaml": false,
+   "failures": [
+    "gentle",
+    "crash"
+   ],
+   "gone": false
+  },
+  {
+   "name": "readiness-probe",
+   "key": "readinessProbe",
+   "fromFinalYaml": true,
+   "failures": [
+    "freeze"
+   ],
+   "gone": false
+  },
+  {
+   "name": "liveness-probe",
+   "key": "livenessProbe",
+   "fromFinalYaml": true,
+   "failures": [
+    "freeze"
+   ],
+   "gone": false
+  }
+ ],
+ "tests": [
+  {
+   "batch": "hand-forgeflow-items-20261226T185604",
+   "test": null,
+   "startedAt": "2026-12-26T18:56:05.976Z",
+   "setting": "readiness-probe",
+   "key": "readinessProbe",
+   "failure": "freeze",
+   "verdict": "NEEDED",
+   "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+   "rulesVersion": 3,
+   "outdated": [
+    "the rules (version 3, now 4)"
+   ],
+   "earlierRules": 3
+  },
+  {
+   "batch": "hand-forgeflow-items-20261226T201543",
+   "test": null,
+   "startedAt": "2026-12-26T20:15:44.486Z",
+   "setting": "replicas",
+   "key": "replicas",
+   "failure": "crash",
+   "verdict": "NEEDED",
+   "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+   "rulesVersion": 3,
+   "outdated": [
+    "the rules (version 3, now 4)"
+   ],
+   "earlierRules": 3
+  }
+ ]
+}

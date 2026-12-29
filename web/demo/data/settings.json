@@ -60,8 +60,13 @@
    "control": false,
    "firstLine": 9,
    "lastLine": 9,
+   "gone": false,
    "verdict": "UNPROVEN",
-   "summary": "We have not tested this line yet."
+   "summary": "We have not tested this line yet.",
+   "outdated": [],
+   "earlierRules": null,
+   "laterDiffers": [],
+   "current": []
   },
   {
    "name": "cpu-limit",
@@ -69,8 +74,13 @@
    "control": false,
    "firstLine": 10,
    "lastLine": 10,
+   "gone": false,
    "verdict": "UNPROVEN",
-   "summary": "We have not tested this line yet."
+   "summary": "We have not tested this line yet.",
+   "outdated": [],
+   "earlierRules": null,
+   "laterDiffers": [],
+   "current": []
   },
   {
    "name": "liveness-probe",
@@ -78,8 +88,17 @@
    "control": false,
    "firstLine": 11,
    "lastLine": 17,
+   "gone": false,
    "verdict": "NEEDED",
-   "summary": "Without it, a frozen copy never came back."
+   "summary": "Without it, a frozen copy never came back.",
+   "outdated": [
+    "the app’s image",
+    "the file with the tested settings, which is a new one now",
+    "the rules (version 2, now 4)"
+   ],
+   "earlierRules": null,
+   "laterDiffers": [],
+   "current": []
   },
   {
    "name": "readiness-probe",
@@ -87,8 +106,17 @@
    "control": false,
    "firstLine": 18,
    "lastLine": 24,
+   "gone": false,
    "verdict": "NEEDED",
-   "summary": "Without it, users kept being sent to a frozen copy."
+   "summary": "Without it, users kept being sent to a frozen copy.",
+   "outdated": [
+    "the app’s image",
+    "the file with the tested settings, which is a new one now",
+    "the rules (version 2, now 4)"
+   ],
+   "earlierRules": null,
+   "laterDiffers": [],
+   "current": []
   },
   {
    "name": "replicas",
@@ -96,8 +124,24 @@
    "control": false,
    "firstLine": 25,
    "lastLine": 25,
+   "gone": false,
    "verdict": "NEEDED",
-   "summary": "With one copy instead of three, every crash hurt more users."
+   "summary": "With one copy instead of three, every crash hurt more users.",
+   "outdated": [
+    "the app’s image",
+    "the file with the tested settings, which is a new one now",
+    "the rules (version 1, now 4)"
+   ],
+   "earlierRules": null,
+   "laterDiffers": [
+    "crash"
+   ],
+   "current": [
+    {
+     "failure": "crash",
+     "verdict": "UNPROVEN"
+    }
+   ]
   },
   {
    "name": "db-pool-size",
@@ -105,8 +149,22 @@
    "control": false,
    "firstLine": 26,
    "lastLine": 26,
+   "gone": false,
    "verdict": "NO EFFECT FOUND",
-   "summary": "The line repeats what the app does anyway."
+   "summary": "The line repeats what the app does anyway.",
+   "outdated": [
+    "the app’s image",
+    "the file with the tested settings, which is a new one now",
+    "the rules (version 2, now 4)"
+   ],
+   "earlierRules": null,
+   "laterDiffers": [],
+   "current": [
+    {
+     "failure": "stall",
+     "verdict": "NO EFFECT FOUND"
+    }
+   ]
   },
   {
    "name": "request-timeout",
@@ -114,8 +172,17 @@
    "control": false,
    "firstLine": 27,
    "lastLine": 27,
+   "gone": false,
    "verdict": "NO EFFECT FOUND",
-   "summary": "The line repeats what the app does anyway."
+   "summary": "The line repeats what the app does anyway.",
+   "outdated": [
+    "the app’s image",
+    "the file with the tested settings, which is a new one now",
+    "the rules (version 2, now 4)"
+   ],
+   "earlierRules": null,
+   "laterDiffers": [],
+   "current": []
   },
   {
    "name": "control-orders-enabled",
@@ -123,8 +190,24 @@
    "control": true,
    "firstLine": 30,
    "lastLine": 30,
+   "gone": false,
    "verdict": "NEEDED",
-   "summary": "Without it, every new order was refused."
+   "summary": "Without it, every new order was refused.",
+   "outdated": [
+    "the app’s image",
+    "the file with the tested settings, which is a new one now",
+    "the rules (version 1, now 4)"
+   ],
+   "earlierRules": null,
+   "laterDiffers": [
+    "crash"
+   ],
+   "current": [
+    {
+     "failure": "crash",
+     "verdict": "UNPROVEN"
+    }
+   ]
   },
   {
    "name": "control-unused",
@@ -132,10 +215,27 @@
    "control": true,
    "firstLine": 32,
    "lastLine": 32,
+   "gone": false,
    "verdict": "NO EFFECT FOUND",
-   "summary": "We built it to do nothing, and nothing is what we found."
+   "summary": "We built it to do nothing, and nothing is what we found.",
+   "outdated": [
+    "the app’s image",
+    "the file with the tested settings, which is a new one now",
+    "the rules (version 2, now 4)"
+   ],
+   "earlierRules": null,
+   "laterDiffers": [
+    "crash"
+   ],
+   "current": [
+    {
+     "failure": "crash",
+     "verdict": "UNPROVEN"
+    }
+   ]
   }
  ],
  "testedFrom": "2026-12-25T15:50:03.896Z",
- "testedTo": "2026-12-26T13:24:57.655Z"
+ "testedTo": "2026-12-26T13:24:57.655Z",
+ "savedTo": "2026-12-29T08:51:46.448Z"
 }

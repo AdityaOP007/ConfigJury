@@ -1,0 +1,70 @@
+{
+ "name": "podinfo",
+ "title": "podinfo",
+ "checkedAt": null,
+ "problem": null,
+ "chart": "oci://ghcr.io/stefanprodan/charts/podinfo 7.1.0",
+ "copies": 3,
+ "lines": [
+  {
+   "name": "replicas",
+   "key": "replicaCount",
+   "fromFinalYaml": false,
+   "failures": [
+    "gentle",
+    "crash"
+   ],
+   "gone": false
+  },
+  {
+   "name": "readiness-probe",
+   "key": "readinessProbe",
+   "fromFinalYaml": true,
+   "failures": [
+    "freeze"
+   ],
+   "gone": false
+  },
+  {
+   "name": "liveness-probe",
+   "key": "livenessProbe",
+   "fromFinalYaml": true,
+   "failures": [
+    "freeze"
+   ],
+   "gone": false
+  }
+ ],
+ "tests": [
+  {
+   "batch": "hand-podinfo-20261226T164515",
+   "test": null,
+   "startedAt": "2026-12-26T16:45:16.353Z",
+   "setting": "readiness-probe",
+   "key": "readinessProbe",
+   "failure": "freeze",
+   "verdict": "NEEDED",
+   "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+   "rulesVersion": 3,
+   "outdated": [
+    "the rules (version 3, now 4)"
+   ],
+   "earlierRules": 3
+  },
+  {
+   "batch": "hand-podinfo-20261226T175913",
+   "test": null,
+   "startedAt": "2026-12-26T17:59:14.047Z",
+   "setting": "replicas",
+   "key": "replicaCount",
+   "failure": "crash",
+   "verdict": "NEEDED",
+   "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+   "rulesVersion": 3,
+   "outdated": [
+    "the rules (version 3, now 4)"
+   ],
+   "earlierRules": 3
+  }
+ ]
+}

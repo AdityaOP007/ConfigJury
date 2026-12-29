@@ -5,7 +5,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync } fr
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type pg from "pg";
-import { nextAttempt } from "../../runner/src/plan.ts";
+import { isPlaceDone, placesOf, type PlannedRun } from "../../runner/src/plan.ts";
 import { isAllowed } from "./choices.ts";
 import { projectInfo } from "./projects.ts";
 import { closeReaders, connectOnce, isOff, NotSetUp, PORT, QUEUER, resultsOf } from "./database.ts";
@@ -92,10 +92,10 @@ export async function work({ port = PORT, machine = thisComputer, logs = path.jo
   /** Are all results of this test really in the database? */
   async function isStored(test: Row): Promise<boolean> {
     const query = resultsOf(test.project, port);
-    const [plan] = await query<{ places: { position: number }[] | null }>("SELECT plan->'runs' AS places FROM batches WHERE id = $1", [test.batch]);
-    if (!plan?.places) return false;
-    const runs = await query<{ position: number; status: "valid" | "invalid" | "failed"; interrupted: boolean }>("SELECT position, status, interrupted FROM runs WHERE batch_id = $1", [test.batch]);
-    if (!plan.places.every((p) => nextAttempt(runs.filter((r) => r.position === p.position)) === null)) return false;
+    const [plan] = await query<{ plan: { runs: PlannedRun[]; rulesVersion: number; practice: boolean } | null }>("SELECT plan FROM batches WHERE id = $1", [test.batch]);
+    if (!plan?.plan) return false;
+    const runs = await query<{ position: number; status: "valid" | "invalid" | "failed"; interrupted: boolean; noisy: string | null; again: boolean }>("SELECT position, status, interrupted, noisy, coalesce((details->>'again')::boolean, false) AS again FROM runs WHERE batch_id = $1", [test.batch]);
+    if (!placesOf(plan.plan, runs).every((p) => isPlaceDone(runs, p))) return false;
     if (test.kind === "quick") return true;
     return (await query("SELECT 1 FROM verdicts WHERE batch_id = $1 AND setting = $2", [test.batch, test.setting])).length === 2;
   }

@@ -4,8 +4,15 @@
  "control": true,
  "firstLine": 30,
  "lastLine": 30,
+ "gone": false,
  "verdict": "NEEDED",
  "summary": "Without it, every new order was refused.",
+ "outdated": [
+  "the app’s image",
+  "the file with the tested settings, which is a new one now",
+  "the rules (version 1, now 4)"
+ ],
+ "earlierRules": null,
  "removed": [
   "  controlOrdersEnabled: true"
  ],
@@ -17,6 +24,12 @@
    "startedAt": "2026-12-25T15:50:03.760Z",
    "rulesVersion": 1,
    "verdict": "NEEDED",
+   "outdated": [
+    "the app’s image",
+    "the file with the tested settings, which is a new one now",
+    "the rules (version 1, now 4)"
+   ],
+   "earlierRules": null,
    "phase": "Phase 3A",
    "report": "runner/REPORT-3A.md",
    "failures": [
@@ -37,6 +50,12 @@
    "startedAt": "2026-12-25T18:17:35.332Z",
    "rulesVersion": 1,
    "verdict": "NEEDED",
+   "outdated": [
+    "the app’s image",
+    "the file with the tested settings, which is a new one now",
+    "the rules (version 1, now 4)"
+   ],
+   "earlierRules": null,
    "phase": "Phase 3A",
    "report": "runner/REPORT-3A.md",
    "failures": [
@@ -1004,5 +1023,54 @@
  "notShown": [
   "This line tests ConfigJury, not Kubernetes. It shows that the tool notices a line that matters.",
   "It does not show how small an effect the tool can still notice."
+ ],
+ "laterDiffers": [
+  "crash"
+ ],
+ "current": [
+  {
+   "failure": "crash",
+   "verdict": "UNPROVEN"
+  }
+ ],
+ "later": [
+  {
+   "id": null,
+   "batch": "hand-sample-shop-20261227T143750",
+   "startedAt": "2026-12-27T14:37:52.006Z",
+   "failure": "crash",
+   "verdict": "UNPROVEN",
+   "reason": "the test was too noisy: the two normal copies clearly differed in 1 of 10 rounds",
+   "original": "NEEDED",
+   "sameCode": false,
+   "outdated": [
+    "the rules (version 3, now 4)"
+   ],
+   "earlierRules": 3
+  },
+  {
+   "id": null,
+   "batch": "hand-sample-shop-20261228T134457",
+   "startedAt": "2026-12-28T13:44:58.996Z",
+   "failure": "crash",
+   "verdict": "NEEDED",
+   "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+   "original": "NEEDED",
+   "sameCode": false,
+   "outdated": [],
+   "earlierRules": null
+  },
+  {
+   "id": null,
+   "batch": "hand-sample-shop-20261228T194110",
+   "startedAt": "2026-12-28T19:41:14.101Z",
+   "failure": "crash",
+   "verdict": "UNPROVEN",
+   "reason": "the laptop was too busy: 5 of 10 rounds had to be repeated, and at most 3 may be",
+   "original": "NEEDED",
+   "sameCode": false,
+   "outdated": [],
+   "earlierRules": null
+  }
  ]
 }

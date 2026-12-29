@@ -1,0 +1,318 @@
+{
+ "batch": "hand-podinfo-20261226T164515",
+ "test": null,
+ "startedAt": "2026-12-26T16:45:16.353Z",
+ "setting": "readiness-probe",
+ "key": "readinessProbe",
+ "failure": "freeze",
+ "verdict": "NEEDED",
+ "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+ "rulesVersion": 3,
+ "outdated": [
+  "the rules (version 3, now 4)"
+ ],
+ "earlierRules": 3,
+ "result": {
+  "failure": "freeze",
+  "limit": 70,
+  "limitSource": "runner/VERDICT-RULES-V3.md",
+  "verdict": "NEEDED",
+  "title": "A copy freezes",
+  "whatHappened": "One running copy of the app was paused. It was still there, but it answered nobody. We never unpaused it.",
+  "proof": "The frozen copy was taken away from users while it was still frozen. This can only be seen in the normal copy, because the other one has no probe.",
+  "batches": [
+   {
+    "batch": "hand-podinfo-20261226T164515",
+    "verdict": "NEEDED",
+    "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+    "tested": 10,
+    "worse": 10,
+    "lostRecovery": 0,
+    "proofExample": "the frozen copy was taken out of the Service while it was still frozen",
+    "tooNoisy": 0,
+    "rounds": [
+     {
+      "round": 1,
+      "momentMs": 250,
+      "extra": 196,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T164515/07-freeze-normal",
+       "affected": 239,
+       "recovered": true,
+       "readyAgainSeconds": 65.209,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T164515/08-freeze-readiness-probe",
+       "affected": 435,
+       "recovered": true,
+       "readyAgainSeconds": 63.234,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T164515/09-freeze-normal-2",
+       "affected": 219,
+       "extra": -20,
+       "noisy": false
+      }
+     },
+     {
+      "round": 2,
+      "momentMs": 1750,
+      "extra": 161,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T164515/29-freeze-normal",
+       "affected": 227,
+       "recovered": true,
+       "readyAgainSeconds": 73.694,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T164515/28-freeze-readiness-probe",
+       "affected": 388,
+       "recovered": true,
+       "readyAgainSeconds": 61.725,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T164515/30-freeze-normal-2",
+       "affected": 216,
+       "extra": -11,
+       "noisy": false
+      }
+     },
+     {
+      "round": 3,
+      "momentMs": 3250,
+      "extra": 187,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T164515/19-freeze-normal",
+       "affected": 207,
+       "recovered": true,
+       "readyAgainSeconds": 60.954,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T164515/20-freeze-readiness-probe",
+       "affected": 394,
+       "recovered": true,
+       "readyAgainSeconds": 60.01,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T164515/21-freeze-normal-2",
+       "affected": 199,
+       "extra": -8,
+       "noisy": false
+      }
+     },
+     {
+      "round": 4,
+      "momentMs": 4750,
+      "extra": 186,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T164515/15-freeze-normal",
+       "affected": 190,
+       "recovered": true,
+       "readyAgainSeconds": 59.479,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T164515/13-freeze-readiness-probe",
+       "affected": 376,
+       "recovered": true,
+       "readyAgainSeconds": 58.481,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T164515/14-freeze-normal-2",
+       "affected": 192,
+       "extra": 2,
+       "noisy": false
+      }
+     },
+     {
+      "round": 5,
+      "momentMs": 6250,
+      "extra": 214,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T164515/16-freeze-normal",
+       "affected": 186,
+       "recovered": true,
+       "readyAgainSeconds": 57.971,
+       "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T164515/17-freeze-readiness-probe",
+       "affected": 400,
+       "recovered": true,
+       "readyAgainSeconds": 57.011,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T164515/18-freeze-normal-2",
+       "affected": 187,
+       "extra": 1,
+       "noisy": false
+      }
+     },
+     {
+      "round": 6,
+      "momentMs": 7750,
+      "extra": 201,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T164515/23-freeze-normal",
+       "affected": 177,
+       "recovered": true,
+       "readyAgainSeconds": 56.444,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T164515/24-freeze-readiness-probe",
+       "affected": 378,
+       "recovered": true,
+       "readyAgainSeconds": 55.69,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T164515/22-freeze-normal-2",
+       "affected": 164,
+       "extra": -13,
+       "noisy": false
+      }
+     },
+     {
+      "round": 7,
+      "momentMs": 9250,
+      "extra": 256,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T164515/02-freeze-normal",
+       "affected": 172,
+       "recovered": true,
+       "readyAgainSeconds": 65.982,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T164515/01-freeze-readiness-probe",
+       "affected": 428,
+       "recovered": true,
+       "readyAgainSeconds": 64.232,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T164515/03-freeze-normal-2",
+       "affected": 184,
+       "extra": 12,
+       "noisy": false
+      }
+     },
+     {
+      "round": 8,
+      "momentMs": 10750,
+      "extra": 200,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T164515/10-freeze-normal",
+       "affected": 232,
+       "recovered": true,
+       "readyAgainSeconds": 74.703,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T164515/12-freeze-readiness-probe",
+       "affected": 432,
+       "recovered": true,
+       "readyAgainSeconds": 62.744,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T164515/11-freeze-normal-2",
+       "affected": 207,
+       "extra": -25,
+       "noisy": true
+      }
+     },
+     {
+      "round": 9,
+      "momentMs": 12250,
+      "extra": 187,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T164515/05-freeze-normal",
+       "affected": 222,
+       "recovered": true,
+       "readyAgainSeconds": 61.945,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T164515/04-freeze-readiness-probe",
+       "affected": 409,
+       "recovered": true,
+       "readyAgainSeconds": 61.054,
+       "noisy": "programs waited 100 ms or more for the disk in 12 of the seconds",
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T164515/06-freeze-normal-2",
+       "affected": 207,
+       "extra": -15,
+       "noisy": false
+      }
+     },
+     {
+      "round": 10,
+      "momentMs": 13750,
+      "extra": 175,
+      "tested": true,
+      "normal": {
+       "run": "hand-podinfo-20261226T164515/25-freeze-normal",
+       "affected": 232,
+       "recovered": true,
+       "readyAgainSeconds": 71.467,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-podinfo-20261226T164515/27-freeze-readiness-probe",
+       "affected": 407,
+       "recovered": true,
+       "readyAgainSeconds": 59.732,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-podinfo-20261226T164515/26-freeze-normal-2",
+       "affected": 217,
+       "extra": -15,
+       "noisy": false
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

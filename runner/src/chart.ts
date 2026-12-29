@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { parseAllDocuments, stringify } from "yaml";
+import { parse, parseAllDocuments, stringify } from "yaml";
 import { assertOnlyRemoved, differences, flattenYaml } from "../../scripts/chart.mjs";
 import { helm, run } from "../../scripts/lib.mjs";
 import { RUNNER, type Kind, type Setting } from "./config.ts";
@@ -26,6 +26,8 @@ export interface Facts {
   /** All images that the copies need, without the app's own one. */
   otherImages: string[];
   settings: Setting[];
+  /** Lines of configjury.yaml that are no longer in the values, for example after a suggested removal was merged. */
+  gone: string[];
 }
 
 const DOWNLOADS = path.join(RUNNER, "downloads"); // Ignored by Git.
@@ -103,6 +105,22 @@ export const toYaml = (objects: any[]) => objects.map((o) => stringify(o, { alia
 
 const probe = (p: any): Probe | null => (p ? { periodSeconds: p.periodSeconds ?? 10, timeoutSeconds: p.timeoutSeconds ?? 1, failureThreshold: p.failureThreshold ?? 3 } : null);
 
+const holds = (values: any, where: string): boolean => {
+  for (const key of where.split(".")) {
+    if (typeof values !== "object" || values === null || !(key in values)) return false;
+    values = values[key];
+  }
+  return values !== null;
+};
+/** The files that can set a value, the strongest last. null: the chart comes from the internet, so its own values are not at hand. */
+export const valuesFilesOf = ({ chart, valuesFiles }: Project): string[] | null => ("path" in chart ? [path.join(chart.path, "values.yaml"), ...valuesFiles] : null);
+async function goneFrom(project: Project): Promise<string[]> {
+  const files = valuesFilesOf(project);
+  if (!files) return [];
+  const values = await Promise.all(files.map(async (f) => parse(await readFile(f, "utf8").catch(() => "")) as unknown));
+  return project.settings.filter((s) => s.value !== null && !values.some((v) => holds(v, s.value!))).map((s) => s.name);
+}
+
 /** Which line of the final YAML disappears, and what kind of line is it? */
 function recognise(project: Project, container: string, s: ProjectSetting, normal: Map<string, unknown>, without: Map<string, unknown>): Setting {
   const base = `Deployment/${project.app.deployment}.spec`, app = `${base}.template.spec.containers[${container}]`;
@@ -147,7 +165,8 @@ export async function readFacts(project: Project): Promise<Facts> {
   const servicePort = service.spec.ports.find((p: any) => portOf(p) === project.app.port)?.port;
   if (!servicePort) throw new Error(`the Service "${project.app.service}" has no port that leads to port ${project.app.port} of the app`);
 
-  const settings = await Promise.all(project.settings.map(async (s) => recognise(project, container.name, s, normal, fieldsOf(await render(project, s)))));
+  const gone = await goneFrom(project);
+  const settings = await Promise.all(project.settings.filter((s) => !gone.includes(s.name)).map(async (s) => recognise(project, container.name, s, normal, fieldsOf(await render(project, s)))));
   const copies = deployment.spec.replicas ?? 1;
   const [readiness, liveness] = [probe(container.readinessProbe), probe(container.livenessProbe)];
   const problems: string[] = [];
@@ -167,7 +186,7 @@ export async function readFacts(project: Project): Promise<Facts> {
   const images = podSpecs.flatMap((p) => [...(p.initContainers ?? []), ...(p.containers ?? [])]).map((c: any) => String(c.image)).filter((i) => i !== own);
   return {
     copies, graceSeconds: pod.terminationGracePeriodSeconds ?? 30, readiness, liveness, labels: deployment.spec.selector.matchLabels, container: container.name,
-    servicePort, otherImages: [...new Set(images)].sort(), settings,
+    servicePort, otherImages: [...new Set(images)].sort(), settings, gone,
   };
 }
 
