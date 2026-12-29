@@ -1,3 +1,10 @@
+
+
+https://github.com/user-attachments/assets/50429070-1f83-4fc6-ad4e-176ce21d34c7
+
+
+
+
 # ConfigJury: do we still need this line?
 
 Kubernetes settings files grow for years, and nobody dares to delete anything. ConfigJury finds out by experiment
