@@ -43,6 +43,8 @@ and dark mode, and accessibility rules.
 - **Why an icon and a word on each colour?** Some people cannot tell the colours apart.
 - **Why the difference and not two bars?** The rules judge the difference from the normal copy.
   The chart shows exactly what was judged, with the limit in the same picture.
+- **Why two marks for an old verdict?** "Out of date, test again" means that the app changed. "Judged by earlier
+  rules" means that only our rules are newer, which is no fault of the verdict, so it is said calmly. Neither counts for a suggestion.
 - **Why hollow marks?** Noisy rounds count, but you should be able to see them.
 - **Why no chart library?** Two small charts need little code, and keyboard use, phone size and
   labels stay under control.

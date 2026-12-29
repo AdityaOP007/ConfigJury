@@ -9,6 +9,7 @@
  "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
  "rulesVersion": 4,
  "outdated": [],
+ "earlierRules": null,
  "result": {
   "failure": "crash",
   "limit": 10,

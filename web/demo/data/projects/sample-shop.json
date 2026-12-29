@@ -102,7 +102,8 @@
    "rulesVersion": 3,
    "outdated": [
     "the rules (version 3, now 4)"
-   ]
+   ],
+   "earlierRules": 3
   },
   {
    "batch": "hand-sample-shop-20261227T095513",
@@ -116,7 +117,8 @@
    "rulesVersion": 3,
    "outdated": [
     "the rules (version 3, now 4)"
-   ]
+   ],
+   "earlierRules": 3
   },
   {
    "batch": "hand-sample-shop-20261227T103554",
@@ -130,7 +132,8 @@
    "rulesVersion": 3,
    "outdated": [
     "the rules (version 3, now 4)"
-   ]
+   ],
+   "earlierRules": 3
   },
   {
    "batch": "hand-sample-shop-20261227T111615",
@@ -144,7 +147,8 @@
    "rulesVersion": 3,
    "outdated": [
     "the rules (version 3, now 4)"
-   ]
+   ],
+   "earlierRules": 3
   },
   {
    "batch": "hand-sample-shop-20261227T123213",
@@ -158,7 +162,8 @@
    "rulesVersion": 3,
    "outdated": [
     "the rules (version 3, now 4)"
-   ]
+   ],
+   "earlierRules": 3
   },
   {
    "batch": "hand-sample-shop-20261227T134226",
@@ -172,7 +177,8 @@
    "rulesVersion": 3,
    "outdated": [
     "the rules (version 3, now 4)"
-   ]
+   ],
+   "earlierRules": 3
   },
   {
    "batch": "hand-sample-shop-20261227T143750",
@@ -186,7 +192,8 @@
    "rulesVersion": 3,
    "outdated": [
     "the rules (version 3, now 4)"
-   ]
+   ],
+   "earlierRules": 3
   },
   {
    "batch": "hand-sample-shop-20261228T122119",
@@ -198,7 +205,8 @@
    "verdict": "UNPROVEN",
    "reason": "the laptop was too busy: 4 of 10 rounds had to be repeated, and at most 3 may be",
    "rulesVersion": 4,
-   "outdated": []
+   "outdated": [],
+   "earlierRules": null
   },
   {
    "batch": "hand-sample-shop-20261228T134457",
@@ -210,7 +218,8 @@
    "verdict": "NEEDED",
    "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
    "rulesVersion": 4,
-   "outdated": []
+   "outdated": [],
+   "earlierRules": null
   },
   {
    "batch": "hand-sample-shop-20261228T144744",
@@ -222,7 +231,8 @@
    "verdict": "UNPROVEN",
    "reason": "the laptop was too busy: 6 of 10 rounds had to be repeated, and at most 3 may be",
    "rulesVersion": 4,
-   "outdated": []
+   "outdated": [],
+   "earlierRules": null
   },
   {
    "batch": "hand-sample-shop-20261228T194110",
@@ -234,7 +244,8 @@
    "verdict": "UNPROVEN",
    "reason": "the laptop was too busy: 5 of 10 rounds had to be repeated, and at most 3 may be",
    "rulesVersion": 4,
-   "outdated": []
+   "outdated": [],
+   "earlierRules": null
   },
   {
    "batch": "hand-sample-shop-20261229T071054",
@@ -246,7 +257,8 @@
    "verdict": "UNPROVEN",
    "reason": "the laptop was too busy: 5 of 10 rounds had to be repeated, and at most 3 may be",
    "rulesVersion": 4,
-   "outdated": []
+   "outdated": [],
+   "earlierRules": null
   }
  ]
 }

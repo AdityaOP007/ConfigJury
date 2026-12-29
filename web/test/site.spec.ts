@@ -257,6 +257,21 @@ test("old verdicts are marked, and say what changed", async ({ page }) => {
   await expect(page.locator("header .word").first()).toHaveText("Needed"); // Still there.
 });
 
+test("a verdict by earlier rules is said calmly, and apart from an old app", async ({ page }) => {
+  await page.goto(`${DEMO}#/project/podinfo`);
+  const mark = page.locator('[data-line="readiness-probe"] [data-earlier-rules]');
+  await expect(mark).toHaveText("Judged by earlier rules (version 3)");
+  await expect(page.locator("[data-outdated]")).toHaveCount(0);
+  await page.locator('[data-line="readiness-probe"][data-failure="freeze"] a').click();
+  await expect(page.locator("[data-earlier-rules]")).toContainText("The app and the tested settings are still the same.");
+  await expect(page.locator(".word").first()).toHaveText("Needed"); // Still there.
+  await page.goto(`${DEMO}#/setting/replicas`);
+  const crashes = page.locator("[data-later] li", { hasText: "Crash" });
+  await expect(crashes.nth(0).locator("[data-earlier-rules]")).toHaveCount(1);
+  await expect(crashes.nth(1).locator("[data-earlier-rules], [data-outdated]")).toHaveCount(0); // By the rules of today.
+  await expect(page.locator("header [data-outdated]")).toContainText("Changed since this test"); // The app changed too.
+});
+
 test("the demo has the other projects and the later tests, with the Unproven one", async ({ page }) => {
   await page.goto(DEMO);
   await page.locator("[data-picker]").selectOption({ label: "podinfo" });

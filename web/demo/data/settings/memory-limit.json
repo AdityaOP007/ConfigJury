@@ -8,6 +8,7 @@
  "verdict": "UNPROVEN",
  "summary": "We have not tested this line yet.",
  "outdated": [],
+ "earlierRules": null,
  "removed": [
   "  memoryLimit: 256Mi"
  ],

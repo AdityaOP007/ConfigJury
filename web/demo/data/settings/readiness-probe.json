@@ -12,6 +12,7 @@
   "the file with the tested settings, which is a new one now",
   "the rules (version 2, now 4)"
  ],
+ "earlierRules": null,
  "removed": [
   "  readinessProbe:",
   "    httpGet:",
@@ -34,6 +35,7 @@
     "the file with the tested settings, which is a new one now",
     "the rules (version 2, now 4)"
    ],
+   "earlierRules": null,
    "phase": "Phase 3B",
    "report": "runner/REPORT-3B.md",
    "failures": [
@@ -54,6 +56,7 @@
     "the file with the tested settings, which is a new one now",
     "the rules (version 2, now 4)"
    ],
+   "earlierRules": null,
    "phase": "Phase 3B",
    "report": "runner/REPORT-3B.md",
    "failures": [
@@ -559,7 +562,8 @@
    "sameCode": false,
    "outdated": [
     "the rules (version 3, now 4)"
-   ]
+   ],
+   "earlierRules": 3
   }
  ]
 }

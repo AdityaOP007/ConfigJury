@@ -9,6 +9,7 @@
  "reason": "the laptop was too busy: 5 of 10 rounds had to be repeated, and at most 3 may be",
  "rulesVersion": 4,
  "outdated": [],
+ "earlierRules": null,
  "result": {
   "failure": "crash",
   "limit": 10,

@@ -64,6 +64,7 @@
    "verdict": "UNPROVEN",
    "summary": "We have not tested this line yet.",
    "outdated": [],
+   "earlierRules": null,
    "laterDiffers": [],
    "current": []
   },
@@ -77,6 +78,7 @@
    "verdict": "UNPROVEN",
    "summary": "We have not tested this line yet.",
    "outdated": [],
+   "earlierRules": null,
    "laterDiffers": [],
    "current": []
   },
@@ -94,6 +96,7 @@
     "the file with the tested settings, which is a new one now",
     "the rules (version 2, now 4)"
    ],
+   "earlierRules": null,
    "laterDiffers": [],
    "current": []
   },
@@ -111,6 +114,7 @@
     "the file with the tested settings, which is a new one now",
     "the rules (version 2, now 4)"
    ],
+   "earlierRules": null,
    "laterDiffers": [],
    "current": []
   },
@@ -128,6 +132,7 @@
     "the file with the tested settings, which is a new one now",
     "the rules (version 1, now 4)"
    ],
+   "earlierRules": null,
    "laterDiffers": [
     "crash"
    ],
@@ -152,6 +157,7 @@
     "the file with the tested settings, which is a new one now",
     "the rules (version 2, now 4)"
    ],
+   "earlierRules": null,
    "laterDiffers": [],
    "current": []
   },
@@ -169,6 +175,7 @@
     "the file with the tested settings, which is a new one now",
     "the rules (version 2, now 4)"
    ],
+   "earlierRules": null,
    "laterDiffers": [],
    "current": []
   },
@@ -186,6 +193,7 @@
     "the file with the tested settings, which is a new one now",
     "the rules (version 1, now 4)"
    ],
+   "earlierRules": null,
    "laterDiffers": [
     "crash"
    ],
@@ -210,6 +218,7 @@
     "the file with the tested settings, which is a new one now",
     "the rules (version 2, now 4)"
    ],
+   "earlierRules": null,
    "laterDiffers": [
     "crash"
    ],

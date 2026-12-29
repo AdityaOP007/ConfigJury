@@ -11,6 +11,7 @@
  "outdated": [
   "the rules (version 3, now 4)"
  ],
+ "earlierRules": 3,
  "result": {
   "failure": "stall",
   "limit": 40,

@@ -3,12 +3,12 @@
 import path from "node:path";
 import { linesOf } from "./choices.ts";
 import type { Query } from "./database.ts";
-import { changedSince } from "./freshness.ts";
+import { freshnessOf } from "./freshness.ts";
 import { checkedAt, projectInfo, SHOP, type Info } from "./projects.ts";
 import { problemOf } from "./tests.ts";
 import { notes, readSettingsFile, ROOT, VALUES_FILE, type SettingInFile } from "./files.ts";
 import type {
-  BatchesAnswer, BatchSummary, Failure, FailureTest, LaterTest, ProjectAnswer, ProjectResult, ProjectTest, Round, RunAnswer, RunSide, SavedOverall,
+  BatchesAnswer, BatchSummary, Failure, FailureTest, Freshness, LaterTest, ProjectAnswer, ProjectResult, ProjectTest, Round, RunAnswer, RunSide, SavedOverall,
   SettingAnswer, SettingsAnswer, SettingSummary, Shown, Verdict,
 } from "./types.ts";
 
@@ -20,7 +20,7 @@ export type Later = "none" | "all" | "saved";
 /** What a batch tested, for changedSince(). */
 const TESTED = "b.plan->>'imageTag' AS image_tag, (b.plan->>'rulesVersion')::int AS made_by, b.plan->>'rulesChecksum' AS rules_checksum";
 interface TestedRow { batch_id: string; image_tag: string | null; made_by: number | null; rules_checksum: string | null }
-const outdatedOf = (r: TestedRow, info: Info) => changedSince({ batch: r.batch_id, imageTag: r.image_tag, rulesVersion: r.made_by, rulesChecksum: r.rules_checksum }, info);
+const freshness = (r: TestedRow, info: Info) => freshnessOf({ batch: r.batch_id, imageTag: r.image_tag, rulesVersion: r.made_by, rulesChecksum: r.rules_checksum }, info);
 const shopInfo = async () => (await projectInfo(SHOP))!;
 const testNumber = (batch: string) => Number(/^web-(\d+)-/.exec(batch)?.[1]) || null;
 const FAILURES: Failure[] = ["gentle", "crash", "freeze", "stall"];
@@ -32,13 +32,15 @@ export function agreed(verdicts: Verdict[]): Shown {
   return verdicts.every((v) => v === first) ? first : "BATCHES DISAGREE";
 }
 
-function summary(setting: SettingInFile, saved: { verdict: Verdict; outdated: string[] }[]): SettingSummary {
+const UP_TO_DATE: Freshness = { outdated: [], earlierRules: null };
+function summary(setting: SettingInFile, saved: ({ verdict: Verdict } & Freshness)[]): SettingSummary {
   const verdicts = saved.map((s) => s.verdict);
   const note = notes.settings[setting.name];
   if (!note) throw new Error(`notes.json has nothing about ${setting.name}`);
   if (verdicts.length === 0 && !note.untested) throw new Error(`${setting.name} has no saved verdict and no reason for that`);
+  const newest = saved.at(-1);
   // Out of date only if no batch behind the verdict is up to date. The newest one says why.
-  return { ...setting, verdict: agreed(verdicts), summary: note.summary, outdated: saved.some((s) => s.outdated.length === 0) ? [] : (saved.at(-1)?.outdated ?? []) };
+  return { ...setting, verdict: agreed(verdicts), summary: note.summary, ...UP_TO_DATE, ...(!saved.some((s) => s.outdated.length === 0) && newest && { outdated: newest.outdated, earlierRules: newest.earlierRules }) };
 }
 
 // Practice rounds never get a verdict, so they are not in this table.
@@ -53,7 +55,7 @@ export async function allSettings(query: Query, which: Later = "none"): Promise<
     file: { path: VALUES_FILE, lines: file.lines, sameAsTested: file.sameAsTested },
     // Without a single saved verdict there is nothing to show. The website has a screen for that.
     settings: saved.length === 0 ? [] : file.settings.map((s) => ({
-      ...summary(s, saved.filter((v) => v.setting === s.name).map((v) => ({ verdict: v.verdict, outdated: outdatedOf(v, info) }))),
+      ...summary(s, saved.filter((v) => v.setting === s.name).map((v) => ({ verdict: v.verdict, ...freshness(v, info) }))),
       ...(which !== "none" && laterSummary(later.filter((t) => t.setting === s.name))),
     })),
     testedFrom: time?.first?.toISOString() ?? "",
@@ -81,7 +83,7 @@ export async function laterTests(query: Query, info: Info, setting: string | nul
     return [{
       id: testNumber(r.batch_id), rulesVersion: r.rules_version, batch: r.batch_id, setting: r.setting, startedAt: r.started_at.toISOString(), failure: r.failure, verdict: r.verdict, reason: r.reason,
       original: originals.length > 0 ? agreed(originals.map((o) => o.verdict)) : null,
-      sameCode: originals.some((o) => o.inputs === r.inputs), outdated: outdatedOf(r, info),
+      sameCode: originals.some((o) => o.inputs === r.inputs), ...freshness(r, info),
     }];
   });
 }
@@ -168,12 +170,12 @@ export async function oneSetting(query: Query, name: string, which: Later = "non
   const note = notes.settings[name]!;
   const overallRows = rows.filter((r) => r.failure === "overall");
   return {
-    ...summary(setting, overallRows.map((r) => ({ verdict: r.verdict, outdated: outdatedOf(r, info) }))),
+    ...summary(setting, overallRows.map((r) => ({ verdict: r.verdict, ...freshness(r, info) }))),
     removed: file.lines.slice(setting.firstLine - 1, setting.lastLine),
     explanation: note.explanation,
     untested: overallRows.length === 0 ? (note.untested ?? null) : null,
     overall: overallRows.map((o): SavedOverall => ({
-      batch: o.batch_id, startedAt: o.started_at.toISOString(), rulesVersion: o.rules_version, verdict: o.verdict, outdated: outdatedOf(o, info),
+      batch: o.batch_id, startedAt: o.started_at.toISOString(), rulesVersion: o.rules_version, verdict: o.verdict, ...freshness(o, info),
       phase: notes.batches[o.batch_id]?.phase ?? "Unknown phase", report: notes.batches[o.batch_id]?.report ?? "",
       failures: FAILURES.flatMap((failure) => rows.filter((r) => r.batch_id === o.batch_id && r.failure === failure)
         .map((r) => ({ failure, verdict: r.verdict, reason: r.reason }))),
@@ -198,7 +200,7 @@ export async function oneProject(query: Query, info: Info, which: Later = "all")
 async function projectTests(query: Query, info: Info, which: Later): Promise<ProjectTest[]> {
   const keys = new Map(linesOf(info).map((l) => [l.name, l.key]));
   return (await laterTests(query, info, null, which)).map((t) => ({
-    batch: t.batch, test: t.id, startedAt: t.startedAt, setting: t.setting, key: keys.get(t.setting) ?? t.setting, failure: t.failure, verdict: t.verdict, reason: t.reason, rulesVersion: t.rulesVersion, outdated: t.outdated,
+    batch: t.batch, test: t.id, startedAt: t.startedAt, setting: t.setting, key: keys.get(t.setting) ?? t.setting, failure: t.failure, verdict: t.verdict, reason: t.reason, rulesVersion: t.rulesVersion, outdated: t.outdated, earlierRules: t.earlierRules,
   }));
 }
 export async function oneProjectResult(query: Query, info: Info, batch: string, which: Later = "all"): Promise<ProjectResult | null> {

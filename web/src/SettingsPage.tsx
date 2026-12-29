@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import type { SettingsAnswer, SettingSummary, Shown } from "../../api/src/types.ts";
 import { day, useData } from "./data.ts";
 import { Message, Show } from "./states.tsx";
-import { ControlLabel, FAILURE_NAMES, OutOfDate, VerdictIcon, VerdictMark, WORDS } from "./verdict.tsx";
+import { ControlLabel, FAILURE_NAMES, AgeMark, VerdictIcon, VerdictMark, WORDS } from "./verdict.tsx";
 
 export function CodeLine({ n, text }: { n: number; text: string }) {
   const indent = /^ */.exec(text)![0].length;
@@ -27,7 +27,7 @@ function Marked({ setting: s, lines }: { setting: SettingSummary; lines: string[
           <span className="text-[0.95rem]">{s.summary}</span>
         </span>
         {s.gone && <span className="block leading-tight" data-gone>Already removed from the file</span>}
-        {s.outdated.length > 0 && <span className="block leading-tight"><OutOfDate changes={s.outdated} short newer={newest(s)} />{newest(s) && `. ${newest(s)}`}</span>}
+        {s.outdated.length > 0 && <span className="block leading-tight"><AgeMark of={s} short newer={newest(s)} />{newest(s) && `. ${newest(s)}`}</span>}
         {s.control && <span className="block leading-tight"><ControlLabel /></span>}
         {(s.laterDiffers?.length ?? 0) > 0 && <span className="block leading-tight font-bold" data-differs>A later test says something else</span>}
       </span>
@@ -70,7 +70,8 @@ export function SettingsPage() {
               <li className="text-soft">Lines without a mark were not tested.</li>
             </ul>
             {!file.sameAsTested && <p role="alert" className="mb-4 border-l-4 border-ink pl-4">This file has changed since the tests. The verdicts belong to the older version.</p>}
-            {settings.some((s) => s.outdated.length > 0) && <p className="mb-4 max-w-[46rem]">“Out of date” means: the app, its chart, the tested settings or our rules changed since that test. The old verdict stays visible.</p>}
+            {settings.some((s) => s.outdated.length > 0 && s.earlierRules === null) && <p className="mb-4 max-w-[46rem]">“Out of date” means: the app, its chart or the tested settings changed since that test. The old verdict stays visible.</p>}
+            {settings.some((s) => s.earlierRules !== null) && <p className="mb-4 max-w-[46rem] text-soft">“Judged by earlier rules” means: only our rules are newer. The old verdict stays as it was given.</p>}
             <section className="bg-sheet py-4 sm:py-6" aria-label={`Settings file ${file.path}`}>
               <p className="mb-3 pr-4 pl-[3.25rem] font-mono text-sm text-soft">{file.path}</p>
               {rows}

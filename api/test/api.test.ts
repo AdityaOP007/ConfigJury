@@ -154,7 +154,7 @@ test("no text calls a line useless or safe to delete", () => {
   for (const s of Object.values(notes.settings)) assert.doesNotMatch(JSON.stringify(s), /useless|safe to (delete|remove)/i);
 });
 
-const results = (json: string) => JSON.parse(json, (key, value) => (["outdated", "current", "gone", "sameAsTested"].includes(key) ? undefined : value));
+const results = (json: string) => JSON.parse(json, (key, value) => (["outdated", "earlierRules", "current", "gone", "sameAsTested"].includes(key) ? undefined : value));
 test("the export is repeatable, and the saved files are up to date", async () => {
   const folder = mkdtempSync(path.join(tmpdir(), "configjury-"));
   try {

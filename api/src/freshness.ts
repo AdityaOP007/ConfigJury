@@ -8,6 +8,7 @@ import { RESULTS } from "../../runner/src/cleanup.ts";
 import { LATEST_RULES } from "../../runner/src/verdict.ts";
 import { ROOT } from "./files.ts";
 import type { Info } from "./projects.ts";
+import type { Freshness } from "./types.ts";
 
 /** What the database knows about the test. */
 export interface Tested { batch: string; imageTag: string | null; rulesVersion: number | null; rulesChecksum: string | null }
@@ -28,6 +29,12 @@ function filesOf(batch: string): Record<string, string> | null {
     } catch {} // Not there: look in the next place.
   }
   return null;
+}
+
+export function freshnessOf(tested: Tested, info: Info): Freshness {
+  const outdated = changedSince(tested, info), version = tested.rulesVersion;
+  const onlyRules = outdated.length === 1 && outdated[0]!.startsWith("the rules (");
+  return { outdated, earlierRules: onlyRules && version !== null && version < LATEST_RULES ? version : null };
 }
 
 /** What changed since the test, in words that follow "Changed since then:". Empty: nothing. */

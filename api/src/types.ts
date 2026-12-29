@@ -7,7 +7,15 @@ export type Failure = "gentle" | "crash" | "freeze" | "stall";
 /** A fact that is not in the results database, with the file it comes from. */
 export interface Sourced { text: string; source: string }
 
-export interface SettingSummary {
+/** Is a verdict still about the app of today, and judged by the rules of today? */
+export interface Freshness {
+  /** Everything that changed since the test, in words, also the rules. Only an empty list means that the verdict is up to date. */
+  outdated: string[];
+  /** Set if nothing but the rules is newer: the version that judged the test. It only decides how the page says it. */
+  earlierRules: number | null;
+}
+
+export interface SettingSummary extends Freshness {
   name: string;
   /** The name of the line in the settings file. */
   key: string;
@@ -18,8 +26,6 @@ export interface SettingSummary {
   control: boolean;
   /** Failures in which a later test disagrees with the verdict. */
   laterDiffers?: Failure[];
-  /** What changed since the tests behind this verdict, in words. Empty: the verdict is up to date. */
-  outdated: string[];
   /** The verdicts of later tests that are up to date, the newest for each failure. */
   current?: { failure: Failure; verdict: Verdict }[];
   /** The line was removed from the settings file since the tests. */
@@ -89,14 +95,13 @@ export interface FailureTest {
   batches: TestInBatch[];
 }
 
-export interface SavedOverall {
+export interface SavedOverall extends Freshness {
   batch: string;
   phase: string;
   report: string;
   startedAt: string;
   rulesVersion: number;
   verdict: Verdict;
-  outdated: string[];
   failures: { failure: Failure; verdict: Verdict; reason: string }[];
 }
 
@@ -162,7 +167,7 @@ export interface RunAnswer {
 
 export interface ProjectSummary { name: string; title: string; checkedAt: string | null }
 /** One full test, from the website or from the terminal. */
-export interface ProjectTest { batch: string; test: number | null; startedAt: string; setting: string; key: string; failure: Failure; verdict: Verdict; reason: string; rulesVersion: number; outdated: string[] }
+export interface ProjectTest extends Freshness { batch: string; test: number | null; startedAt: string; setting: string; key: string; failure: Failure; verdict: Verdict; reason: string; rulesVersion: number }
 export interface ProjectAnswer extends ProjectSummary {
   problem: Problem | null;
   chart: string;
@@ -194,7 +199,7 @@ export interface Choice {
   cannotStart: string | null;
 }
 
-export interface TestSummary {
+export interface TestSummary extends Freshness {
   id: number;
   project: string;
   projectTitle: string;
@@ -214,7 +219,6 @@ export interface TestSummary {
   development: boolean;
   /** Only for a finished full test, exactly as saved. */
   verdict: Verdict | null;
-  outdated: string[];
 }
 /** The history of one project, and everything that is open, because all projects share one queue. */
 export interface TestsAnswer { project: ProjectSummary; problem: Problem | null; choices: Choice[]; tests: TestSummary[]; workerOn: boolean; maxOpen: number }
@@ -249,9 +253,9 @@ export interface TestAnswer extends TestSummary {
 }
 
 /** A full test from the website or the terminal, shown beside the original verdict. */
-export interface LaterTest {
+export interface LaterTest extends Freshness {
   /** null: it was started in a terminal. */
-  id: number | null; batch: string; startedAt: string; failure: Failure; verdict: Verdict; reason: string; original: Shown | null; sameCode: boolean; outdated: string[];
+  id: number | null; batch: string; startedAt: string; failure: Failure; verdict: Verdict; reason: string; original: Shown | null; sameCode: boolean;
 }
 
 // ---- Suggesting a change on GitHub. The demo has none of this. ----

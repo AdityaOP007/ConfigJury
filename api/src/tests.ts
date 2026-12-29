@@ -40,7 +40,7 @@ const summaryOf = (t: Row, info: Info, mine: LaterTest | null): TestSummary => (
   cancelling: t.state === "running" && t.cancel_requested_at !== null, problem: problemOf(t.problem, t.project),
   createdAt: t.created_at.toISOString(), startedAt: t.started_at?.toISOString() ?? null, finishedAt: t.finished_at?.toISOString() ?? null,
   estimatedSeconds: estimateFor(info, t.kind, t.setting, t.failure),
-  verdict: t.state === "finished" && t.kind === "full" ? (mine?.verdict ?? null) : null, outdated: mine?.outdated ?? [],
+  verdict: t.state === "finished" && t.kind === "full" ? (mine?.verdict ?? null) : null, outdated: mine?.outdated ?? [], earlierRules: mine?.earlierRules ?? null,
 });
 const mineOf = (t: Row, later: LaterTest[]) => later.find((l) => l.batch === t.batch) ?? null;
 

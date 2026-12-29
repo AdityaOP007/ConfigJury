@@ -12,6 +12,7 @@
   "the file with the tested settings, which is a new one now",
   "the rules (version 1, now 4)"
  ],
+ "earlierRules": null,
  "removed": [
   "  replicas: 3"
  ],
@@ -28,6 +29,7 @@
     "the file with the tested settings, which is a new one now",
     "the rules (version 1, now 4)"
    ],
+   "earlierRules": null,
    "phase": "Phase 3A",
    "report": "runner/REPORT-3A.md",
    "failures": [
@@ -53,6 +55,7 @@
     "the file with the tested settings, which is a new one now",
     "the rules (version 1, now 4)"
    ],
+   "earlierRules": null,
    "phase": "Phase 3A",
    "report": "runner/REPORT-3A.md",
    "failures": [
@@ -1043,7 +1046,8 @@
    "sameCode": false,
    "outdated": [
     "the rules (version 3, now 4)"
-   ]
+   ],
+   "earlierRules": 3
   },
   {
    "id": null,
@@ -1054,7 +1058,8 @@
    "reason": "the laptop was too busy: 5 of 10 rounds had to be repeated, and at most 3 may be",
    "original": "NEEDED",
    "sameCode": false,
-   "outdated": []
+   "outdated": [],
+   "earlierRules": null
   }
  ]
 }

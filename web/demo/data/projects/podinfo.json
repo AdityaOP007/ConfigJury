@@ -48,7 +48,8 @@
    "rulesVersion": 3,
    "outdated": [
     "the rules (version 3, now 4)"
-   ]
+   ],
+   "earlierRules": 3
   },
   {
    "batch": "hand-podinfo-20261226T175913",
@@ -62,7 +63,8 @@
    "rulesVersion": 3,
    "outdated": [
     "the rules (version 3, now 4)"
-   ]
+   ],
+   "earlierRules": 3
   }
  ]
 }

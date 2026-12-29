@@ -63,13 +63,15 @@ export function forbidden(s: Pick<ProjectSetting, "name" | "value" | "line">, en
 
 const FAILURE: Record<Failure, string> = { gentle: "gentle removal", crash: "crash", freeze: "freeze", stall: "database stall" };
 
+const old = (failure: Failure, t: LaterTest) => `The verdict for this failure ${t.earlierRules ? `was judged by earlier rules (version ${t.earlierRules})` : "is out of date"}: ${FAILURE[failure]}. Test it again first.`;
+
 /** The saved verdicts must say NO EFFECT FOUND for every failure that suits the line, and be up to date. */
 export function verdictProblems(setting: ProjectSetting, tests: LaterTest[]): string[] {
   const reasons: string[] = [];
   if (setting.failures.length === 0) reasons.push("This line was never tested, so nothing is known about it.");
   for (const failure of setting.failures) {
     const all = tests.filter((t) => t.failure === failure), current = all.filter((t) => t.outdated.length === 0);
-    if (current.length === 0) reasons.push(all.length === 0 ? `There is no test with today’s rules for this failure: ${FAILURE[failure]}.` : `The verdict for this failure is out of date: ${FAILURE[failure]}. Test it again first.`);
+    if (current.length === 0) reasons.push(all.length === 0 ? `There is no test with today’s rules for this failure: ${FAILURE[failure]}.` : old(failure, all.at(-1)!));
     const other = current.find((t) => t.verdict !== "NO EFFECT FOUND");
     if (other) reasons.push(`An up-to-date test says ${other.verdict} for this failure: ${FAILURE[failure]}.`);
   }

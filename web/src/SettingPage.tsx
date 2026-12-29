@@ -4,7 +4,7 @@ import { day, DEMO, runLink, SHOP, seconds, signed, useData } from "./data.ts";
 import { batchNames, isNoisy, RecoveryChart, RoundsChart, slipOf } from "./charts.tsx";
 import { CodeLine, newest } from "./SettingsPage.tsx";
 import { Show } from "./states.tsx";
-import { ControlLabel, FAILURE_WORDS, OutOfDate, VerdictMark, WORDS } from "./verdict.tsx";
+import { ControlLabel, FAILURE_WORDS, AgeMark, VerdictMark, WORDS } from "./verdict.tsx";
 
 /** The rule in words. The verdict itself is the saved one. */
 function rule(s: SettingAnswer): string {
@@ -39,7 +39,7 @@ function Reached({ s }: { s: SettingAnswer }) {
                   <span className="flex flex-wrap items-center gap-x-4">
                     <span>{o.phase}, batch {s.overall.filter((x) => x.phase === o.phase && x.startedAt <= o.startedAt).length} <span className="font-normal text-soft">{day(o.startedAt)}</span></span>
                     <span className="flex items-center gap-2 font-normal" data-overall>Overall: <VerdictMark verdict={o.verdict} /></span>
-                    <span className="font-normal"><OutOfDate changes={o.outdated} short newer={newest(s)} /></span>
+                    <span className="font-normal"><AgeMark of={o} short newer={newest(s)} /></span>
                   </span>
                 </th>
               </tr>
@@ -75,7 +75,7 @@ function Later({ tests }: { tests: LaterTest[] }) {
             <span className={t.original !== null && t.verdict !== t.original ? "font-bold" : "text-soft"}>
               {t.original === null ? "not tested before" : t.verdict === t.original ? "the same as in the original batches" : `the original batches say: ${WORDS[t.original].word}`}
             </span>
-            <OutOfDate changes={t.outdated} short />
+            <AgeMark of={t} short />
           </li>
         ))}
       </ul>
@@ -201,7 +201,7 @@ export function SettingPage({ name }: { name: string }) {
             <h1 tabIndex={-1} className="mb-4 font-mono text-3xl font-bold break-words sm:text-5xl">{s.key}</h1>
             <p className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2"><VerdictMark verdict={s.verdict} big />{s.control && <ControlLabel />}</p>
             {s.gone && <p className="mb-5" data-gone><strong>Already removed.</strong> This line is no longer in the settings file. The results below are from before.</p>}
-            {s.outdated.length > 0 && <div className="mb-5"><OutOfDate changes={s.outdated} newer={newest(s) && `${newest(s)}. See “Later tests” below.`} /></div>}
+            {s.outdated.length > 0 && <div className="mb-5"><AgeMark of={s} newer={newest(s) && `${newest(s)}. See “Later tests” below.`} /></div>}
             <p className="mb-3 text-xl font-bold">{s.summary}</p>
             <p>{s.explanation}</p>
           </header>

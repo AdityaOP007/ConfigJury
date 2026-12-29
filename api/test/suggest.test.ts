@@ -11,7 +11,7 @@ const { base, post, queue, results, start, until, w, worker } = await import("./
 const { BASE, callsTo, pretendGitHub } = await import("./pretend/github.ts");
 const { forbidden, suggester, verdictProblems, withoutValue } = await import("../src/suggest.ts");
 const { projectInfo } = await import("../src/projects.ts");
-const { changedSince } = await import("../src/freshness.ts");
+const { changedSince, freshnessOf } = await import("../src/freshness.ts");
 const { suggestInTerminal } = await import("../src/suggest-cli.ts");
 const VALUES = "sample-app/chart/values.yaml";
 
@@ -135,6 +135,8 @@ test("every failure that suits the line must have an up-to-date NO EFFECT FOUND"
   const setting = { name: "r", value: "r", line: null, failures: ["gentle", "crash"], testedWhen: null, shopKind: null } as Parameters<typeof verdictProblems>[0];
   const t = (failure: string, verdict: string, outdated: string[] = []) => ({ failure, verdict, outdated }) as unknown as Parameters<typeof verdictProblems>[1][number];
   assert.deepEqual(verdictProblems(setting, [t("gentle", "NO EFFECT FOUND"), t("crash", "NO EFFECT FOUND")]), []);
+  const byOldRules = { ...t("crash", "NO EFFECT FOUND", ["the rules (version 3, now 4)"]), earlierRules: 3 };
+  assert.deepEqual(verdictProblems(setting, [t("gentle", "NO EFFECT FOUND"), byOldRules]), ["The verdict for this failure was judged by earlier rules (version 3): crash. Test it again first."]);
   for (const tests of [[], [t("gentle", "NO EFFECT FOUND")], [t("gentle", "NO EFFECT FOUND"), t("crash", "NO EFFECT FOUND", ["x"])], [t("gentle", "NO EFFECT FOUND"), t("crash", "UNPROVEN")], [t("gentle", "NO EFFECT FOUND"), t("crash", "NEEDED"), t("crash", "NO EFFECT FOUND")]]) assert.equal(verdictProblems(setting, tests).length > 0, true);
 });
 
@@ -169,5 +171,12 @@ test("a verdict is out of date after any change, and also when nothing is known"
   assert.deepEqual(changedSince({ ...same, rulesVersion: 3 }, info), ["the rules (version 3, now 4)"]);
   assert.deepEqual(changedSince({ ...same, rulesChecksum: "x" }, info), ["the text of the rules"]);
   assert.match(changedSince({ ...same, batch: "never-saved" }, info).join(), /unknown/);
+  // Only the rules: said calmly, but still not up to date.
+  assert.deepEqual(freshnessOf(same, info), { outdated: [], earlierRules: null });
+  assert.deepEqual(freshnessOf({ ...same, rulesVersion: 3 }, info), { outdated: ["the rules (version 3, now 4)"], earlierRules: 3 });
+  for (const [t, i] of [
+    [{ ...same, rulesVersion: 3, imageTag: "older" }, info], [{ ...same, imageTag: "older" }, info], [{ ...same, rulesChecksum: "x" }, info],
+    [{ ...same, rulesVersion: null }, info], [{ ...same, rulesVersion: 3 }, { ...info, project: null }], [{ ...same, rulesVersion: 3 }, { ...info, checked: null }],
+  ] as const) { const f = freshnessOf(t, i); assert.equal(f.earlierRules, null); assert.ok(f.outdated.length > 0); }
   assert.match(changedSince(same, { ...info, checked: null }).join(), /not checked again/);
 });

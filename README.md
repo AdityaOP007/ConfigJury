@@ -56,8 +56,9 @@ database stall. All rules and limits are in [version 4 of the rules](runner/VERD
 be a rule made to fit. Against that, it was frozen before any new run, it is tested only on new runs, and the program refuses to judge an
 old test by it. The old results below keep their old verdicts.
 
-A verdict is about the app as it was. If the image, the chart, the tested settings or the rules change,
-the website marks it **Out of date, test again**, and says what changed.
+A verdict is about the app as it was. If the image, the chart or the tested settings change,
+the website marks it **Out of date, test again**, and says what changed. If only our rules are newer, it says **Judged by earlier rules**,
+and the old verdict stays as it was given. A suggestion on GitHub needs a verdict by the current rules.
 
 ## Real results
 

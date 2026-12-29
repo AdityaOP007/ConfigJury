@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import type { Choice, Failure, TestKind, TestsAnswer, TestSummary } from "../../../api/src/types.ts";
 import { minutes, moment, SHOP } from "../data.ts";
 import { ProblemBox, Show } from "../states.tsx";
-import { ControlLabel, FAILURE_NAMES, OutOfDate, VerdictMark } from "../verdict.tsx";
+import { ControlLabel, FAILURE_NAMES, AgeMark, VerdictMark } from "../verdict.tsx";
 import { send, useLive } from "./live.ts";
 import { Button, CancelButton, KIND, LostBox, WorkerOff } from "./parts.tsx";
 
@@ -126,7 +126,7 @@ export function TestsPage({ project = SHOP }: { project?: string }) {
                 <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="History of tests">
                   <table className="data-table" data-table="history">
                     <thead><tr><th scope="col">Test</th><th scope="col">Kind</th><th scope="col">Result</th><th scope="col">Asked for</th></tr></thead>
-                    <tbody>{past.map((t) => <tr key={t.id} data-id={t.id}><td><Name t={t} />{t.development && <span className="block text-soft" data-development>Development test</span>}</td><td>{KIND[t.kind]}</td><td>{outcome(t)}<span className="block"><OutOfDate changes={t.outdated} short /></span></td><td>{moment(t.createdAt)}</td></tr>)}</tbody>
+                    <tbody>{past.map((t) => <tr key={t.id} data-id={t.id}><td><Name t={t} />{t.development && <span className="block text-soft" data-development>Development test</span>}</td><td>{KIND[t.kind]}</td><td>{outcome(t)}<span className="block"><AgeMark of={t} short /></span></td><td>{moment(t.createdAt)}</td></tr>)}</tbody>
                   </table>
                 </div>
               )}
