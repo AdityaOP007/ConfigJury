@@ -259,6 +259,19 @@
    "rulesVersion": 4,
    "outdated": [],
    "earlierRules": null
+  },
+  {
+   "batch": "hand-sample-shop-20261229T085144",
+   "test": null,
+   "startedAt": "2026-12-29T08:51:46.448Z",
+   "setting": "db-pool-size",
+   "key": "dbPoolSize",
+   "failure": "stall",
+   "verdict": "NO EFFECT FOUND",
+   "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds",
+   "rulesVersion": 4,
+   "outdated": [],
+   "earlierRules": null
   }
  ]
 }

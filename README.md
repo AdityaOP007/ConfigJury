@@ -105,7 +105,9 @@ Five new tests of a crash in the sample shop, on 28 and 29 December 2026. **None
 
 At most 3 rounds may be done again because of a busy disk or CPU. For `replicas`, all 10 rounds were clearly worse without the line, but we wrote that
 limit down before the test, so it counts. The unused control has not yet got its expected NO EFFECT FOUND by version 4.
-[All rounds and the details](runner/REPORT-V4.md).
+
+One more test followed, of `DB_POOL_SIZE` in a database stall: **NO EFFECT FOUND**, with -11 to 1 extra requests and 1 round done again.
+This is the same answer as by version 3. [All rounds and the details](runner/REPORT-V4.md).
 
 ## Suggest the change on GitHub
 
@@ -131,7 +133,7 @@ pnpm run app check my-app                          # proves that it can be teste
 - **One laptop, light load, one cluster node.** A line can matter with more traffic, on several machines, or in a failure that we do not cause.
 - **Four failures.** Slow networks, full disks and lost nodes are not among them. Memory and CPU limits cannot be tested yet.
 - **One line at a time.** Two lines that replace each other can both look unnecessary.
-- **A busy computer gives no answer.** With version 4 that happened in 4 of 5 tests on our laptop, with version 3 in 3 of 11. Use a computer that does nothing else.
+- **A busy computer gives no answer.** With version 4 that happened in 4 of 6 tests on our laptop, with version 3 in 3 of 11. Use a computer that does nothing else.
 
 ## Similar tools
 

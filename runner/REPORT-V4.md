@@ -27,10 +27,24 @@ tests the reason is the same: too many rounds had to be repeated, 21 of 50 in to
   clear, but the limit on repeated rounds was written down before the test, and it was passed. So this is no verdict.
 - **Tests 3 and 4 would be UNPROVEN anyway**, because they have 2 and 3 bad rounds, and at most one is allowed.
 
+## Afterwards: `DB_POOL_SIZE` in a database stall
+
+This test was not one of the five. It was planned as the next one before their results were complete, and was run once, on 29 December 2026, by the
+same frozen rules.
+
+| Test | Verdict | Extra affected requests | Worse rounds | Bad rounds | Repeated rounds | Limit |
+| --- | --- | --- | --- | --- | --- | --- |
+| `DB_POOL_SIZE`, database stall | **NO EFFECT FOUND** | -11 to 1 | 0 of 10 | 0 | 1 | 40 |
+
+The two normal copies differed by at most 15. In all 33 runs the app used up all its connections, so the line was really put to use. The answer is
+the expected one, because the line repeats the app's own default of 10. It is the same as in [Phase 5B](REPORT-5B.md), by version 3.
+But this is not a control, and the failure and the limit are different from those of the five tests. So it does not replace the missing proof
+from the unused control. All 33 runs are valid, the markers survived in all of them, and the separate recount matched. Only 1 run was noisy.
+
 ## Why so many repeats
 
 A round has three runs of 90 seconds, and one second of a busy disk (100 ms or more of waiting) or a busy CPU (over 80%) in any of them is
-enough. That is strict: 56 of the 213 valid runs were marked. Waiting for a quiet disk before each round did not help. The disk was
+enough. That is strict: in the five crash tests, 56 of the 213 valid runs were marked. Waiting for a quiet disk before each round did not help. The disk was
 always quiet within 15 seconds, and became busy later, during the runs.
 
 What kept the laptop busy is not known. It is a normal computer in use, and other clusters and containers run on it.
@@ -39,7 +53,7 @@ A computer that does nothing else would probably give more answers. We have not 
 The [simulation](simulations/rules-v4.ts) gave version 4 more answers than version 3. But in it, at most about 13% of the runs are noisy.
 Here it was 26%, so its numbers on how often there is an answer do not hold for this laptop.
 
-## Can the numbers be trusted?
+## Can the numbers of the five tests be trusted?
 
 - **Runs:** 213 valid runs count or are kept as replaced originals. Two more were invalid, because the crash came 267 ms and 80 ms away from its
   planned moment. They were done again once, as the rules say.
@@ -159,3 +173,21 @@ Batch `hand-sample-shop-20261229T071054`, limit 10.
 | 9 | 850 | 2 | 1 (-1) | **25 (+23)** |
 | 10, first try, not used | 950 | 0 | **15 (+15)** \* | 23 (+8) |
 | 10, repeat | 950 | 0 | 1 (+1) | **24 (+23)** |
+
+### Afterwards: `DB_POOL_SIZE`, database stall
+
+Batch `hand-sample-shop-20261229T085144`, limit 40.
+
+| Round | Moment (ms) | Normal | Second normal | Line removed |
+| --- | --- | --- | --- | --- |
+| 1 | 0 | 261 | 257 (-4) | 257 (-4) |
+| 2, first try, not used | 100 | 251 | 257 (+6) | 263 (+6) \* |
+| 2, repeat | 100 | 255 | 257 (+2) | 255 (-2) |
+| 3 | 200 | 253 | 258 (+5) | 250 (-8) |
+| 4 | 300 | 257 | 251 (-6) | 254 (-3) |
+| 5 | 400 | 258 | 260 (+2) | 255 (-5) |
+| 6 | 500 | 260 | 261 (+1) | 257 (-4) |
+| 7 | 600 | 261 | 246 (-15) | 250 (-11) |
+| 8 | 700 | 259 | 255 (-4) | 257 (-2) |
+| 9 | 800 | 263 | 265 (+2) | 266 (+1) |
+| 10 | 900 | 255 | 259 (+4) | 252 (-7) |

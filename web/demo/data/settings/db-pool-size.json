@@ -543,7 +543,12 @@
   "The line would matter if the app's own default changed, or if you wanted another number."
  ],
  "laterDiffers": [],
- "current": [],
+ "current": [
+  {
+   "failure": "stall",
+   "verdict": "NO EFFECT FOUND"
+  }
+ ],
  "later": [
   {
    "id": null,
@@ -558,6 +563,18 @@
     "the rules (version 3, now 4)"
    ],
    "earlierRules": 3
+  },
+  {
+   "id": null,
+   "batch": "hand-sample-shop-20261229T085144",
+   "startedAt": "2026-12-29T08:51:46.448Z",
+   "failure": "stall",
+   "verdict": "NO EFFECT FOUND",
+   "reason": "clearly worse in 0 and no recovery in 0 of 10 rounds",
+   "original": "NO EFFECT FOUND",
+   "sameCode": false,
+   "outdated": [],
+   "earlierRules": null
   }
  ]
 }

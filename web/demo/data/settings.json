@@ -159,7 +159,12 @@
    ],
    "earlierRules": null,
    "laterDiffers": [],
-   "current": []
+   "current": [
+    {
+     "failure": "stall",
+     "verdict": "NO EFFECT FOUND"
+    }
+   ]
   },
   {
    "name": "request-timeout",
@@ -232,5 +237,5 @@
  ],
  "testedFrom": "2026-12-25T15:50:03.896Z",
  "testedTo": "2026-12-26T13:24:57.655Z",
- "savedTo": "2026-12-29T07:10:56.476Z"
+ "savedTo": "2026-12-29T08:51:46.448Z"
 }
