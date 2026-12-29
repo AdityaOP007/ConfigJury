@@ -1024,7 +1024,12 @@
  "laterDiffers": [
   "crash"
  ],
- "current": [],
+ "current": [
+  {
+   "failure": "crash",
+   "verdict": "UNPROVEN"
+  }
+ ],
  "later": [
   {
    "id": null,
@@ -1038,6 +1043,28 @@
    "outdated": [
     "the rules (version 3, now 4)"
    ]
+  },
+  {
+   "id": null,
+   "batch": "hand-sample-shop-20261228T134457",
+   "startedAt": "2026-12-28T13:44:58.996Z",
+   "failure": "crash",
+   "verdict": "NEEDED",
+   "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+   "original": "NEEDED",
+   "sameCode": false,
+   "outdated": []
+  },
+  {
+   "id": null,
+   "batch": "hand-sample-shop-20261228T194110",
+   "startedAt": "2026-12-28T19:41:14.101Z",
+   "failure": "crash",
+   "verdict": "UNPROVEN",
+   "reason": "the laptop was too busy: 5 of 10 rounds had to be repeated, and at most 3 may be",
+   "original": "NEEDED",
+   "sameCode": false,
+   "outdated": []
   }
  ]
 }

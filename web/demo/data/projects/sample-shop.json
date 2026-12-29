@@ -187,6 +187,66 @@
    "outdated": [
     "the rules (version 3, now 4)"
    ]
+  },
+  {
+   "batch": "hand-sample-shop-20261228T122119",
+   "test": null,
+   "startedAt": "2026-12-28T12:22:17.379Z",
+   "setting": "control-unused",
+   "key": "controlUnused",
+   "failure": "crash",
+   "verdict": "UNPROVEN",
+   "reason": "the laptop was too busy: 4 of 10 rounds had to be repeated, and at most 3 may be",
+   "rulesVersion": 4,
+   "outdated": []
+  },
+  {
+   "batch": "hand-sample-shop-20261228T134457",
+   "test": null,
+   "startedAt": "2026-12-28T13:44:58.996Z",
+   "setting": "control-orders-enabled",
+   "key": "controlOrdersEnabled",
+   "failure": "crash",
+   "verdict": "NEEDED",
+   "reason": "clearly worse in 10 and no recovery in 0 of 10 rounds",
+   "rulesVersion": 4,
+   "outdated": []
+  },
+  {
+   "batch": "hand-sample-shop-20261228T144744",
+   "test": null,
+   "startedAt": "2026-12-28T14:47:46.175Z",
+   "setting": "control-unused",
+   "key": "controlUnused",
+   "failure": "crash",
+   "verdict": "UNPROVEN",
+   "reason": "the laptop was too busy: 6 of 10 rounds had to be repeated, and at most 3 may be",
+   "rulesVersion": 4,
+   "outdated": []
+  },
+  {
+   "batch": "hand-sample-shop-20261228T194110",
+   "test": null,
+   "startedAt": "2026-12-28T19:41:14.101Z",
+   "setting": "control-orders-enabled",
+   "key": "controlOrdersEnabled",
+   "failure": "crash",
+   "verdict": "UNPROVEN",
+   "reason": "the laptop was too busy: 5 of 10 rounds had to be repeated, and at most 3 may be",
+   "rulesVersion": 4,
+   "outdated": []
+  },
+  {
+   "batch": "hand-sample-shop-20261229T071054",
+   "test": null,
+   "startedAt": "2026-12-29T07:10:56.476Z",
+   "setting": "replicas",
+   "key": "replicas",
+   "failure": "crash",
+   "verdict": "UNPROVEN",
+   "reason": "the laptop was too busy: 5 of 10 rounds had to be repeated, and at most 3 may be",
+   "rulesVersion": 4,
+   "outdated": []
   }
  ]
 }

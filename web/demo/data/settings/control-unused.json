@@ -2020,7 +2020,12 @@
  "laterDiffers": [
   "crash"
  ],
- "current": [],
+ "current": [
+  {
+   "failure": "crash",
+   "verdict": "UNPROVEN"
+  }
+ ],
  "later": [
   {
    "id": null,
@@ -2034,6 +2039,28 @@
    "outdated": [
     "the rules (version 3, now 4)"
    ]
+  },
+  {
+   "id": null,
+   "batch": "hand-sample-shop-20261228T122119",
+   "startedAt": "2026-12-28T12:22:17.379Z",
+   "failure": "crash",
+   "verdict": "UNPROVEN",
+   "reason": "the laptop was too busy: 4 of 10 rounds had to be repeated, and at most 3 may be",
+   "original": "NO EFFECT FOUND",
+   "sameCode": false,
+   "outdated": []
+  },
+  {
+   "id": null,
+   "batch": "hand-sample-shop-20261228T144744",
+   "startedAt": "2026-12-28T14:47:46.175Z",
+   "failure": "crash",
+   "verdict": "UNPROVEN",
+   "reason": "the laptop was too busy: 6 of 10 rounds had to be repeated, and at most 3 may be",
+   "original": "NO EFFECT FOUND",
+   "sameCode": false,
+   "outdated": []
   }
  ]
 }

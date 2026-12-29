@@ -43,20 +43,27 @@ Each round uses three temporary copies of the app: two with the line, and one wi
 
 | Verdict | Meaning |
 | --- | --- |
-| **NEEDED** | Without the line, things got clearly worse in at least 9 of 10 rounds. |
+| **NEEDED** | Without the line, things got clearly worse than in both normal copies, in at least 9 of 10 rounds. |
 | **NO EFFECT FOUND** | The line was really put to use, and removing it changed nothing we could measure. This does **not** prove that the line can go. |
-| **UNPROVEN** | We do not know. The results were mixed, or the test was too noisy. |
+| **UNPROVEN** | We do not know. The results were mixed, or the test was too unsteady. |
 
-The second copy with the line shows how much is only luck. If the two identical copies clearly differ, even in one round,
-the test is too noisy and the verdict is UNPROVEN. The failures are a gentle removal, a crash, a freeze, and for the sample shop a
-database stall. All rules and limits are in [version 3 of the rules](runner/VERDICT-RULES-V3.md).
+The second copy with the line shows how much is only luck. If the two identical copies clearly differ in two rounds, the verdict is
+UNPROVEN. One such round is survived only if the line's effect was at least three times as big in all other rounds. If the laptop's disk or
+CPU was busy, the round is done again once, and the repeat counts, whatever it shows. The failures are a gentle removal, a crash, a freeze, and for the sample shop a
+database stall. All rules and limits are in [version 4 of the rules](runner/VERDICT-RULES-V4.md).
+
+**Version 4 was written after we saw the results of version 3**, because version 3 lost clear answers to a single unsteady round. So it could
+be a rule made to fit. Against that, it was frozen before any new run, it is tested only on new runs, and the program refuses to judge an
+old test by it. The old results below keep their old verdicts.
 
 A verdict is about the app as it was. If the image, the chart, the tested settings or the rules change,
 the website marks it **Out of date, test again**, and says what changed.
 
 ## Real results
 
-Three apps, all by version 3 of the rules, on 26 and 27 December 2026. Each verdict comes from 30 runs. "Extra" is how many more
+### By version 3 of the rules
+
+Three apps, on 26 and 27 December 2026. Each verdict comes from 30 runs. "Extra" is how many more
 requests were affected without the line, from the best to the worst of the 10 rounds, out of 1200 to 2600 per run.
 
 | App | Line | Failure | Extra | Verdict |
@@ -80,8 +87,24 @@ copies had 0 and 10 affected requests, and that gap reaches the limit of 10. The
 rule, because a rule that is changed after seeing the result proves nothing. We also did not repeat the test until it fit.
 
 **Both controls are UNPROVEN too.** They are two lines with a known answer, to test ConfigJury itself. In an earlier phase both got the right
-verdict twice. This time one run in each test met a busy disk, and that was enough to lose the verdict. No wrong verdict was given, but
-it shows that ConfigJury is sensitive to a busy computer. [All rounds and the details](runner/REPORT-5B.md).
+verdict twice. This time one run in each test was very different from its neighbours, and that was enough to lose the verdict. The probable cause is a
+busy disk: both runs were marked for it, but we cannot prove it. No wrong verdict was given. [All rounds and the details](runner/REPORT-5B.md).
+
+### By version 4 of the rules
+
+Five new tests of a crash in the sample shop, on 28 and 29 December 2026. **None gave a wrong verdict, but only one gave an answer.**
+
+| Line | Extra | Rounds done again | Verdict |
+| --- | --- | --- | --- |
+| control: unused setting | -6 to 4 | 4 | **UNPROVEN**: laptop too busy |
+| control: orders enabled | 534 to 540 | 1 | **NEEDED**, as expected |
+| control: unused setting, again | -53 to 8 | 6 | **UNPROVEN**: laptop too busy |
+| control: orders enabled, again | 482 to 544 | 5 | **UNPROVEN**: laptop too busy |
+| `replicas` | 23 to 56 | 5 | **UNPROVEN**: laptop too busy |
+
+At most 3 rounds may be done again because of a busy disk or CPU. For `replicas`, all 10 rounds were clearly worse without the line, but we wrote that
+limit down before the test, so it counts. The unused control has not yet got its expected NO EFFECT FOUND by version 4.
+[All rounds and the details](runner/REPORT-V4.md).
 
 ## Suggest the change on GitHub
 
@@ -107,7 +130,7 @@ pnpm run app check my-app                          # proves that it can be teste
 - **One laptop, light load, one cluster node.** A line can matter with more traffic, on several machines, or in a failure that we do not cause.
 - **Four failures.** Slow networks, full disks and lost nodes are not among them. Memory and CPU limits cannot be tested yet.
 - **One line at a time.** Two lines that replace each other can both look unnecessary.
-- **Too much noise gives no answer.** That happened in 3 of our 11 newest tests, see above.
+- **A busy computer gives no answer.** With version 4 that happened in 4 of 5 tests on our laptop, with version 3 in 3 of 11. Use a computer that does nothing else.
 
 ## Similar tools
 
@@ -127,6 +150,6 @@ If you need sizes for CPU and memory, use the first row. If you need many kinds 
 
 [Daily use and all commands](docs/DETAILS.md) · [Runner](runner/README.md) · [Website](web/README.md) · [API](api/README.md) · [Sample app](sample-app/README.md) · [Video script](docs/VIDEO-SCRIPT.md)
 
-Reports: [Phase 1](experiments/phase-1/REPORT.md) · [2](runner/REPORT.md) · [3A](runner/REPORT-3A.md) · [3B](runner/REPORT-3B.md) · [5A](runner/REPORT-5A.md) · [5B](runner/REPORT-5B.md)
+Reports: [Phase 1](experiments/phase-1/REPORT.md) · [2](runner/REPORT.md) · [3A](runner/REPORT-3A.md) · [3B](runner/REPORT-3B.md) · [5A](runner/REPORT-5A.md) · [5B](runner/REPORT-5B.md) · [Rules version 4](runner/REPORT-V4.md)
 
 Licence: [Apache 2.0](LICENSE)

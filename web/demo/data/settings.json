@@ -131,7 +131,12 @@
    "laterDiffers": [
     "crash"
    ],
-   "current": []
+   "current": [
+    {
+     "failure": "crash",
+     "verdict": "UNPROVEN"
+    }
+   ]
   },
   {
    "name": "db-pool-size",
@@ -184,7 +189,12 @@
    "laterDiffers": [
     "crash"
    ],
-   "current": []
+   "current": [
+    {
+     "failure": "crash",
+     "verdict": "UNPROVEN"
+    }
+   ]
   },
   {
    "name": "control-unused",
@@ -203,10 +213,15 @@
    "laterDiffers": [
     "crash"
    ],
-   "current": []
+   "current": [
+    {
+     "failure": "crash",
+     "verdict": "UNPROVEN"
+    }
+   ]
   }
  ],
  "testedFrom": "2026-12-25T15:50:03.896Z",
  "testedTo": "2026-12-26T13:24:57.655Z",
- "savedTo": "2026-12-27T14:37:52.006Z"
+ "savedTo": "2026-12-29T07:10:56.476Z"
 }

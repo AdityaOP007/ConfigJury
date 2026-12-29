@@ -264,7 +264,11 @@ test("the demo has the other projects and the later tests, with the Unproven one
   await page.locator('[data-line="replicas"][data-failure="crash"] a').click();
   await expect(page.locator("[data-two-copies]")).toBeVisible();
   await page.goto(`${DEMO}#/setting/replicas`);
-  await expect(page.locator("[data-later] li", { hasText: "Crash" }).locator(".word")).toHaveText("Unproven");
-  await page.locator("[data-later] a", { hasText: "Crash" }).click();
+  const crashes = page.locator("[data-later] li", { hasText: "Crash" }); // The older one by rules version 3, the newer one by version 4.
+  await expect(crashes.locator(".word")).toHaveText(["Unproven", "Unproven"]);
+  await crashes.nth(0).locator("a").click();
   await expect(page.locator("[data-two-copies]")).toContainText("too noisy for a verdict");
+  await page.goto(`${DEMO}#/setting/replicas`);
+  await crashes.nth(1).locator("a").click();
+  await expect(page.locator("[data-two-copies]")).toContainText("the laptop was too busy: 5 of 10 rounds had to be repeated");
 });

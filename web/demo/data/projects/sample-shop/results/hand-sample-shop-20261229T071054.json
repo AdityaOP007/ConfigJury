@@ -1,0 +1,456 @@
+{
+ "batch": "hand-sample-shop-20261229T071054",
+ "test": null,
+ "startedAt": "2026-12-29T07:10:56.476Z",
+ "setting": "replicas",
+ "key": "replicas",
+ "failure": "crash",
+ "verdict": "UNPROVEN",
+ "reason": "the laptop was too busy: 5 of 10 rounds had to be repeated, and at most 3 may be",
+ "rulesVersion": 4,
+ "outdated": [],
+ "result": {
+  "failure": "crash",
+  "limit": 10,
+  "limitSource": "runner/VERDICT-RULES-V4.md",
+  "verdict": "UNPROVEN",
+  "title": "A copy crashes",
+  "whatHappened": "One running copy of the app was killed at once, with no chance to finish anything.",
+  "proof": "One copy was really lost while users were being served.",
+  "batches": [
+   {
+    "batch": "hand-sample-shop-20261229T071054",
+    "verdict": "UNPROVEN",
+    "reason": "the laptop was too busy: 5 of 10 rounds had to be repeated, and at most 3 may be",
+    "tested": 10,
+    "worse": 10,
+    "lostRecovery": 0,
+    "proofExample": "one copy was lost during the load",
+    "badRounds": 0,
+    "repeats": 5,
+    "rounds": [
+     {
+      "round": 1,
+      "momentMs": 50,
+      "extra": 34,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261229T071054/27-crash-normal",
+       "affected": 7,
+       "recovered": true,
+       "readyAgainSeconds": 2.264,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261229T071054/26-crash-replicas",
+       "affected": 41,
+       "recovered": true,
+       "readyAgainSeconds": 2.12,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261229T071054/25-crash-normal-2",
+       "affected": 7,
+       "extra": 0,
+       "noisy": false
+      }
+     },
+     {
+      "round": 2,
+      "momentMs": 150,
+      "extra": 31,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261229T071054/21-crash-normal",
+       "affected": 8,
+       "recovered": true,
+       "readyAgainSeconds": 2.159,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261229T071054/19-crash-replicas",
+       "affected": 39,
+       "recovered": true,
+       "readyAgainSeconds": 2.023,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261229T071054/20-crash-normal-2",
+       "affected": 3,
+       "extra": -5,
+       "noisy": false
+      }
+     },
+     {
+      "round": 3,
+      "momentMs": 250,
+      "extra": 31,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261229T071054/15-crash-normal",
+       "affected": 6,
+       "recovered": true,
+       "readyAgainSeconds": 2.066,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261229T071054/13-crash-replicas",
+       "affected": 37,
+       "recovered": true,
+       "readyAgainSeconds": 1.927,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261229T071054/14-crash-normal-2",
+       "affected": 4,
+       "extra": -2,
+       "noisy": false
+      }
+     },
+     {
+      "round": 4,
+      "momentMs": 350,
+      "extra": 56,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261229T071054/12-crash-normal-again",
+       "affected": 4,
+       "recovered": true,
+       "readyAgainSeconds": 1.945,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261229T071054/10-crash-replicas-again",
+       "affected": 60,
+       "recovered": true,
+       "readyAgainSeconds": 2.931,
+       "noisy": "programs waited 100 ms or more for the disk in 9 of the seconds; the CPU was over 80% busy in 49 of the seconds",
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261229T071054/11-crash-normal-2-again",
+       "affected": 4,
+       "extra": 0,
+       "noisy": false
+      },
+      "original": {
+       "round": 4,
+       "momentMs": 350,
+       "extra": 25,
+       "tested": true,
+       "normal": {
+        "run": "hand-sample-shop-20261229T071054/12-crash-normal",
+        "affected": 2,
+        "recovered": true,
+        "readyAgainSeconds": 1.968,
+        "noisy": "programs waited 100 ms or more for the disk in 2 of the seconds; the CPU was over 80% busy in 3 of the seconds",
+        "slipped": null
+       },
+       "changed": {
+        "run": "hand-sample-shop-20261229T071054/10-crash-replicas",
+        "affected": 35,
+        "recovered": true,
+        "readyAgainSeconds": 1.841,
+        "noisy": null,
+        "slipped": null
+       },
+       "second": {
+        "run": "hand-sample-shop-20261229T071054/11-crash-normal-2",
+        "affected": 10,
+        "extra": 8,
+        "noisy": true
+       }
+      }
+     },
+     {
+      "round": 5,
+      "momentMs": 450,
+      "extra": 46,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261229T071054/03-crash-normal-again",
+       "affected": 9,
+       "recovered": true,
+       "readyAgainSeconds": 2.125,
+       "noisy": "the CPU was over 80% busy in 30 of the seconds",
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261229T071054/01-crash-replicas-again",
+       "affected": 55,
+       "recovered": true,
+       "readyAgainSeconds": 2.687,
+       "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds; the CPU was over 80% busy in 8 of the seconds",
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261229T071054/02-crash-normal-2-again",
+       "affected": 4,
+       "extra": -5,
+       "noisy": false
+      },
+      "original": {
+       "round": 5,
+       "momentMs": 450,
+       "extra": 36,
+       "tested": true,
+       "normal": {
+        "run": "hand-sample-shop-20261229T071054/03-crash-normal",
+        "affected": 7,
+        "recovered": true,
+        "readyAgainSeconds": 1.654,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds; the CPU was over 80% busy in 15 of the seconds",
+        "slipped": null
+       },
+       "changed": {
+        "run": "hand-sample-shop-20261229T071054/01-crash-replicas",
+        "affected": 43,
+        "recovered": true,
+        "readyAgainSeconds": 1.894,
+        "noisy": "programs waited 100 ms or more for the disk in 3 of the seconds",
+        "slipped": null
+       },
+       "second": {
+        "run": "hand-sample-shop-20261229T071054/02-crash-normal-2",
+        "affected": 4,
+        "extra": -3,
+        "noisy": false
+       }
+      }
+     },
+     {
+      "round": 6,
+      "momentMs": 550,
+      "extra": 27,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261229T071054/22-crash-normal",
+       "affected": 4,
+       "recovered": true,
+       "readyAgainSeconds": 1.775,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261229T071054/23-crash-replicas",
+       "affected": 31,
+       "recovered": true,
+       "readyAgainSeconds": 1.646,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261229T071054/24-crash-normal-2",
+       "affected": 4,
+       "extra": 0,
+       "noisy": false
+      }
+     },
+     {
+      "round": 7,
+      "momentMs": 650,
+      "extra": 26,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261229T071054/30-crash-normal-again",
+       "affected": 2,
+       "recovered": true,
+       "readyAgainSeconds": 1.663,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261229T071054/29-crash-replicas-again",
+       "affected": 30,
+       "recovered": true,
+       "readyAgainSeconds": 1.564,
+       "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds",
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261229T071054/28-crash-normal-2-again",
+       "affected": 4,
+       "extra": 2,
+       "noisy": false
+      },
+      "original": {
+       "round": 7,
+       "momentMs": 650,
+       "extra": 76,
+       "tested": true,
+       "normal": {
+        "run": "hand-sample-shop-20261229T071054/30-crash-normal",
+        "affected": 2,
+        "recovered": true,
+        "readyAgainSeconds": 2.116,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "hand-sample-shop-20261229T071054/29-crash-replicas",
+        "affected": 78,
+        "recovered": true,
+        "readyAgainSeconds": 3.51,
+        "noisy": "programs waited 100 ms or more for the disk in 5 of the seconds",
+        "slipped": null
+       },
+       "second": {
+        "run": "hand-sample-shop-20261229T071054/28-crash-normal-2",
+        "affected": 2,
+        "extra": 0,
+        "noisy": false
+       }
+      }
+     },
+     {
+      "round": 8,
+      "momentMs": 750,
+      "extra": 24,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261229T071054/06-crash-normal-again",
+       "affected": 3,
+       "recovered": true,
+       "readyAgainSeconds": 1.565,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261229T071054/04-crash-replicas-again",
+       "affected": 27,
+       "recovered": true,
+       "readyAgainSeconds": 1.434,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261229T071054/05-crash-normal-2-again",
+       "affected": 1,
+       "extra": -2,
+       "noisy": false
+      },
+      "original": {
+       "round": 8,
+       "momentMs": 750,
+       "extra": 21,
+       "tested": true,
+       "normal": {
+        "run": "hand-sample-shop-20261229T071054/06-crash-normal",
+        "affected": 4,
+        "recovered": true,
+        "readyAgainSeconds": 1.361,
+        "noisy": "programs waited 100 ms or more for the disk in 1 of the seconds; the CPU was over 80% busy in 6 of the seconds",
+        "slipped": null
+       },
+       "changed": {
+        "run": "hand-sample-shop-20261229T071054/04-crash-replicas",
+        "affected": 27,
+        "recovered": true,
+        "readyAgainSeconds": 1.476,
+        "noisy": null,
+        "slipped": null
+       },
+       "second": {
+        "run": "hand-sample-shop-20261229T071054/05-crash-normal-2",
+        "affected": 6,
+        "extra": 2,
+        "noisy": true
+       }
+      }
+     },
+     {
+      "round": 9,
+      "momentMs": 850,
+      "extra": 23,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261229T071054/17-crash-normal",
+       "affected": 2,
+       "recovered": true,
+       "readyAgainSeconds": 1.459,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261229T071054/18-crash-replicas",
+       "affected": 25,
+       "recovered": true,
+       "readyAgainSeconds": 1.342,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261229T071054/16-crash-normal-2",
+       "affected": 1,
+       "extra": -1,
+       "noisy": false
+      }
+     },
+     {
+      "round": 10,
+      "momentMs": 950,
+      "extra": 23,
+      "tested": true,
+      "normal": {
+       "run": "hand-sample-shop-20261229T071054/07-crash-normal-again",
+       "affected": 0,
+       "recovered": true,
+       "readyAgainSeconds": 1.376,
+       "noisy": null,
+       "slipped": null
+      },
+      "changed": {
+       "run": "hand-sample-shop-20261229T071054/08-crash-replicas-again",
+       "affected": 24,
+       "recovered": true,
+       "readyAgainSeconds": 1.218,
+       "noisy": null,
+       "slipped": null
+      },
+      "second": {
+       "run": "hand-sample-shop-20261229T071054/09-crash-normal-2-again",
+       "affected": 1,
+       "extra": 1,
+       "noisy": false
+      },
+      "original": {
+       "round": 10,
+       "momentMs": 950,
+       "extra": 8,
+       "tested": true,
+       "normal": {
+        "run": "hand-sample-shop-20261229T071054/07-crash-normal",
+        "affected": 0,
+        "recovered": true,
+        "readyAgainSeconds": 1.36,
+        "noisy": null,
+        "slipped": null
+       },
+       "changed": {
+        "run": "hand-sample-shop-20261229T071054/08-crash-replicas",
+        "affected": 23,
+        "recovered": true,
+        "readyAgainSeconds": 1.261,
+        "noisy": null,
+        "slipped": null
+       },
+       "second": {
+        "run": "hand-sample-shop-20261229T071054/09-crash-normal-2",
+        "affected": 15,
+        "extra": 15,
+        "noisy": true
+       }
+      }
+     }
+    ]
+   }
+  ]
+ }
+}
