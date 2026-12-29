@@ -62,6 +62,11 @@ and the old verdict stays as it was given. A suggestion on GitHub needs a verdic
 
 ## Real results
 
+**First, the weak point: ConfigJury cannot yet reliably confirm "no effect" after a crash.** To test ConfigJury itself, we remove a line that surely
+does nothing, the unused control. Since each round has a second normal copy (rules versions 3 and 4), its three crash tests all ended UNPROVEN, and
+never with the expected NO EFFECT FOUND. Only the older rules version 1, without that second copy, gave the expected answer, in two crash tests.
+Each NO EFFECT FOUND in the tables below is from a database stall, not from a crash.
+
 ### By version 3 of the rules
 
 Three apps, on 26 and 27 December 2026. Each verdict comes from 30 runs. "Extra" is how many more
@@ -104,7 +109,7 @@ Five new tests of a crash in the sample shop, on 28 and 29 December 2026. **None
 | `replicas` | 23 to 56 | 5 | **UNPROVEN**: laptop too busy |
 
 At most 3 rounds may be done again because of a busy disk or CPU. For `replicas`, all 10 rounds were clearly worse without the line, but we wrote that
-limit down before the test, so it counts. The unused control has not yet got its expected NO EFFECT FOUND by version 4.
+limit down before the test, so it counts. The unused control did not get its expected NO EFFECT FOUND.
 
 One more test followed, of `DB_POOL_SIZE` in a database stall: **NO EFFECT FOUND**, with -11 to 1 extra requests and 1 round done again.
 This is the same answer as by version 3. [All rounds and the details](runner/REPORT-V4.md).
@@ -133,6 +138,7 @@ pnpm run app check my-app                          # proves that it can be teste
 - **One laptop, light load, one cluster node.** A line can matter with more traffic, on several machines, or in a failure that we do not cause.
 - **Four failures.** Slow networks, full disks and lost nodes are not among them. Memory and CPU limits cannot be tested yet.
 - **One line at a time.** Two lines that replace each other can both look unnecessary.
+- **"No effect" after a crash is not reliably confirmed yet.** See the start of [Real results](#real-results).
 - **A busy computer gives no answer.** With version 4 that happened in 4 of 6 tests on our laptop, with version 3 in 3 of 11. Use a computer that does nothing else.
 
 ## Similar tools
