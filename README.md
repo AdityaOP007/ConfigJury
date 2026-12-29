@@ -60,6 +60,8 @@ A verdict is about the app as it was. If the image, the chart or the tested sett
 the website marks it **Out of date, test again**, and says what changed. If only our rules are newer, it says **Judged by earlier rules**,
 and the old verdict stays as it was given. A suggestion on GitHub needs a verdict by the current rules.
 
+![The results of podinfo: two verdicts, each marked "Judged by earlier rules (version 3)"](docs/earlier-rules.png)
+
 ## Real results
 
 **First, the weak point: ConfigJury cannot yet reliably confirm "no effect" after a crash.** To test ConfigJury itself, we remove a line that surely
