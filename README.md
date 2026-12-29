@@ -141,7 +141,8 @@ pnpm run app check my-app                          # proves that it can be teste
 - **Four failures.** Slow networks, full disks and lost nodes are not among them. Memory and CPU limits cannot be tested yet.
 - **One line at a time.** Two lines that replace each other can both look unnecessary.
 - **"No effect" after a crash is not reliably confirmed yet.** See the start of [Real results](#real-results).
-- **A busy computer gives no answer.** With version 4 that happened in 4 of 6 tests on our laptop, with version 3 in 3 of 11. Use a computer that does nothing else.
+- **Crash tests need a quiet computer.** On this laptop, 4 of the 5 crash tests by version 4 ended UNPROVEN. In all four, more than 3 rounds had to
+  be done again because the disk or CPU was busy, and that alone was enough for UNPROVEN. Use a computer that does nothing else.
 
 ## Similar tools
 
