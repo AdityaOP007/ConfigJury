@@ -22,7 +22,8 @@ export interface Info {
 /** When this computer passed the check. */
 export const checkedAt = ({ checked }: Info) => (checked && !checked.elsewhere ? checked.passedAt : null);
 
-const cache = new Map<string, { key: string; info: Info }>();
+/** Rendering a chart once per line takes a while, so pages that ask at the same moment share one answer. */
+const cache = new Map<string, { key: string; info: Promise<Info> }>();
 
 export async function projectInfo(name: string): Promise<Info | null> {
   if (!PROJECT_NAME.test(name) || !(await projectNames()).includes(name)) return null;
@@ -37,10 +38,14 @@ export async function projectInfo(name: string): Promise<Info | null> {
   const old = cache.get(name);
   if (old?.key === key) return old.info;
   // The runner looks again before each test, and also builds the image. This is only for the page.
-  const fresh = checked !== null && (await checksumFor(project, checked.imageTag)) === checked.checksum && (checked.sources ?? sources) === sources;
-  const facts = fresh || project.isShop ? await readFacts(project).catch(() => null) : null;
-  const info: Info = { name, project, facts, checked: fresh ? checked : null, files, problem: !fresh || checked.elsewhere ? "not_checked" : missing ? "values_missing" : null };
+  const look = async (): Promise<Info> => {
+    const fresh = checked !== null && (await checksumFor(project, checked.imageTag)) === checked.checksum && (checked.sources ?? sources) === sources;
+    const facts = fresh || project.isShop ? await readFacts(project).catch(() => null) : null;
+    return { name, project, facts, checked: fresh ? checked : null, files, problem: !fresh || checked.elsewhere ? "not_checked" : missing ? "values_missing" : null };
+  };
+  const info = look();
   cache.set(name, { key, info });
+  info.catch(() => { if (cache.get(name)?.info === info) cache.delete(name); }); // The next page tries again.
   return info;
 }
 

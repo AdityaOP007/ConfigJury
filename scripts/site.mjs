@@ -64,13 +64,15 @@ await main(async () => {
       res.writeHead(body ? 200 : 404, { "Content-Type": TYPES[path.extname(file)] ?? "text/plain" }).end(body ?? "Not found");
     };
   } else {
-    const [{ ensureUsers }, { connect, PORT: DATABASE, QUEUER }, { createApp }, { suggester }] = await Promise.all([
-      import("../api/src/users.ts"), import("../api/src/database.ts"), import("../api/src/app.ts"), import("../api/src/suggest.ts"),
+    const [{ ensureUsers }, { connect, PORT: DATABASE, QUEUER }, { createApp }, { suggester }, { allProjects }] = await Promise.all([
+      import("../api/src/users.ts"), import("../api/src/database.ts"), import("../api/src/app.ts"), import("../api/src/suggest.ts"), import("../api/src/projects.ts"),
     ]);
     if (withWorker) {
       await startDatabase();
       console.log(await ensureUsers());
     }
+    // Reading the charts takes a moment. Done before the first page, nobody waits for it there. If it fails, the page says why.
+    await allProjects().catch(() => {});
     handler = createApp(connect().query, { website: path.join(ROOT, "web/dist"), queue: connect(DATABASE, QUEUER), suggest: suggester() });
   }
   const server = http.createServer((req, res) => {

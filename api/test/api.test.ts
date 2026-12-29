@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import http from "node:http";
-import type { AddressInfo } from "node:net";
+import net, { type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
 import { gunzipSync } from "node:zlib";
 import { createApp } from "../src/app.ts";
-import { connect, readerPassword, type Query } from "../src/database.ts";
+import { connect, isOff, readerPassword, type Query } from "../src/database.ts";
 import { checkForSecrets, DEMO, exportDemo } from "../src/export.ts";
 import { notes, readSettingsFile } from "../src/files.ts";
 import { agreed, allSettings } from "../src/results.ts";
@@ -35,6 +35,31 @@ test("the four kinds of answers work", async () => {
     assert.equal(answer.status, 200, where);
     assert.match(answer.headers.get("content-type")!, /json/);
   }
+});
+
+test("pages that ask at the same moment share one reading of the chart", async () => {
+  // A second copy of the module knows nothing yet, like a website that has just started.
+  const { projectInfo }: typeof import("../src/projects.ts") = await import(`../src/projects.ts?${"new"}`);
+  const [first, ...others] = await Promise.all([1, 2, 3].map(() => projectInfo("sample-shop")));
+  assert.equal(first!.facts!.settings.length > 0, true);
+  for (const other of [...others, await projectInfo("sample-shop")]) assert.equal(other === first, true);
+});
+
+test("a busy database is not called off, and one that does not answer still is", async () => {
+  // 24 questions of half a second for 4 connections: the last ones wait longer than a connection may take.
+  const busy = connect();
+  try {
+    await Promise.all(Array.from({ length: 24 }, () => busy.query("SELECT pg_sleep(0.5)")));
+  } finally { await busy.close(); }
+  // Something listens, but it never says a word.
+  const sockets: net.Socket[] = [];
+  const silent = net.createServer((s) => { sockets.push(s); s.on("error", () => {}); }).listen(0, "127.0.0.1");
+  await new Promise((r) => silent.once("listening", r));
+  const off = connect((silent.address() as AddressInfo).port), asked = Date.now();
+  try {
+    await assert.rejects(off.query("SELECT 1"), (error) => isOff(error));
+    assert.ok(Date.now() - asked < 4000);
+  } finally { sockets.forEach((s) => s.destroy()); silent.close(); await off.close(); }
 });
 
 test("bad names are refused before the database is asked", async () => {
