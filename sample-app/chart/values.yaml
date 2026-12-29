@@ -23,7 +23,6 @@ app:
     timeoutSeconds: 3
     failureThreshold: 2
   replicas: 3
-  dbPoolSize: 10
   requestTimeoutMs: 5000
   # Two controls with a known answer. ConfigJury uses them to test itself.
   # Matters: without it, new orders return 503.
