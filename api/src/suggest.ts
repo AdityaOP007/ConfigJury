@@ -194,7 +194,7 @@ export function describe({ project, setting, env, line, file, imageTag }: About,
     "**It is a suggestion, not a decision.** Please read the limits below before merging.",
   ];
   if (repeats) parts.push(`## Why the line seems to do nothing\n\nThe line repeats the app's own default. ${env ? `It sets \`${env}\` to ${setting.appDefault}` : `Its value is ${setting.appDefault}`}, and the app already uses ${setting.appDefault} when nothing is set. So removing it changes the file, but not how the app behaves today.`);
-  parts.push(`## What was tested\n\n[ConfigJury](https://github.com/AdityaOP007/ConfigJury-Do-We-Still-Need-This-Line-) removed this line from a temporary copy of the app, sent visitors to it (20 requests per second), broke something, and compared it with two normal copies.`);
+  parts.push(`## What was tested\n\n[ConfigJury](https://github.com/AdityaOP007/ConfigJury) removed this line from a temporary copy of the app, sent visitors to it (20 requests per second), broke something, and compared it with two normal copies.`);
   for (const { test, result } of results) {
     const [b] = result.batches;
     const gap = Math.max(...b!.rounds.map((r) => Math.abs(r.second?.extra ?? 0)));

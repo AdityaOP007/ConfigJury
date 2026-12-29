@@ -73,6 +73,7 @@ function App() {
           </ul>
         </nav>
         <ProjectPicker route={route} />
+        {DEMO && <a href="https://github.com/AdityaOP007/ConfigJury" target="_blank" rel="noopener noreferrer">View the code on GitHub<span className="sr-only"> (opens in a new tab)</span></a>}
       </header>
       <main id="main" tabIndex={-1} className="mx-auto max-w-[72rem] px-0 pt-4 pb-16 outline-none sm:px-8">
         {route === "/" ? <div className="px-4 sm:px-0"><SettingsPage /></div>

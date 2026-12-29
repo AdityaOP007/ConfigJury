@@ -20,6 +20,18 @@ any simple file host can serve, also inside a subfolder.
 
 After new results, run `pnpm run export`. A test fails if the saved files are old.
 
+### Putting it online with Vercel
+
+`vercel.json` in this folder has the build command and the output folder. Three settings can only be made on Vercel:
+
+- **Root Directory: `web`.** This matters. With the whole repository as root, Vercel would turn the files in `api/` into
+  public server functions. With `web`, it publishes plain files and nothing else.
+- **`ENABLE_EXPERIMENTAL_COREPACK` = `1`** as an environment variable, so that it uses the pnpm version of this project.
+- **Access to System Environment Variables: on.** LinkedIn needs the full address of the preview picture, and the build
+  learns its address from `VERCEL_PROJECT_PRODUCTION_URL`. Without it, the demo works but a shared link has no picture.
+
+The preview picture `demo/preview.png` is a real screenshot of the main page. Take a new one when the verdicts change.
+
 ## Starting tests
 
 - **Quick look:** one round, 3 to 5 minutes. It shows a difference and never a verdict.
@@ -27,7 +39,7 @@ After new results, run `pnpm run export`. A test fails if the saved files are ol
   A round is done again once if the laptop's disk or CPU was busy, so it can take longer.
 
 The demo has neither. Its build leaves out the folder `src/tests`, so there is no button and no code
-for it, and its file server has no such address.
+for it, and its file server has no such address. Its only link to another website opens the code on GitHub.
 
 ## Tests
 

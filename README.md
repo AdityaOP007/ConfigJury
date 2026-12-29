@@ -13,7 +13,7 @@ on purpose, and compares it with untouched copies. Then it gives a verdict, by r
 **Only look at the saved results** (Node.js 22.18 or newer, and pnpm):
 
 ```
-git clone https://github.com/AdityaOP007/ConfigJury-Do-We-Still-Need-This-Line-.git configjury
+git clone https://github.com/AdityaOP007/ConfigJury.git configjury
 cd configjury
 pnpm install
 pnpm run site:demo      # then open http://127.0.0.1:4171

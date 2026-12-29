@@ -265,9 +265,13 @@ test("the page of a single run shows the numbers of the CSV file", async ({ page
 
 test("the demo has no way to start or cancel a test, or to suggest a change", async ({ page }) => {
   const DEMO = "http://127.0.0.1:4272/", folder = path.join(import.meta.dirname, "../dist-demo");
+  let codeLinks = 0; // The plain link to the code is the only mention of GitHub that is allowed, and only once.
   for (const file of readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((f) => /\.(js|html|json)$/.test(f))) {
-    expect(readFileSync(path.join(folder, file), "utf8"), file).not.toMatch(/X-ConfigJury|\/cancel|requestId|Start the (quick|full)|suggestions\/|draft pull request|github\.com|"POST"|`POST`|web-\d/);
+    const parts = readFileSync(path.join(folder, file), "utf8").split(/(?<=["'`])https:\/\/github\.com\/AdityaOP007\/ConfigJury(?=["'`])/);
+    codeLinks += parts.length - 1;
+    expect(parts.join(""), file).not.toMatch(/X-ConfigJury|\/cancel|requestId|Start the (quick|full)|suggestions\/|draft pull request|github\.com|"POST"|`POST`|web-\d/);
   }
+  expect(codeLinks).toBe(1);
   await page.goto(DEMO);
   await expect(page.locator("nav a")).toHaveText(["Settings", "How it works", "Batches"]);
   for (const route of ["#/tests", "#/test/1", "#/run/20261226T105414/51-freeze-normal", "#/project/podinfo/tests"]) {
