@@ -10,7 +10,7 @@ const demo = process.argv.includes("--demo");
 const withWorker = !demo && !process.argv.includes("--no-worker");
 const PORT = Number(process.env.SITE_PORT ?? (demo ? 4171 : 4170));
 const HOST = "127.0.0.1"; // Never reachable from another computer.
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".svg": "image/svg+xml" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png" };
 
 /** After a restart of the laptop the results database is off. Starts it, if it exists. */
 async function startDatabase() {

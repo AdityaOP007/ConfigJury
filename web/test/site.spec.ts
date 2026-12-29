@@ -209,6 +209,38 @@ test("the demo never asks for the API or another website", async ({ page }) => {
   expect(asked.filter((u) => !u.startsWith(DEMO) || u.includes("/api/"))).toEqual([]);
 });
 
+test("the demo has one link to another website, the code on GitHub, and no control besides the project picker", async ({ page }) => {
+  for (const route of ["", "#/setting/replicas", "#/setting/db-pool-size", "#/batches", "#/how", "#/project/podinfo", PODINFO[0]!]) {
+    await page.goto(DEMO + route);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const outside = page.locator('a:not([href^="#"])');
+    await expect(outside, route).toHaveCount(1);
+    await expect(outside).toHaveText("View the code on GitHub (opens in a new tab)");
+    await expect(outside).toHaveAttribute("href", "https://github.com/AdityaOP007/ConfigJury");
+    await expect(outside).toHaveAttribute("target", "_blank");
+    await expect(outside).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(page.locator("button, input, textarea, form, [role=button], select:not([data-picker])"), route).toHaveCount(0);
+    await expect(page.locator('a[href$="/tests"], a[href*="/run/"]'), route).toHaveCount(0);
+  }
+  await page.goto(LIVE);
+  await expect(page.locator("[data-setting]")).toHaveCount(9);
+  await expect(page.locator('a:not([href^="#"])')).toHaveCount(0);
+});
+
+test("a shared link to the demo has a title, a description and a picture", async ({ page, request }) => {
+  await page.goto(DEMO);
+  await expect(page).toHaveTitle("ConfigJury: do we still need this line?");
+  const meta = (name: string) => page.locator(`meta[property="${name}"], meta[name="${name}"]`).getAttribute("content");
+  expect(await meta("og:title")).toBe("ConfigJury: do we still need this line?");
+  expect(await meta("description")).toMatch(/^ConfigJury [^.]+\.$/); // One sentence.
+  expect(await meta("og:description")).toBe(await meta("description"));
+  const picture = await request.get(new URL((await meta("og:image"))!, DEMO).href);
+  expect(picture.headers()["content-type"]).toBe("image/png");
+  const png = await picture.body(); // Width and height stand at a fixed place in every PNG file.
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 627]);
+  expect([await meta("og:image:width"), await meta("og:image:height")]).toEqual(["1200", "627"]);
+});
+
 test("the website is not reachable from other computers", async () => {
   const outside = Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === "IPv4" && !i.internal).map((i) => i!.address);
   expect(outside.length).toBeGreaterThan(0);
