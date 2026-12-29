@@ -32,7 +32,9 @@ test("old verdicts, controls and untested lines are refused, with the reason", a
 });
 
 test("a line with an up-to-date NO EFFECT FOUND: preview first, then exactly that as a draft", async () => {
+  set(w.folder, "noisy", "4");
   const t = await full(LINE.setting, "stall");
+  set(w.folder, "noisy", "");
   assert.equal(t.verdict, "NO EFFECT FOUND");
   assert.deepEqual(t.outdated, []);
   assert.deepEqual(await check("sample-shop", LINE.setting), { possible: true, reasons: [] });
@@ -43,8 +45,13 @@ test("a line with an up-to-date NO EFFECT FOUND: preview first, then exactly tha
   assert.match(s.body, /repeats the app's own default/);
   assert.match(s.body, /It does not prove that the line can go/);
   assert.match(s.body, /Only this was tried: database stall/);
-  assert.equal(s.body.match(/^\| \d+ \|/gm)!.length, 10); // Every round, as saved.
-  for (const r of t.result!.batches[0]!.rounds) assert.ok(s.body.includes(`| ${r.round} | ${r.normal.affected} | ${r.second!.affected} | ${r.changed.affected} |`));
+  // Every round, as saved, and also the first try of the round that was done again.
+  const rounds = t.result!.batches[0]!.rounds, line = (name: string, r: (typeof rounds)[number]) => `| ${name} | ${r.normal.affected} | ${r.second!.affected} | ${r.changed.affected} |`;
+  assert.equal(s.body.match(/^\| \d+/gm)!.length, 11);
+  for (const r of rounds) assert.ok(s.body.includes(line(r.original ? `${r.round}, repeat` : String(r.round), r)));
+  assert.deepEqual(rounds.filter((r) => r.original).map((r) => r.round), [4]);
+  assert.ok(s.body.includes(line("4, first try, not used", rounds.find((r) => r.round === 4)!.original!)));
+  assert.match(s.body, /Round 4 was done again once, because the laptop's disk or CPU was busy/);
   assert.doesNotMatch(s.body, /\/home\/|useless|safe to (delete|remove)/i);
 
   assert.equal((await create("0".repeat(64))).status, 409); // Not the text that was shown.

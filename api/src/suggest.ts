@@ -16,7 +16,7 @@ import type { Query } from "./database.ts";
 import { notes, ROOT } from "./files.ts";
 import type { Info } from "./projects.ts";
 import { laterTests, oneTestResult } from "./results.ts";
-import type { Failure, FailureTest, LaterTest, Suggestion, SuggestionAnswer, SuggestionCheck } from "./types.ts";
+import type { Failure, FailureTest, LaterTest, Round, Suggestion, SuggestionAnswer, SuggestionCheck } from "./types.ts";
 
 type Gh = (method: string, where: string, body?: object) => Promise<any>;
 type Created = { url: string; number: number } | { reasons: string[] };
@@ -168,11 +168,19 @@ async function sameOnGitHub(gh: Gh, repository: string, sha: string, top: string
 }
 
 // ---- The text ----
+const row = (r: Round, name: string) => `| ${name} | ${r.normal.affected} | ${r.second?.affected ?? "missing"} | ${r.changed.affected} | ${r.extra > 0 ? "+" : ""}${r.extra} |`;
 const table = (t: FailureTest) => {
   const [b] = t.batches;
   return ["| Round | With the line | Second copy with the line | Without the line | Difference from the higher one |", "| --- | --- | --- | --- | --- |",
-    ...b!.rounds.map((r) => `| ${r.round} | ${r.normal.affected} | ${r.second?.affected ?? "missing"} | ${r.changed.affected} | ${r.extra > 0 ? "+" : ""}${r.extra} |`)].join("\n");
+    ...b!.rounds.flatMap((r) => [...(r.original ? [row(r.original, `${r.round}, first try, not used`)] : []), row(r, `${r.round}${r.original ? ", repeat" : ""}`)])].join("\n");
 };
+/** Rules version 4: which rounds were done again, and why. The table has their first numbers too. */
+function repeated(t: FailureTest): string[] {
+  const again = t.batches[0]!.rounds.filter((r) => r.original);
+  if (again.length === 0) return [];
+  const names = again.map((r) => r.round).join(", ");
+  return [`${again.length === 1 ? `Round ${names} was` : `Rounds ${names} were`} done again once, because the laptop's disk or CPU was busy in the first try. This was decided without looking at the requests, and the repeat counts, whatever it shows. The table has the numbers of the first try too.`, ""];
+}
 /** With the version of its rules, for a link to them. */
 type Test = LaterTest & { rulesVersion: number };
 interface About { project: Project; setting: ProjectSetting; env: string | null; line: string; file: string; imageTag: string }
@@ -196,7 +204,7 @@ export function describe({ project, setting, env, line, file, imageTag }: About,
       `### ${result.title}: ${test.verdict}`, "",
       `${result.whatHappened} In ${b!.rounds.length} rounds, the copy without the line was clearly worse in ${b!.worse}. "Clearly worse" means at least ${result.limit} more affected requests than ${test.rulesVersion >= 4 ? "both normal copies" : "the normal copy"}. The two identical normal copies differed by at most ${gap}.`, "",
       `The line was really put to use in ${b!.tested} of ${b!.rounds.length} rounds. ${result.proof}`.trim(), "",
-      "Requests that failed or took longer than half a second:", "", table(result), "",
+      "Requests that failed or took longer than half a second:", "", table(result), "", ...repeated(result),
       `Batch \`${test.batch}\`, ${test.startedAt.slice(0, 10)}, app image \`${imageTag}\`.${linked.length > 0 ? ` ${linked.join(", ")}.` : ""}`,
     ].join("\n"));
   }
